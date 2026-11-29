@@ -58,3 +58,85 @@ export function playSword(delayMs = 0) {
     src.start(c.currentTime + Math.max(0, delayMs - (performance.now() - now)) / 1000);
   });
 }
+
+function getAudioCtx(): AudioContext | null {
+  if (isMuted() || !navigator.userActivation?.hasBeenActive) return null;
+  ctx ??= new AudioContext();
+  if (ctx.state === "suspended") {
+    void ctx.resume();
+  }
+  return ctx;
+}
+
+/** Tiếng chốt mật mã nhích nhẹ theo từng ký tự "KMA OVERALL" */
+export function playKeyTick(step: number) {
+  const c = getAudioCtx();
+  if (!c) return;
+  const t = c.currentTime;
+  const osc = c.createOscillator();
+  const gain = c.createGain();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(520 + step * 26, t);
+  osc.frequency.exponentialRampToValueAtTime(240, t + 0.045);
+
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.linearRampToValueAtTime(0.032, t + 0.006);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+
+  osc.connect(gain).connect(c.destination);
+  osc.start(t);
+  osc.stop(t + 0.055);
+}
+
+/** Tiếng tách mở khóa cơ học + hợp âm vàng ấm khi mở khóa KMA */
+export function playUnlockChime() {
+  const c = getAudioCtx();
+  if (!c) return;
+  const t = c.currentTime;
+
+  // 1. Tiếng chốt bật mở
+  const clickOsc = c.createOscillator();
+  const clickGain = c.createGain();
+  clickOsc.type = "sine";
+  clickOsc.frequency.setValueAtTime(980, t);
+  clickOsc.frequency.exponentialRampToValueAtTime(320, t + 0.07);
+  clickGain.gain.setValueAtTime(0.0001, t);
+  clickGain.gain.linearRampToValueAtTime(0.06, t + 0.008);
+  clickGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+  clickOsc.connect(clickGain).connect(c.destination);
+  clickOsc.start(t);
+  clickOsc.stop(t + 0.09);
+
+  // 2. Hợp âm mở cổng dịu (E5 + B5)
+  [659.25, 987.77].forEach((freq, i) => {
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = "sine";
+    const start = t + 0.04 + i * 0.055;
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(0.036, start + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.72);
+    osc.connect(gain).connect(c.destination);
+    osc.start(start);
+    osc.stop(start + 0.75);
+  });
+}
+
+/** Tiếng gió trầm rất nhẹ khi 2 cánh cửa tách mở */
+export function playDoorWhoosh() {
+  const c = getAudioCtx();
+  if (!c) return;
+  const t = c.currentTime;
+  const osc = c.createOscillator();
+  const gain = c.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(140, t);
+  osc.frequency.exponentialRampToValueAtTime(58, t + 0.55);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.linearRampToValueAtTime(0.04, t + 0.12);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+  osc.connect(gain).connect(c.destination);
+  osc.start(t);
+  osc.stop(t + 0.65);
+}
