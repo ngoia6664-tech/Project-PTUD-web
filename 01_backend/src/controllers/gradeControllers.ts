@@ -162,7 +162,7 @@ export async function getSummary(req: Request, res: Response) {
   } catch (error: any) {
     res.status(500).json({
       message: "Lỗi server",
-      ok: true,
+      ok: false,
       summary: null,
     });
   }
