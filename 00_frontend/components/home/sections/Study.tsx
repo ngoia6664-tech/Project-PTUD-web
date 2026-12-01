@@ -75,7 +75,12 @@ export default function Study({
               <p className="home-note" id="homeGpaNote">
                 GPA minh họa, không phải điểm của bạn.
               </p>
-              <BtnSections name="Tính GPA" variant="primary" effect="book" />
+              <BtnSections
+                name="Tính GPA"
+                variant="primary"
+                effect="book"
+                href="/dashboard/gpa"
+              />
             </div>
           </TiltCard>
 
@@ -140,7 +145,12 @@ export default function Study({
                 những gì còn lại trong chương trình học.
               </p>
               <p className="home-note">Vòng 75% là minh họa.</p>
-              <BtnSections name="Xem tiến độ" variant="quiet" effect="book" />
+              <BtnSections
+                name="Xem tiến độ"
+                variant="quiet"
+                effect="book"
+                href="/dashboard/curriculum"
+              />
             </div>
           </TiltCard>
         </div>

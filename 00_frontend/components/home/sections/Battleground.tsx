@@ -355,6 +355,7 @@ export default function Battleground({
               name="Vào đấu trường"
               variant="primary"
               effect="sword"
+              href="/battleground"
             />
           </div>
           <p className="home-note">

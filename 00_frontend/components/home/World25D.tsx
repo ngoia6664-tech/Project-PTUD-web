@@ -7,8 +7,17 @@ import Battleground from "./sections/Battleground";
 import News from "./sections/News";
 import Community from "./sections/Community";
 import BtnSections from "./sections/BtnSections";
+import CosmicCanvas from "./CosmicCanvas";
+import HomeIntroOverlay from "./HomeIntroOverlay";
 import { isMuted, setMuted, subscribeMuted } from "./sfx";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 const allSection = [
   {
@@ -17,8 +26,8 @@ const allSection = [
     Component: Introduction,
     title: "Học hết mình. Chơi cùng nhau.",
     description:
-      "Không gian dành cho sinh viên KMA học tập, chia sẻ và kết nối cùng nhau.",
-    sky: ["#0E1322", "#0E1322", "#E9C46A", "#C1272D"],
+      "Không gian số dành cho sinh viên KMA học tập, chia sẻ tài liệu, thi đấu và kết nối trong cùng một vũ trụ.",
+    sky: ["#090D18", "#0F1526", "#E9C46A", "#C1272D"],
   },
   {
     id: 2,
@@ -27,7 +36,7 @@ const allSection = [
     title: "Học tập",
     description:
       "Ba công cụ nối với nhau: tính điểm, xem chương trình của ngành, và biết mình đã đi được bao xa.",
-    sky: ["#111A33", "#0E1322", "#E9C46A", "#C1272D"],
+    sky: ["#0D162C", "#090E1B", "#E9C46A", "#C1272D"],
   },
   {
     id: 3,
@@ -35,7 +44,7 @@ const allSection = [
     Component: Library,
     title: "Kiến thức của KMA, cùng nhau chia sẻ.",
     description: "",
-    sky: ["#0B1B1F", "#0C1421", "#3DAA7D", "#E9C46A"],
+    sky: ["#08171B", "#0A111D", "#3DAA7D", "#E9C46A"],
   },
   {
     id: 4,
@@ -44,7 +53,7 @@ const allSection = [
     title: "Sau giờ học, vào trận cùng nhau.",
     description:
       "Sinh tồn theo lượt: di chuyển trên bản đồ, tìm vật phẩm và đối đầu cùng các bạn trong cộng đồng KMA.",
-    sky: ["#1D0A12", "#2B0E15", "#C1272D", "#E9C46A"],
+    sky: ["#1B0911", "#280C14", "#C1272D", "#E9C46A"],
   },
   {
     id: 5,
@@ -53,7 +62,7 @@ const allSection = [
     title: "Tin tức KMA",
     description:
       "Thông báo, tin học vụ và thời hạn từ nguồn của Học viện, gom về một chỗ. Mỗi tin ghi rõ nguồn và dẫn về bài gốc.",
-    sky: ["#0D1528", "#0E1322", "#8FA6C4", "#3DAA7D"],
+    sky: ["#0B1325", "#0B101E", "#8FA6C4", "#3DAA7D"],
   },
   {
     id: 6,
@@ -62,7 +71,7 @@ const allSection = [
     title: "Một cộng đồng KMA, nhiều hành trình chung.",
     description:
       "Cùng học tập, chia sẻ kiến thức và tạo nên những trải nghiệm đáng nhớ.",
-    sky: ["#1B1226", "#2A1318", "#E9C46A", "#C1272D"],
+    sky: ["#170F22", "#261016", "#E9C46A", "#C1272D"],
   },
 ];
 
@@ -78,16 +87,66 @@ const DEPTH = 2000;
 const TONG = (allSection.length - 1) * DEPTH;
 const VUNG_TRUOC = 1500;
 const VUNG_SAU = 600;
+const INTRO_STORAGE_KEY = "kma-home-intro-seen";
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export default function World25D() {
-  const targetProcess = useRef(0); // vị trí muốn tới
-  const currentProcess = useRef(0); // vị trí hiện tại
+  const targetProcess = useRef(0);
+  const currentProcess = useRef(0);
+  const scrollVelocity = useRef(0);
   const layerRef = useRef<(HTMLDivElement | null)[]>([]);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const stickyRef = useRef<HTMLDivElement | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
+  const railRef = useRef<HTMLSpanElement | null>(null);
+  const dotRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
+  const introOpenRef = useRef(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [introOpen, setIntroOpen] = useState(false);
+  const [introRevealing, setIntroRevealing] = useState(false);
+  const [introRunId, setIntroRunId] = useState(0);
   const muted = useSyncExternalStore(subscribeMuted, isMuted, () => false);
+
+  useEffect(() => {
+    introOpenRef.current = introOpen;
+  }, [introOpen]);
+
+  // Tự động phát Intro 1 lần/phiên (sessionStorage), tắt nếu prefers-reduced-motion
+  useEffect(() => {
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (reduced) return;
+
+    try {
+      const seen = window.sessionStorage.getItem(INTRO_STORAGE_KEY);
+      if (seen !== "1") {
+        window.requestAnimationFrame(() => {
+          setIntroRunId((n) => n + 1);
+          setIntroOpen(true);
+        });
+      }
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn sessionStorage
+    }
+  }, []);
+
+  const handleDoorOpen = useCallback(() => {
+    setIntroRevealing(true);
+  }, []);
+
+  const handleFinishIntro = useCallback(() => {
+    setIntroOpen(false);
+    setIntroRevealing(false);
+    try {
+      window.sessionStorage.setItem(INTRO_STORAGE_KEY, "1");
+    } catch {
+      // Bỏ qua lỗi lưu trữ
+    }
+  }, []);
 
   useEffect(() => {
     let frameId = 0;
@@ -112,21 +171,24 @@ export default function World25D() {
       tmy = 0;
     }
 
-
     function xulicuon() {
       const maxScroll =
         document.documentElement.scrollHeight - window.innerHeight;
       let progress = 0;
       if (maxScroll > 0)
-        progress = Math.min(Math.max(window.scrollY / maxScroll, 0), 1); // lấy progress trong khoảng 0 1 để đo % vị trí so với cả trang
+        progress = Math.min(Math.max(window.scrollY / maxScroll, 0), 1);
       targetProcess.current = progress;
       const nextScrolled = window.scrollY > 30;
       setIsScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
     }
 
     function veMotKhung() {
+      const prevProgress = currentProcess.current;
       currentProcess.current +=
         (targetProcess.current - currentProcess.current) * 0.085;
+      // Tốc độ thay đổi dùng cho hiệu ứng tia warp của CosmicCanvas
+      scrollVelocity.current = currentProcess.current - prevProgress;
+
       frameId = requestAnimationFrame(veMotKhung);
 
       if (finePointer && !reduced) {
@@ -157,11 +219,9 @@ export default function World25D() {
           const opacity =
             z > 0
               ? Math.max(0, 1 - z / VUNG_SAU)
-              : Math.max(0, 1 - Math.abs(z) / VUNG_TRUOC); // Tính độ mờ, rõ theo khoảng cách
+              : Math.max(0, 1 - Math.abs(z) / VUNG_TRUOC);
           el.style.opacity = String(opacity);
-          // el.style.visibility = opacity <= 0.01 ? "hidden" : "visible"; // nếu độ mờ <=0.01 thì trình duyệt xóa ảnh của section đi , còn nếu không thì vẫn chiếm chỗ 
-          //không có visibility cũng được vì sections đã được xử lí bằng opacity nên ảnh vẫn còn lưu trên trình duyệt dù opacity về 0 , xử lí chặn sự kiện bằng pointevent 
-          el.style.pointerEvents = opacity > 0.5 ? "auto" : "none"; // nếu độ mờ > 0.5 thì tương tác sự kiện được, nếu không thì chặn sự kiện
+          el.style.pointerEvents = opacity > 0.5 ? "auto" : "none";
         });
       }
 
@@ -179,6 +239,10 @@ export default function World25D() {
         trackRef.current.style.setProperty("--sky-b", `rgb(${sky[1]})`);
         trackRef.current.style.setProperty("--glow-1", `rgb(${sky[2]})`);
         trackRef.current.style.setProperty("--glow-2", `rgb(${sky[3]})`);
+      }
+
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${currentProcess.current.toFixed(4)})`;
       }
 
       const nextActive = Math.round(
@@ -204,103 +268,196 @@ export default function World25D() {
     };
   }, []);
 
-  function goToSection(index: number) {
+  const goToSection = useCallback((index: number) => {
+    const clamped = Math.max(0, Math.min(allSection.length - 1, index));
     const maxScroll =
       document.documentElement.scrollHeight - window.innerHeight;
-    const progress = (index * DEPTH) / TONG;
+    const progress = (clamped * DEPTH) / TONG;
     window.scrollTo({ top: progress * maxScroll, behavior: "smooth" });
-  }
+  }, []);
+
+  // Đồng bộ vệt gạch vàng kim trượt dưới mục nav đang active (Editorial Rail)
+  const syncNavRail = useCallback((index: number) => {
+    const navEl = navRef.current;
+    const railEl = railRef.current;
+    const activeEl = dotRefs.current[index];
+    if (!navEl || !railEl || !activeEl || activeEl.offsetWidth === 0) {
+      railEl?.classList.remove("is-ready");
+      return;
+    }
+    const inset = 12;
+    const width = Math.max(18, activeEl.offsetWidth - inset * 2);
+    const left = activeEl.offsetLeft + inset;
+    navEl.style.setProperty("--rail-x", `${left}px`);
+    navEl.style.setProperty("--rail-w", `${width}px`);
+    railEl.classList.add("is-ready");
+  }, []);
+
+  useIsomorphicLayoutEffect(() => {
+    syncNavRail(activeIndex);
+    const navEl = navRef.current;
+    const onResize = () => syncNavRail(activeIndex);
+    let observer: ResizeObserver | null = null;
+    if (navEl && typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(onResize);
+      observer.observe(navEl);
+    }
+    window.addEventListener("resize", onResize, { passive: true });
+    document.fonts?.ready.then(onResize);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", onResize);
+    };
+  }, [activeIndex, syncNavRail]);
+
+  // Hỗ trợ phím mũi tên ↑ / ↓ để nhảy mượt giữa các section
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (introOpenRef.current) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const currentTargetIdx = Math.round(
+          targetProcess.current * (allSection.length - 1),
+        );
+        const delta = e.key === "ArrowDown" ? 1 : -1;
+        goToSection(currentTargetIdx + delta);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [goToSection]);
 
   return (
-    <div
-      ref={trackRef}
-      className="home-track"
-      style={{ height: `${allSection.length * 100}vh` }}
-    >
-      <div ref={stickyRef} className="home-sticky">
-        <div className="home-world" aria-hidden="true">
-          <div className="home-world-sky" />
-          <div className="home-world-orb home-world-orb--a" />
-          <div className="home-world-orb home-world-orb--b" />
-          <div className="home-world-orb home-world-orb--c" />
-        </div>
+    <>
+      <HomeIntroOverlay
+        key={introRunId}
+        open={introOpen}
+        onDoorOpen={handleDoorOpen}
+        onFinish={handleFinishIntro}
+      />
 
-        <header className={`home-bar${isScrolled ? " is-scrolled" : ""}`}>
-          <button
-            type="button"
-            className="home-brand"
-            aria-label="KMA Overrows, về đầu trang chủ"
-            onClick={() => goToSection(0)}
-          >
-            <svg
-              className="home-brand-mark"
-              viewBox="0 0 32 32"
-              aria-hidden="true"
-            >
-              <path d="M3 10 16 5l13 5" />
-              <path d="M6 10v17M26 10v17M10 27v-7a6 6 0 0 1 12 0v7" />
-            </svg>
-            <span className="home-brand-name">
-              KMA <b>Overrows</b>
-            </span>
-          </button>
-
-          <nav className="home-dots" aria-label="Các phần của trang chủ">
-            {allSection.map((section, i) => (
-              <button
-                key={section.id}
-                type="button"
-                className={
-                  i === activeIndex ? "home-dot home-dot-active" : "home-dot"
-                }
-                onClick={() => goToSection(i)}
-              >
-                {section.navLabel}
-              </button>
-            ))}
-          </nav>
-
-          <div className="home-bar-end">
-            <button
-              type="button"
-              className="home-sound"
-              aria-pressed={!muted}
-              aria-label={muted ? "Bật âm thanh" : "Tắt âm thanh"}
-              onClick={() => {
-                setMuted(!muted);
-              }}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 9v6h4l5 4V5L8 9z" />
-                {muted ? (
-                  <path d="m17 9 5 6m0-6-5 6" />
-                ) : (
-                  <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
-                )}
-              </svg>
-            </button>
-            {/* Tạm thời dẫn sang /dashboard để xem trước giao diện mẫu */}
-            <BtnSections name="Đăng nhập" variant="login" href="/dashboard" />
-          </div>
-        </header>
-
-        {allSection.map((section, i) => (
-          <div
-            key={section.id}
-            className="home-layer"
-            ref={(el) => {
-              layerRef.current[i] = el;
-            }}
-          >
-            <section.Component
-              title={section.title}
-              description={section.description}
-              goToSection={goToSection}
-              isActive={i === activeIndex}
+      <div
+        ref={trackRef}
+        className={`home-track${introOpen ? (introRevealing ? " is-intro-revealing" : " is-intro-locked") : ""}`}
+        style={{ height: `${allSection.length * 100}vh` }}
+      >
+        <div ref={stickyRef} className="home-sticky">
+          <div className="home-world" aria-hidden="true">
+            <div className="home-world-sky" />
+            <div className="home-world-orb home-world-orb--a" />
+            <div className="home-world-orb home-world-orb--b" />
+            <div className="home-world-orb home-world-orb--c" />
+            <CosmicCanvas
+              progressRef={currentProcess}
+              velocityRef={scrollVelocity}
             />
           </div>
-        ))}
+
+          <header className={`home-bar${isScrolled ? " is-scrolled" : ""}`}>
+            <button
+              type="button"
+              className="home-brand"
+              aria-label="KMA Overall, về đầu trang chủ"
+              onClick={() => goToSection(0)}
+            >
+              <svg
+                className="home-brand-mark"
+                viewBox="0 0 32 32"
+                aria-hidden="true"
+              >
+                <path d="M3 10 16 5l13 5" />
+                <path d="M6 10v17M26 10v17M10 27v-7a6 6 0 0 1 12 0v7" />
+              </svg>
+              <span className="home-brand-name">
+                KMA <b>Overall</b>
+              </span>
+            </button>
+
+            <nav
+              ref={navRef}
+              className="home-dots"
+              aria-label="Các phần của trang chủ"
+            >
+              {allSection.map((section, i) => (
+                <button
+                  key={section.id}
+                  ref={(el) => {
+                    dotRefs.current[i] = el;
+                  }}
+                  type="button"
+                  className={
+                    i === activeIndex ? "home-dot home-dot-active" : "home-dot"
+                  }
+                  aria-current={i === activeIndex ? "true" : undefined}
+                  onClick={() => goToSection(i)}
+                >
+                  {section.navLabel}
+                </button>
+              ))}
+              <span
+                ref={railRef}
+                className="home-dots-rail"
+                aria-hidden="true"
+              />
+            </nav>
+
+            <div className="home-bar-end">
+              <button
+                type="button"
+                className="home-sound"
+                aria-pressed={!muted}
+                aria-label={muted ? "Bật âm thanh" : "Tắt âm thanh"}
+                onClick={() => {
+                  setMuted(!muted);
+                }}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 9v6h4l5 4V5L8 9z" />
+                  {muted ? (
+                    <path d="m17 9 5 6m0-6-5 6" />
+                  ) : (
+                    <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
+                  )}
+                </svg>
+              </button>
+
+              <BtnSections name="Đăng nhập" variant="login" href="/login" />
+            </div>
+
+            <div className="home-bar-progress" aria-hidden="true">
+              <div ref={progressBarRef} className="home-bar-progress-fill" />
+            </div>
+          </header>
+
+          {allSection.map((section, i) => (
+            <div
+              key={section.id}
+              className="home-layer"
+              ref={(el) => {
+                layerRef.current[i] = el;
+              }}
+            >
+              <section.Component
+                title={section.title}
+                description={section.description}
+                goToSection={goToSection}
+                isActive={i === activeIndex}
+              />
+            </div>
+          ))}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

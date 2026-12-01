@@ -36,6 +36,7 @@ export default function Community({
             name="Đăng nhập để tham gia"
             variant="primary"
             effect="orbit"
+            href="/login"
           />
           <BtnSections
             name="Quay lại cổng trường"
