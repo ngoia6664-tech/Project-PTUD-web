@@ -3,6 +3,7 @@ import {
   DongCoTin,
   tinhGPA,
   xuLyBangDiem,
+  findBadRows,
   tinhDiem,
 } from "../utils/tachBangDiem";
 import { validateCourse } from "../utils/validateCourse";
@@ -17,16 +18,26 @@ export function PhanTichBangDiem(req: Request, res: Response) {
     return;
   }
   const courses = xuLyBangDiem(text); // courses là khóa học hoặc dịch ra là môn học;
+  const warnings = findBadRows(text); // các dòng có điểm sai nên bị bỏ (để báo người dùng)
 
   if (courses.length === 0) {
     res
       .status(400)
-      .json({ message: "Không có đọc được môn nào từ chuỗi", ok: false }); // em không biết nên để ok true hay false;
+      .json({
+        message: "Không đọc được môn nào từ chuỗi",
+        ok: false,
+        warnings: warnings,
+      }); // em không biết nên để ok true hay false;
     return;
   }
   res
     .status(200)
-    .json({ message: "đọc bảng thành công", ok: true, courses: courses });
+    .json({
+      message: "đọc bảng thành công",
+      ok: true,
+      courses: courses,
+      warnings: warnings,
+    });
 }
 // Sau đó dựa vào bảng điểm đã xử lí mới yêu cầu bắt đầu tính GPA
 export function TinhGPA(req: Request, res: Response) {

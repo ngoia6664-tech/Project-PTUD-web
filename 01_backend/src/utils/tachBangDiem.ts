@@ -128,6 +128,49 @@ const DIEM_SO_4: Record<string, number> = {
 export function boMonF(dongs: Dong[]): Dong[] {
   return dongs.filter((d) => d.diemChu !== "F");
 }
+export type ParseWarning = { line: number; mon: string; reason: string };
+
+// Ô trống = chưa có điểm (không phải lỗi); ô có chữ mà sai = lỗi
+function checkCell(raw: string, label: string): string | null {
+  if (raw.trim() === "") return null;
+  // Mã đặc biệt của trường (vd N100) không phải điểm nhập sai → không báo
+  if (/^[A-Za-z]\d+$/.test(raw.trim())) return null;
+  return soHoacNull(raw) === null
+    ? `${label} = "${raw}" không hợp lệ (cần 0–10)`
+    : null;
+}
+
+export function findBadRows(text: string): ParseWarning[] {
+  const warnings: ParseWarning[] = [];
+  const cacDong = text.split("\n");
+
+  for (let i = 0; i < cacDong.length; i++) {
+    const cot = cacDong[i].split("\t");
+
+    // Cùng điều kiện lọc dòng rác như tachDong: dòng rác/tiêu đề/trống thì bỏ qua, không báo
+    if (cot.length < 9) continue;
+    if (cot[0].trim() === "" || !Number.isInteger(Number(cot[0]))) continue;
+
+    // Cùng vị trí cột như tachDong
+    const [, , , , mon, , tp1, tp2, , diemThi = ""] = cot;
+
+    // Kiểm tra 3 ô điểm, giữ lại những ô có lỗi
+    const errors = [
+      checkCell(tp1, "TP1"),
+      checkCell(tp2, "TP2"),
+      checkCell(diemThi, "Điểm thi"),
+    ].filter((e): e is string => e !== null);
+
+    if (errors.length > 0) {
+      warnings.push({
+        line: i + 1,
+        mon: mon.trim(),
+        reason: errors.join("; "),
+      });
+    }
+  }
+  return warnings;
+}
 
 // GPA = tổng(điểm thang 4 × tín) / tổng tín
 export function tinhGPA(dongs: DongCoTin[]): number {
