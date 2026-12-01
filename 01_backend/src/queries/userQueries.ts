@@ -15,6 +15,13 @@ export async function timUserTheoEmail(email: string) {
   );
   return kq.rows[0]; // không có user thì trả về undefined
 }
+export async function timUserId(Id: number) {
+  const kq = await pool.query(
+    /* sql */ `SELECT id, student_code, full_name, email, major, class_name, admission_year, role FROM users WHERE id = $1`,
+    [Id],
+  );
+  return kq.rows[0];
+}
 export async function CreateUser(u: NewUser) {
   try {
     const kq = await pool.query(

@@ -1,9 +1,12 @@
 import type { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { CreateUser, timUserTheoEmail } from "../queries/userQueries";
-import { log } from "console";
-import { pool } from "../db/pool";
+import {
+  CreateUser,
+  timUserTheoEmail,
+  timUserId,
+} from "../queries/userQueries";
+import { error } from "node:console";
 type user = {
   student_code: string;
   full_name: string;
@@ -59,10 +62,21 @@ export async function Login(req: Request, res: Response) {
   }
 }
 export async function Me(req: Request, res: Response) {
-  // trả cho client ở hàm Me nếu XacThuc kiểm tra đúng hết
-  res
-    .status(200)
-    .json({ message: "Xác thực thành công ", ok: true, user: res.locals.user });
+  const id = res.locals.user.id;
+  try {
+    const user = await timUserId(id);
+    if (!user) {
+      res.status(401).json({ message: "không tìm thấy user", ok: true });
+      return;
+    }
+    res.status(200).json({
+      message: "Xác thực thành công ",
+      ok: true,
+      user: user,
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: "Lỗi server " + error.message, ok: false });
+  }
 }
 export async function Register(req: Request, res: Response) {
   const {
