@@ -68,7 +68,7 @@ export function validateNamHoc(raw: string): string | undefined {
   }
   const [a, b] = trimmed.split("-").map(Number);
   if (b !== a + 1) {
-    return "Năm sau = năm trước + 1";
+    return "Hai năm liên tiếp";
   }
   if (a > new Date().getFullYear()) {
     return "Năm đầu ≤ năm hiện tại";
@@ -100,6 +100,53 @@ export function validateMon(raw: string): string | undefined {
 export function validateScore0To10(raw: string): string | undefined {
   if (parseScore0To10(raw) === null) return "Số 0–10";
   return undefined;
+}
+
+/**
+ * Hàm kiểm tra 1 dòng học phần dùng chung cho hiển thị lỗi từng ô, nút Tính GPA và nút Lưu bảng điểm.
+ * Khớp hoàn toàn với validateCourse ở backend.
+ */
+export function validateRow(row: GpaCourseRow): GpaRowError {
+  const err: GpaRowError = {};
+
+  const namHocErr = validateNamHoc(row.namHoc);
+  if (namHocErr) err.namHoc = namHocErr;
+
+  const hocKyErr = validateIntInRange(row.hocKyInput, 1, 3);
+  if (hocKyErr) err.hocKy = hocKyErr;
+
+  const monErr = validateMon(row.mon);
+  if (monErr) err.mon = monErr;
+
+  const lanErr = validateIntInRange(row.lanInput, 1, 10);
+  if (lanErr) err.lan = lanErr;
+
+  const tp1Err = validateScore0To10(row.tp1Input);
+  if (tp1Err) err.tp1 = tp1Err;
+
+  const tp2Err = validateScore0To10(row.tp2Input);
+  if (tp2Err) err.tp2 = tp2Err;
+
+  const thiErr = validateScore0To10(row.diemThiInput);
+  if (thiErr) err.diemThi = thiErr;
+
+  const tinChiErr = validateIntInRange(row.tinChiInput, 1, 10);
+  if (tinChiErr) err.tinChi = tinChiErr;
+
+  return err;
+}
+
+export function formatRowErrorReasons(err: GpaRowError): string {
+  const parts: string[] = [];
+  if (err.namHoc) parts.push(`Năm học (${err.namHoc})`);
+  if (err.hocKy) parts.push(`Học kỳ (${err.hocKy})`);
+  if (err.mon) parts.push(`Tên môn (${err.mon})`);
+  if (err.lan) parts.push(`Lần (${err.lan})`);
+  if (err.tp1) parts.push(`TP1 (${err.tp1})`);
+  if (err.tp2) parts.push(`TP2 (${err.tp2})`);
+  if (err.diemThi) parts.push(`Điểm thi (${err.diemThi})`);
+  if (err.tinChi) parts.push(`Tín chỉ (${err.tinChi})`);
+  return parts.join(", ");
 }
 
 export function score10ToLetter(score: number): LetterGrade {
@@ -301,47 +348,20 @@ export default function GpaTable({
             </thead>
             <tbody>
               {rows.map((row, idx) => {
+                const liveErr = validateRow(row);
                 const err = rowErrors[row.id];
                 const score4 = letterToScore4(row.diemChu);
                 const editable = row.isEditing;
                 const isHighlighted = highlightedRowId === row.id;
 
-                const namHocErr =
-                  err?.namHoc ??
-                  (editable && row.namHoc.trim() !== ""
-                    ? validateNamHoc(row.namHoc)
-                    : undefined);
-                const hocKyErr =
-                  err?.hocKy ??
-                  (editable && row.hocKyInput.trim() !== ""
-                    ? validateIntInRange(row.hocKyInput, 1, 3)
-                    : undefined);
-                const monErr =
-                  err?.mon ??
-                  (editable && row.mon.trim().length > 200
-                    ? "Tối đa 200 ký tự"
-                    : undefined);
-                const lanErr =
-                  err?.lan ??
-                  (editable && row.lanInput.trim() !== ""
-                    ? validateIntInRange(row.lanInput, 1, 10)
-                    : undefined);
-                const tp1Err =
-                  err?.tp1 ??
-                  (isInvalidScoreInput(row.tp1Input) ? "Số 0–10" : undefined);
-                const tp2Err =
-                  err?.tp2 ??
-                  (isInvalidScoreInput(row.tp2Input) ? "Số 0–10" : undefined);
-                const thiErr =
-                  err?.diemThi ??
-                  (isInvalidScoreInput(row.diemThiInput)
-                    ? "Số 0–10"
-                    : undefined);
-                const tinChiErr =
-                  err?.tinChi ??
-                  (row.tinChiInput.trim() !== ""
-                    ? validateIntInRange(row.tinChiInput, 1, 10)
-                    : undefined);
+                const namHocErr = err?.namHoc ?? liveErr.namHoc;
+                const hocKyErr = err?.hocKy ?? liveErr.hocKy;
+                const monErr = err?.mon ?? liveErr.mon;
+                const lanErr = err?.lan ?? liveErr.lan;
+                const tp1Err = err?.tp1 ?? liveErr.tp1;
+                const tp2Err = err?.tp2 ?? liveErr.tp2;
+                const thiErr = err?.diemThi ?? liveErr.diemThi;
+                const tinChiErr = err?.tinChi ?? liveErr.tinChi;
 
                 const rowStyle = isHighlighted
                   ? {

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   AlertCircle,
+  AlertTriangle,
   Calculator,
   CheckCircle2,
   ClipboardPaste,
@@ -14,14 +15,11 @@ import {
 import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import GpaTable, {
   GPA_REFERENCE_RULES,
-  VALID_LETTER_GRADES,
+  formatRowErrorReasons,
   parseScore0To10,
   round1,
   score10ToLetter,
-  validateIntInRange,
-  validateMon,
-  validateNamHoc,
-  validateScore0To10,
+  validateRow,
   type GpaCourseRow,
   type GpaRowError,
 } from "@/components/dashboard/GpaTable";
@@ -30,8 +28,8 @@ import { ApiError, apiFetch } from "@/lib/api";
 /**
  * Trang Tính điểm GPA (/dashboard/gpa) nối trực tiếp với backend Express:
  * - Tự gọi GET /grades/getSnapShot và GET /grades/summary khi vào trang để nạp lại bảng điểm đã lưu và hiển thị GPA ngay.
- * - Hỗ trợ dán nhiều lần: nối chữ mới vào rawText cách nhau 1 dòng trống, gửi toàn bộ lên POST /grades/parse.
- * - Lưu tín chỉ đã nhập theo tên môn (tinChiTheoMon) và tự điền lại khi nhận courses mới.
+ * - Hỗ trợ dán nhiều lần: chỉ gửi phần chữ vừa dán lên POST /grades/parse và gộp kết quả vào danh sách môn hiện có (giữ môn cũ/nhập tay).
+ * - Lưu tín chỉ đã nhập theo tên môn (tinChiTheoMon) và giữ nguyên tín chỉ khi gặp môn trùng hoặc nâng lần thi.
  * - Mỗi dòng đều có nút Sửa / Xong để chỉnh trực tiếp; ĐQT & Điểm HP luôn read-only tự tính theo TP1, TP2, Điểm thi.
  * - Nút "Lưu bảng điểm" gọi PUT /grades/saveSnapShot { courses } (gửi 8 trường gốc, server tự tính lại).
  * - Nút "Tính GPA" gọi POST /grades/gpa { courses } → hiển thị GPA 2 chữ số thập phân.
@@ -66,8 +64,15 @@ interface SaveSnapshotCoursePayload {
   tinChi: number;
 }
 
+interface ParseWarning {
+  line: number;
+  mon: string;
+  reason: string;
+}
+
 interface ParseGradesResponse {
   courses: ParsedCourseApi[];
+  warnings?: ParseWarning[];
   message?: string;
 }
 
@@ -110,9 +115,30 @@ function extractErrorRowIndex(message: string): number | null {
   return Number.isInteger(n) && n >= 1 ? n : null;
 }
 
+function extractParseWarnings(data: unknown): ParseWarning[] {
+  if (!data || typeof data !== "object") return [];
+  const raw = (data as { warnings?: unknown }).warnings;
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (w): w is ParseWarning =>
+      typeof w === "object" &&
+      w !== null &&
+      typeof (w as ParseWarning).line === "number" &&
+      typeof (w as ParseWarning).mon === "string" &&
+      typeof (w as ParseWarning).reason === "string",
+  );
+}
+
+function normalizeCourseKey(name: string): string {
+  return name.trim().toLowerCase();
+}
+
+function parseLanNumber(raw: string | number | null | undefined): number {
+  const n = Number(String(raw ?? "").trim());
+  return Number.isFinite(n) ? n : 0;
+}
+
 export default function DashboardGpaPage() {
-  // Toàn bộ chữ bảng điểm đã tích lũy qua các lần dán
-  const [rawText, setRawText] = useState("");
   // Nội dung đang nhập/dán ở lần hiện tại
   const [pasteInput, setPasteInput] = useState("");
   // Số lần đã dán và phân tích thành công
@@ -129,6 +155,8 @@ export default function DashboardGpaPage() {
   const [parsing, setParsing] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
   const [parseNotice, setParseNotice] = useState<string | null>(null);
+  const [parseWarnings, setParseWarnings] = useState<ParseWarning[]>([]);
+  const [duplicateCourses, setDuplicateCourses] = useState<string[]>([]);
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -216,105 +244,19 @@ export default function DashboardGpaPage() {
   }, []);
 
   /**
-   * Kiểm tra toàn bộ 8 trường bắt buộc trước khi gửi PUT /grades/saveSnapShot.
+   * Kiểm tra toàn bộ danh sách môn bằng hàm validateRow(row) dùng chung cho cả
+   * nút Tính GPA và nút Lưu bảng điểm.
    */
-  function validateForSave(): {
-    courses: SaveSnapshotCoursePayload[];
-    errorMessage: string | null;
-  } {
-    if (rows.length === 0) {
-      return {
-        courses: [],
-        errorMessage:
-          "Vui lòng phân tích bảng điểm hoặc thêm ít nhất 1 môn học.",
-      };
-    }
-
-    if (rows.length > 100) {
-      return {
-        courses: [],
-        errorMessage: "Danh sách không được vượt quá 100 môn học.",
-      };
-    }
-
-    const nextRowErrors: Record<string, GpaRowError> = {};
-    const courses: SaveSnapshotCoursePayload[] = [];
-
-    for (const row of rows) {
-      const err: GpaRowError = {};
-      const cleanName = row.mon.trim();
-      const rawCredits = (
-        row.tinChiInput ||
-        (cleanName ? (tinChiTheoMon[cleanName] ?? "") : "")
-      ).trim();
-
-      const monErr = validateMon(row.mon);
-      if (monErr) err.mon = monErr;
-
-      const namHocErr = validateNamHoc(row.namHoc);
-      if (namHocErr) err.namHoc = namHocErr;
-
-      const hocKyErr = validateIntInRange(row.hocKyInput, 1, 3);
-      if (hocKyErr) err.hocKy = hocKyErr;
-
-      const lanErr = validateIntInRange(row.lanInput, 1, 10);
-      if (lanErr) err.lan = lanErr;
-
-      const tp1Err = validateScore0To10(row.tp1Input);
-      if (tp1Err) err.tp1 = tp1Err;
-
-      const tp2Err = validateScore0To10(row.tp2Input);
-      if (tp2Err) err.tp2 = tp2Err;
-
-      const thiErr = validateScore0To10(row.diemThiInput);
-      if (thiErr) err.diemThi = thiErr;
-
-      const tinChiErr = validateIntInRange(rawCredits, 1, 10);
-      if (tinChiErr) err.tinChi = tinChiErr;
-
-      if (Object.keys(err).length > 0) {
-        nextRowErrors[row.id] = err;
-      } else {
-        courses.push({
-          namHoc: row.namHoc.trim(),
-          hocKy: Number(row.hocKyInput.trim()),
-          mon: cleanName,
-          lan: Number(row.lanInput.trim()),
-          tp1: parseScore0To10(row.tp1Input)!,
-          tp2: parseScore0To10(row.tp2Input)!,
-          diemThi: parseScore0To10(row.diemThiInput)!,
-          tinChi: Number(rawCredits),
-        });
-      }
-    }
-
-    if (Object.keys(nextRowErrors).length > 0) {
-      setRowErrors(nextRowErrors);
-      setHighlightedRowId(null);
-      return {
-        courses: [],
-        errorMessage:
-          "Một số môn có dữ liệu chưa hợp lệ. Vui lòng kiểm tra các ô báo lỗi đỏ trong bảng trước khi lưu.",
-      };
-    }
-
-    setRowErrors({});
-    setHighlightedRowId(null);
-    return { courses, errorMessage: null };
-  }
-
-  /**
-   * Kiểm tra và dựng danh sách môn để gửi POST /grades/gpa.
-   * Hỗ trợ dữ liệu cũ thiếu TP1/TP2 nếu đã có điểm chữ hợp lệ.
-   */
-  function validateForGpa(): {
-    courses: { mon: string; diemChu: string; tinChi: number }[];
+  function validateAllRows(): {
+    saveCourses: SaveSnapshotCoursePayload[];
+    gpaCourses: { mon: string; diemChu: string; tinChi: number }[];
     totalCredits: number;
     errorMessage: string | null;
   } {
     if (rows.length === 0) {
       return {
-        courses: [],
+        saveCourses: [],
+        gpaCourses: [],
         totalCredits: 0,
         errorMessage:
           "Vui lòng phân tích bảng điểm hoặc thêm ít nhất 1 môn học.",
@@ -323,90 +265,73 @@ export default function DashboardGpaPage() {
 
     if (rows.length > 100) {
       return {
-        courses: [],
+        saveCourses: [],
+        gpaCourses: [],
         totalCredits: 0,
         errorMessage: "Danh sách không được vượt quá 100 môn học.",
       };
     }
 
     const nextRowErrors: Record<string, GpaRowError> = {};
-    const courses: { mon: string; diemChu: string; tinChi: number }[] = [];
+    const errorLines: string[] = [];
+    const saveCourses: SaveSnapshotCoursePayload[] = [];
+    const gpaCourses: { mon: string; diemChu: string; tinChi: number }[] = [];
     let totalCredits = 0;
 
-    for (const row of rows) {
-      const err: GpaRowError = {};
-      const cleanName = row.mon.trim();
-      const monErr = validateMon(row.mon);
-      if (monErr) err.mon = monErr;
-
-      let resolvedLetter = row.diemChu.trim();
-      const parsedTp1 = parseScore0To10(row.tp1Input);
-      const parsedTp2 = parseScore0To10(row.tp2Input);
-      const resolvedDiemThi = parseScore0To10(row.diemThiInput);
-
-      const hasAnyTpInput =
-        row.tp1Input.trim() !== "" || row.tp2Input.trim() !== "";
-      const needsComponentCalc =
-        row.source === "manual" || hasAnyTpInput || resolvedLetter === "";
-
-      if (needsComponentCalc) {
-        if (parsedTp1 === null) err.tp1 = "Số 0–10";
-        if (parsedTp2 === null) err.tp2 = "Số 0–10";
-        if (resolvedDiemThi === null) err.diemThi = "Số 0–10";
-
-        if (
-          parsedTp1 !== null &&
-          parsedTp2 !== null &&
-          resolvedDiemThi !== null
-        ) {
-          const dqt = round1(0.7 * parsedTp1 + 0.3 * parsedTp2);
-          const hp = round1(0.3 * dqt + 0.7 * resolvedDiemThi);
-          resolvedLetter = score10ToLetter(hp);
-        }
-      } else if (
-        !VALID_LETTER_GRADES.includes(
-          resolvedLetter as (typeof VALID_LETTER_GRADES)[number],
-        )
-      ) {
-        err.score10 = "Điểm chữ không hợp lệ";
-      }
-
-      const rawCredits = (
-        row.tinChiInput ||
-        (cleanName ? (tinChiTheoMon[cleanName] ?? "") : "")
-      ).trim();
-      const tinChiErr = validateIntInRange(rawCredits, 1, 10);
-      if (tinChiErr) {
-        err.tinChi = tinChiErr;
-      }
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const err = validateRow(row);
 
       if (Object.keys(err).length > 0) {
         nextRowErrors[row.id] = err;
+        const displayName = row.mon.trim() || "chưa có tên môn";
+        errorLines.push(
+          `Môn thứ ${i + 1} (${displayName}): ${formatRowErrorReasons(err)}`,
+        );
       } else {
-        const numCredits = Number(rawCredits);
-        totalCredits += numCredits;
-        courses.push({
+        const cleanName = row.mon.trim();
+        const tp1 = parseScore0To10(row.tp1Input)!;
+        const tp2 = parseScore0To10(row.tp2Input)!;
+        const diemThi = parseScore0To10(row.diemThiInput)!;
+        const tinChi = Number(row.tinChiInput.trim());
+
+        const dqt = round1(0.7 * tp1 + 0.3 * tp2);
+        const hp = round1(0.3 * dqt + 0.7 * diemThi);
+        const diemChu = score10ToLetter(hp);
+
+        totalCredits += tinChi;
+        saveCourses.push({
+          namHoc: row.namHoc.trim(),
+          hocKy: Number(row.hocKyInput.trim()),
           mon: cleanName,
-          diemChu: resolvedLetter,
-          tinChi: numCredits,
+          lan: Number(row.lanInput.trim()),
+          tp1,
+          tp2,
+          diemThi,
+          tinChi,
+        });
+        gpaCourses.push({
+          mon: cleanName,
+          diemChu,
+          tinChi,
         });
       }
     }
 
-    if (Object.keys(nextRowErrors).length > 0) {
+    if (errorLines.length > 0) {
       setRowErrors(nextRowErrors);
       setHighlightedRowId(null);
       return {
-        courses: [],
+        saveCourses: [],
+        gpaCourses: [],
         totalCredits: 0,
-        errorMessage:
-          "Vui lòng nhập đủ tín chỉ nguyên (1–10) cho tất cả các môn và đủ TP1, TP2, Điểm thi (0–10) cho các môn đang nhập/sửa điểm.",
+        errorMessage: errorLines.join("\n"),
       };
     }
 
     setRowErrors({});
     setHighlightedRowId(null);
-    return { courses, totalCredits, errorMessage: null };
+    return { saveCourses, gpaCourses, totalCredits, errorMessage: null };
   }
 
   async function handleParseTranscript(e: React.FormEvent<HTMLFormElement>) {
@@ -414,6 +339,8 @@ export default function DashboardGpaPage() {
     if (parsing) return;
     setParseError(null);
     setParseNotice(null);
+    setParseWarnings([]);
+    setDuplicateCourses([]);
     setGpaError(null);
     setSaveError(null);
     setSaveNotice(null);
@@ -421,68 +348,147 @@ export default function DashboardGpaPage() {
     const newChunk = pasteInput.trim();
     if (!newChunk) {
       setParseError(
-        rawText
+        pasteCount > 0 || rows.length > 0
           ? "Vui lòng dán thêm phần bảng điểm mới vào ô trên rồi bấm Phân tích."
           : "Vui lòng dán nội dung bảng điểm trước khi phân tích.",
       );
       return;
     }
 
-    // Nối phần mới vào toàn bộ rawText đã dán trước đó (cách nhau 1 dòng trống)
-    const combinedText = rawText ? `${rawText}\n\n${newChunk}` : newChunk;
-
     setParsing(true);
     try {
-      // Luôn gửi TOÀN BỘ combinedText lên backend để backend tự gộp môn học lại
+      // Chỉ gửi phần text vừa dán lên backend, sau đó gộp vào danh sách môn hiện có
       const data = await apiFetch<ParseGradesResponse>("/grades/parse", {
         method: "POST",
-        body: { text: combinedText },
+        body: { text: newChunk },
       });
 
       const parsedCourses = Array.isArray(data?.courses) ? data.courses : [];
+      const nextRows = [...rows];
+      const indexByKey = new Map<string, number>();
 
-      const mappedParsed: GpaCourseRow[] = parsedCourses.map((c, idx) => {
+      for (let i = 0; i < nextRows.length; i++) {
+        const key = normalizeCourseKey(nextRows[i].mon);
+        if (!key) continue;
+        const prevIdx = indexByKey.get(key);
+        if (
+          prevIdx === undefined ||
+          parseLanNumber(nextRows[i].lanInput) >
+            parseLanNumber(nextRows[prevIdx].lanInput)
+        ) {
+          indexByKey.set(key, i);
+        }
+      }
+
+      const batchStamp = Date.now();
+      let addedCount = 0;
+      let updatedCount = 0;
+      const duplicateNames: string[] = [];
+      const seenDuplicateKeys = new Set<string>();
+      const replacedRowIds = new Set<string>();
+
+      for (let idx = 0; idx < parsedCourses.length; idx++) {
+        const c = parsedCourses[idx];
         const safeMon = typeof c.mon === "string" ? c.mon : "";
-        const courseKey = safeMon.trim();
-        return {
-          id: `parsed_${idx}_${courseKey}`,
-          source: "parsed",
-          isEditing: false,
-          namHoc: typeof c.namHoc === "string" ? c.namHoc : "",
-          hocKyInput: c.hocKy != null ? String(c.hocKy) : "",
-          mon: safeMon,
-          lanInput: c.lan != null ? String(c.lan) : "",
-          tp1Input: formatScoreInput(c.tp1),
-          tp2Input: formatScoreInput(c.tp2),
-          dqtInput: formatScoreInput(c.dqt),
-          diemThiInput: formatScoreInput(c.diemThi),
-          score10Input: formatScoreInput(c.diemHP),
-          diemChu: typeof c.diemChu === "string" ? c.diemChu : "",
-          // Tự động điền lại số tín chỉ đã sửa trước đó, mặc định 2 tín chỉ
-          tinChiInput: tinChiTheoMon[courseKey] ?? "2",
-        };
-      });
+        const trimmedMon = safeMon.trim();
+        const key = normalizeCourseKey(safeMon);
+        const newLan = parseLanNumber(c.lan);
 
-      const nextPasteCount = pasteCount + 1;
-      setRawText(combinedText);
+        const existingIdx = key ? indexByKey.get(key) : undefined;
+        if (existingIdx === undefined) {
+          const newRow: GpaCourseRow = {
+            id: `parsed_${batchStamp}_${idx}_${key}`,
+            source: "parsed",
+            isEditing: false,
+            namHoc: typeof c.namHoc === "string" ? c.namHoc : "",
+            hocKyInput: c.hocKy != null ? String(c.hocKy) : "",
+            mon: safeMon,
+            lanInput: c.lan != null ? String(c.lan) : "",
+            tp1Input: formatScoreInput(c.tp1),
+            tp2Input: formatScoreInput(c.tp2),
+            dqtInput: formatScoreInput(c.dqt),
+            diemThiInput: formatScoreInput(c.diemThi),
+            score10Input: formatScoreInput(c.diemHP),
+            diemChu: typeof c.diemChu === "string" ? c.diemChu : "",
+            tinChiInput: tinChiTheoMon[trimmedMon] ?? "2",
+          };
+          nextRows.push(newRow);
+          if (key) {
+            indexByKey.set(key, nextRows.length - 1);
+          }
+          addedCount += 1;
+        } else {
+          const existingRow = nextRows[existingIdx];
+          const existingLan = parseLanNumber(existingRow.lanInput);
+
+          if (newLan > existingLan) {
+            const keptTinChi =
+              existingRow.tinChiInput.trim() !== ""
+                ? existingRow.tinChiInput
+                : (tinChiTheoMon[trimmedMon] ?? "2");
+            nextRows[existingIdx] = {
+              id: existingRow.id,
+              source: "parsed",
+              isEditing: false,
+              namHoc: typeof c.namHoc === "string" ? c.namHoc : "",
+              hocKyInput: c.hocKy != null ? String(c.hocKy) : "",
+              mon: safeMon,
+              lanInput: c.lan != null ? String(c.lan) : "",
+              tp1Input: formatScoreInput(c.tp1),
+              tp2Input: formatScoreInput(c.tp2),
+              dqtInput: formatScoreInput(c.dqt),
+              diemThiInput: formatScoreInput(c.diemThi),
+              score10Input: formatScoreInput(c.diemHP),
+              diemChu: typeof c.diemChu === "string" ? c.diemChu : "",
+              tinChiInput: keptTinChi,
+            };
+            replacedRowIds.add(existingRow.id);
+            updatedCount += 1;
+          } else {
+            // Cùng lần hoặc lần mới thấp hơn -> trùng, giữ nguyên bản cũ
+            if (!seenDuplicateKeys.has(key)) {
+              seenDuplicateKeys.add(key);
+              duplicateNames.push(trimmedMon || existingRow.mon.trim());
+            }
+          }
+        }
+      }
+
       setPasteInput("");
-      setPasteCount(nextPasteCount);
-      setRows((prev) => [
-        ...mappedParsed,
-        ...prev.filter((row) => row.source === "manual"),
-      ]);
-      setRowErrors({});
-      setHighlightedRowId(null);
-      if (gpaResult) setIsResultStale(true);
+      setPasteCount((prev) => prev + 1);
+      setRows(nextRows);
+      if (replacedRowIds.size > 0) {
+        setRowErrors((prev) => {
+          const next = { ...prev };
+          for (const id of replacedRowIds) {
+            delete next[id];
+          }
+          return next;
+        });
+        if (highlightedRowId && replacedRowIds.has(highlightedRowId)) {
+          setHighlightedRowId(null);
+        }
+      }
+      setParseWarnings(extractParseWarnings(data));
+      setDuplicateCourses(duplicateNames);
+      if (gpaResult && (addedCount > 0 || updatedCount > 0)) {
+        setIsResultStale(true);
+      }
+
+      const baseNotice = `Đã thêm ${addedCount} môn mới, trùng ${duplicateNames.length} môn. Hiện có ${nextRows.length} môn.`;
       setParseNotice(
-        `Đã dán lần thứ ${nextPasteCount}. Hiện có ${mappedParsed.length} môn sau khi gộp (tín chỉ mặc định là 2, bạn có thể sửa từng môn hoặc bấm Tính GPA ngay).`,
+        updatedCount > 0
+          ? `${baseNotice} (Đã cập nhật ${updatedCount} môn có lần thi cao hơn.)`
+          : baseNotice,
       );
     } catch (err) {
-      const msg =
-        err instanceof ApiError
-          ? err.message
-          : "Không thể phân tích bảng điểm. Vui lòng thử lại.";
-      setParseError(msg);
+      if (err instanceof ApiError) {
+        setParseError(err.message);
+        setParseWarnings(extractParseWarnings(err.data));
+      } else {
+        setParseError("Không thể phân tích bảng điểm. Vui lòng thử lại.");
+        setParseWarnings([]);
+      }
     } finally {
       setParsing(false);
     }
@@ -580,7 +586,6 @@ export default function DashboardGpaPage() {
 
   // Nút "Xóa hết, dán lại": chỉ xóa trên giao diện, KHÔNG tự xóa dữ liệu đã lưu trên server
   function handleResetAll() {
-    setRawText("");
     setPasteInput("");
     setPasteCount(0);
     setTinChiTheoMon({});
@@ -591,6 +596,8 @@ export default function DashboardGpaPage() {
     setGpaError(null);
     setParseError(null);
     setParseNotice(null);
+    setParseWarnings([]);
+    setDuplicateCourses([]);
     setSaveError(null);
     setSaveNotice(null);
     setIsResultStale(false);
@@ -602,7 +609,7 @@ export default function DashboardGpaPage() {
     setSaveNotice(null);
     setGpaError(null);
 
-    const { courses, errorMessage } = validateForSave();
+    const { saveCourses, errorMessage } = validateAllRows();
     if (errorMessage) {
       setSaveError(errorMessage);
       return;
@@ -614,7 +621,7 @@ export default function DashboardGpaPage() {
         "/grades/saveSnapShot",
         {
           method: "PUT",
-          body: { courses },
+          body: { courses: saveCourses },
         },
       );
       setRows((prev) => prev.map((row) => ({ ...row, isEditing: false })));
@@ -661,8 +668,9 @@ export default function DashboardGpaPage() {
   async function handleCalculateGpa() {
     if (calculating || saving) return;
     setGpaError(null);
+    setSaveError(null);
 
-    const { courses, totalCredits, errorMessage } = validateForGpa();
+    const { gpaCourses, totalCredits, errorMessage } = validateAllRows();
     if (errorMessage) {
       setGpaError(errorMessage);
       return;
@@ -672,7 +680,7 @@ export default function DashboardGpaPage() {
     try {
       const data = await apiFetch<CalcGpaResponse>("/grades/gpa", {
         method: "POST",
-        body: { courses },
+        body: { courses: gpaCourses },
       });
 
       const numericGpa = Number(data?.GPA);
@@ -683,7 +691,7 @@ export default function DashboardGpaPage() {
 
       setGpaResult({
         gpa: numericGpa,
-        courseCount: courses.length,
+        courseCount: gpaCourses.length,
         totalCredits,
       });
       setIsResultStale(false);
@@ -699,8 +707,8 @@ export default function DashboardGpaPage() {
   }
 
   const hasAnyData =
-    rawText !== "" ||
     pasteInput !== "" ||
+    pasteCount > 0 ||
     rows.length > 0 ||
     Object.keys(tinChiTheoMon).length > 0;
 
@@ -742,8 +750,8 @@ export default function DashboardGpaPage() {
 
             <label className="dash-field">
               <span className="dash-label">
-                {pasteCount > 0
-                  ? "Dán thêm trang bảng điểm tiếp theo — hệ thống sẽ tự nối vào dữ liệu trước đó và giữ nguyên tín chỉ bạn đã nhập"
+                {pasteCount > 0 || rows.length > 0
+                  ? "Dán thêm trang bảng điểm tiếp theo — hệ thống sẽ gộp vào danh sách môn hiện có và giữ nguyên các môn/tín chỉ bạn đã có"
                   : "Sao chép bảng điểm (dạng bảng cách nhau bởi phím Tab) và dán vào ô dưới đây. Có thể dán nhiều lần cho nhiều trang."}
               </span>
               <textarea
@@ -758,7 +766,7 @@ export default function DashboardGpaPage() {
                   lineHeight: 1.5,
                 }}
                 placeholder={
-                  pasteCount > 0
+                  pasteCount > 0 || rows.length > 0
                     ? "Dán thêm phần bảng điểm tiếp theo vào đây..."
                     : "Dán các dòng bảng điểm từ hệ thống đào tạo KMA vào đây..."
                 }
@@ -766,6 +774,8 @@ export default function DashboardGpaPage() {
                 onChange={(e) => {
                   setPasteInput(e.target.value);
                   if (parseError) setParseError(null);
+                  if (parseWarnings.length > 0) setParseWarnings([]);
+                  if (duplicateCourses.length > 0) setDuplicateCourses([]);
                 }}
                 disabled={parsing}
               />
@@ -789,6 +799,98 @@ export default function DashboardGpaPage() {
               >
                 <AlertCircle size={16} style={{ flex: "none" }} />
                 <span>{parseError}</span>
+              </div>
+            )}
+
+            {parseWarnings.length > 0 && (
+              <div
+                role="status"
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: 10,
+                  padding: "10px 14px",
+                  borderRadius: 12,
+                  background: "#fef8e6",
+                  border: "1px solid rgba(184, 137, 58, 0.45)",
+                  color: "#7d5616",
+                  fontSize: "0.84rem",
+                }}
+              >
+                <AlertTriangle
+                  size={16}
+                  style={{ flex: "none", marginTop: 2 }}
+                />
+                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  <strong>
+                    Bỏ qua {parseWarnings.length} dòng có điểm không hợp lệ
+                  </strong>
+                  <ul
+                    style={{
+                      margin: 0,
+                      paddingLeft: 18,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 2,
+                    }}
+                  >
+                    {parseWarnings.slice(0, 3).map((w, idx) => (
+                      <li key={`${w.line}_${w.mon}_${idx}`}>
+                        Dòng {w.line} – {w.mon}: {w.reason}
+                      </li>
+                    ))}
+                  </ul>
+                  {parseWarnings.length > 3 && (
+                    <span style={{ fontWeight: 500 }}>
+                      và {parseWarnings.length - 3} dòng khác
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {duplicateCourses.length > 0 && (
+              <div
+                role="status"
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: 10,
+                  padding: "10px 14px",
+                  borderRadius: 12,
+                  background: "#fef8e6",
+                  border: "1px solid rgba(184, 137, 58, 0.45)",
+                  color: "#7d5616",
+                  fontSize: "0.84rem",
+                }}
+              >
+                <AlertTriangle
+                  size={16}
+                  style={{ flex: "none", marginTop: 2 }}
+                />
+                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  <strong>
+                    Có {duplicateCourses.length} môn đã có sẵn, đã giữ bản cũ
+                  </strong>
+                  <ul
+                    style={{
+                      margin: 0,
+                      paddingLeft: 18,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 2,
+                    }}
+                  >
+                    {duplicateCourses.slice(0, 5).map((mon, idx) => (
+                      <li key={`${mon}_${idx}`}>{mon}</li>
+                    ))}
+                  </ul>
+                  {duplicateCourses.length > 5 && (
+                    <span style={{ fontWeight: 500 }}>
+                      và {duplicateCourses.length - 5} môn khác
+                    </span>
+                  )}
+                </div>
               </div>
             )}
 
@@ -842,7 +944,7 @@ export default function DashboardGpaPage() {
                 <Sparkles size={15} />
                 {parsing
                   ? "Đang phân tích..."
-                  : pasteCount > 0
+                  : pasteCount > 0 || rows.length > 0
                     ? "Nối thêm & Phân tích"
                     : "Phân tích"}
               </button>
@@ -976,29 +1078,49 @@ export default function DashboardGpaPage() {
               </div>
             )}
 
-            {(saveError || gpaError) && (
-              <div
-                role="alert"
-                style={{
-                  width: "100%",
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: 8,
-                  padding: "10px 14px",
-                  borderRadius: 10,
-                  background: "#fdf0f0",
-                  border: "1px solid rgba(139, 18, 24, 0.35)",
-                  color: "#6b0c11",
-                  fontSize: "0.83rem",
-                }}
-              >
-                <AlertCircle
-                  size={15}
-                  style={{ flex: "none", marginTop: 2 }}
-                />
-                <span>{saveError ?? gpaError}</span>
-              </div>
-            )}
+            {(saveError || gpaError) && (() => {
+              const activeError = saveError ?? gpaError ?? "";
+              const lines = activeError.split("\n").filter(Boolean);
+              return (
+                <div
+                  role="alert"
+                  style={{
+                    width: "100%",
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: 8,
+                    padding: "10px 14px",
+                    borderRadius: 10,
+                    background: "#fdf0f0",
+                    border: "1px solid rgba(139, 18, 24, 0.35)",
+                    color: "#6b0c11",
+                    fontSize: "0.83rem",
+                  }}
+                >
+                  <AlertCircle
+                    size={15}
+                    style={{ flex: "none", marginTop: 2 }}
+                  />
+                  {lines.length > 1 ? (
+                    <ul
+                      style={{
+                        margin: 0,
+                        paddingLeft: 18,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 2,
+                      }}
+                    >
+                      {lines.map((line, idx) => (
+                        <li key={idx}>{line}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <span>{activeError}</span>
+                  )}
+                </div>
+              );
+            })()}
           </section>
 
           {/* Bảng tham chiếu thang quy đổi điểm */}
