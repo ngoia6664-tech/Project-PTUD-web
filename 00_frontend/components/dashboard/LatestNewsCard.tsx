@@ -14,10 +14,18 @@ export default function LatestNewsCard({ posts }: LatestNewsCardProps) {
   return (
     <section className="dash-card">
       <div className="dash-card-head">
-        <h2 className="dash-card-title">
-          <Newspaper size={19} color="#8b1218" />
-          3 tin mới nhất
-        </h2>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <h2 className="dash-card-title">
+            <Newspaper size={19} color="#8b1218" />
+            3 tin mới nhất
+          </h2>
+          <span
+            className="dash-badge dash-badge--gold"
+            style={{ fontSize: "0.7rem", padding: "2px 8px" }}
+          >
+            Dữ liệu mẫu
+          </span>
+        </div>
         <Link
           href="/dashboard/news"
           className="dash-btn dash-btn--outline-crimson dash-btn--sm"

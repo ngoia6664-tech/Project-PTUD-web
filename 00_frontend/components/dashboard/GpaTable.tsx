@@ -8,7 +8,7 @@ import { Check, Pencil, Plus, Trash2 } from "lucide-react";
  *
  * - Mỗi dòng đều có nút Sửa (Pencil) / Xong (Check) và nút Xóa (Trash2).
  * - ĐQT và Điểm HP luôn chỉ đọc (không cho input), tự động tính theo state:
- *   ĐQT = 0.7 * TP1 + 0.3 * TP2; Điểm HP = 0.21 * TP1 + 0.09 * TP2 + 0.7 * Điểm thi.
+ *   ĐQT = round1(0.7 * TP1 + 0.3 * TP2); Điểm HP = round1(0.3 * ĐQT + 0.7 * Điểm thi).
  * - Đổi Điểm HP sang Điểm chữ: làm tròn 1 chữ số, rồi >=9 A+, >=8.5 A, >=7.8 B+,
  *   >=7 B, >=6.3 C+, >=5.5 C, >=4.8 D+, >=4 D, còn lại F; chặn điểm ngoài 0–10.
  */
@@ -44,14 +44,14 @@ export const GPA_REFERENCE_RULES: {
 ];
 
 export function round1(value: number): number {
-  return Math.round(value * 10) / 10;
+  return Math.round(value * 10 + 1e-9) / 10;
 }
 
 export function parseScore0To10(raw: string): number | null {
   const trimmed = raw.trim();
   if (trimmed === "") return null;
   const num = Number(trimmed);
-  if (Number.isNaN(num) || num < 0 || num > 10) return null;
+  if (!Number.isFinite(num) || num < 0 || num > 10) return null;
   return num;
 }
 
@@ -59,6 +59,47 @@ export function isInvalidScoreInput(raw: string): boolean {
   const trimmed = raw.trim();
   if (trimmed === "") return false;
   return parseScore0To10(trimmed) === null;
+}
+
+export function validateNamHoc(raw: string): string | undefined {
+  const trimmed = raw.trim();
+  if (!/^\d{4}-\d{4}$/.test(trimmed)) {
+    return "Dạng YYYY-YYYY";
+  }
+  const [a, b] = trimmed.split("-").map(Number);
+  if (b !== a + 1) {
+    return "Năm sau = năm trước + 1";
+  }
+  if (a > new Date().getFullYear()) {
+    return "Năm đầu ≤ năm hiện tại";
+  }
+  return undefined;
+}
+
+export function validateIntInRange(
+  raw: string,
+  min: number,
+  max: number,
+): string | undefined {
+  const trimmed = raw.trim();
+  if (trimmed === "") return `Nguyên ${min}–${max}`;
+  const num = Number(trimmed);
+  if (!Number.isInteger(num) || num < min || num > max) {
+    return `Nguyên ${min}–${max}`;
+  }
+  return undefined;
+}
+
+export function validateMon(raw: string): string | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return "Không được trống";
+  if (trimmed.length > 200) return "Tối đa 200 ký tự";
+  return undefined;
+}
+
+export function validateScore0To10(raw: string): string | undefined {
+  if (parseScore0To10(raw) === null) return "Số 0–10";
+  return undefined;
 }
 
 export function score10ToLetter(score: number): LetterGrade {
@@ -99,7 +140,10 @@ export interface GpaCourseRow {
 }
 
 export interface GpaRowError {
+  namHoc?: string;
+  hocKy?: string;
   mon?: string;
+  lan?: string;
   tp1?: string;
   tp2?: string;
   dqt?: string;
@@ -111,6 +155,7 @@ export interface GpaRowError {
 interface GpaTableProps {
   rows: GpaCourseRow[];
   rowErrors: Record<string, GpaRowError>;
+  highlightedRowId?: string | null;
   onChangeRow: (
     id: string,
     patch: Partial<Omit<GpaCourseRow, "id" | "source">>,
@@ -124,6 +169,7 @@ interface GpaTableProps {
 export default function GpaTable({
   rows,
   rowErrors,
+  highlightedRowId,
   onChangeRow,
   onToggleEditRow,
   onAddManualRow,
@@ -153,7 +199,7 @@ export default function GpaTable({
       dqtInput = dqt.toFixed(1);
 
       if (diemThi !== null) {
-        const hp = round1(0.21 * tp1 + 0.09 * tp2 + 0.7 * diemThi);
+        const hp = round1(0.3 * dqt + 0.7 * diemThi);
         score10Input = hp.toFixed(1);
         diemChu = score10ToLetter(hp);
       }
@@ -190,7 +236,7 @@ export default function GpaTable({
             Bấm biểu tượng bút chì để sửa bất kỳ môn nào. Khi sửa{" "}
             <strong>TP1, TP2</strong> và <strong>Điểm thi</strong> (0–10), hệ
             thống tự tính <strong>ĐQT</strong> (= 0,7×TP1 + 0,3×TP2),{" "}
-            <strong>Điểm HP</strong> (= 0,21×TP1 + 0,09×TP2 + 0,7×Điểm thi) và{" "}
+            <strong>Điểm HP</strong> (= 0,3×ĐQT + 0,7×Điểm thi) và{" "}
             <strong>Điểm chữ</strong>.
           </p>
         </div>
@@ -258,29 +304,69 @@ export default function GpaTable({
                 const err = rowErrors[row.id];
                 const score4 = letterToScore4(row.diemChu);
                 const editable = row.isEditing;
+                const isHighlighted = highlightedRowId === row.id;
 
+                const namHocErr =
+                  err?.namHoc ??
+                  (editable && row.namHoc.trim() !== ""
+                    ? validateNamHoc(row.namHoc)
+                    : undefined);
+                const hocKyErr =
+                  err?.hocKy ??
+                  (editable && row.hocKyInput.trim() !== ""
+                    ? validateIntInRange(row.hocKyInput, 1, 3)
+                    : undefined);
+                const monErr =
+                  err?.mon ??
+                  (editable && row.mon.trim().length > 200
+                    ? "Tối đa 200 ký tự"
+                    : undefined);
+                const lanErr =
+                  err?.lan ??
+                  (editable && row.lanInput.trim() !== ""
+                    ? validateIntInRange(row.lanInput, 1, 10)
+                    : undefined);
                 const tp1Err =
                   err?.tp1 ??
-                  (isInvalidScoreInput(row.tp1Input) ? "0–10" : undefined);
+                  (isInvalidScoreInput(row.tp1Input) ? "Số 0–10" : undefined);
                 const tp2Err =
                   err?.tp2 ??
-                  (isInvalidScoreInput(row.tp2Input) ? "0–10" : undefined);
+                  (isInvalidScoreInput(row.tp2Input) ? "Số 0–10" : undefined);
                 const thiErr =
                   err?.diemThi ??
-                  (isInvalidScoreInput(row.diemThiInput) ? "0–10" : undefined);
+                  (isInvalidScoreInput(row.diemThiInput)
+                    ? "Số 0–10"
+                    : undefined);
+                const tinChiErr =
+                  err?.tinChi ??
+                  (row.tinChiInput.trim() !== ""
+                    ? validateIntInRange(row.tinChiInput, 1, 10)
+                    : undefined);
+
+                const rowStyle = isHighlighted
+                  ? {
+                      background: "#fdf0f0",
+                      boxShadow: "inset 3px 0 0 #8b1218",
+                    }
+                  : editable
+                    ? { background: "#fdf9f1" }
+                    : undefined;
+
+                const errTextStyle = {
+                  marginTop: 2,
+                  fontSize: "0.72rem",
+                  color: "#8b1218",
+                  lineHeight: 1.25,
+                };
 
                 return (
-                  <tr
-                    key={row.id}
-                    style={
-                      editable ? { background: "#fdf9f1" } : undefined
-                    }
-                  >
+                  <tr key={row.id} style={rowStyle}>
                     <td
                       className="dash-num"
                       style={{
                         textAlign: "center",
-                        color: "#5c5249",
+                        color: isHighlighted ? "#8b1218" : "#5c5249",
+                        fontWeight: isHighlighted ? 700 : 400,
                         fontSize: "0.82rem",
                       }}
                     >
@@ -290,52 +376,83 @@ export default function GpaTable({
                     {/* Năm học */}
                     <td>
                       {editable ? (
-                        <input
-                          type="text"
-                          className="dash-input dash-num"
-                          style={{
-                            minWidth: 102,
-                            padding: "6px 8px",
-                            textAlign: "center",
-                          }}
-                          placeholder="2025-2026"
-                          value={row.namHoc}
-                          onChange={(e) =>
-                            onChangeRow(row.id, { namHoc: e.target.value })
-                          }
-                          aria-label="Năm học"
-                        />
+                        <div>
+                          <input
+                            type="text"
+                            className="dash-input dash-num"
+                            style={{
+                              minWidth: 102,
+                              padding: "6px 8px",
+                              textAlign: "center",
+                              borderColor: namHocErr ? "#8b1218" : undefined,
+                            }}
+                            placeholder="2025-2026"
+                            value={row.namHoc}
+                            onChange={(e) =>
+                              onChangeRow(row.id, { namHoc: e.target.value })
+                            }
+                            aria-label="Năm học"
+                            aria-invalid={namHocErr ? true : undefined}
+                          />
+                          {namHocErr && (
+                            <div style={errTextStyle}>{namHocErr}</div>
+                          )}
+                        </div>
                       ) : (
-                        <span
-                          className="dash-num"
-                          style={{ whiteSpace: "nowrap", fontSize: "0.84rem" }}
-                        >
-                          {row.namHoc || "—"}
-                        </span>
+                        <div>
+                          <span
+                            className="dash-num"
+                            style={{
+                              whiteSpace: "nowrap",
+                              fontSize: "0.84rem",
+                            }}
+                          >
+                            {row.namHoc || "—"}
+                          </span>
+                          {namHocErr && (
+                            <div style={errTextStyle}>{namHocErr}</div>
+                          )}
+                        </div>
                       )}
                     </td>
 
                     {/* Học kỳ */}
                     <td style={{ textAlign: "center" }}>
                       {editable ? (
-                        <input
-                          type="number"
-                          min={1}
-                          max={3}
-                          step={1}
-                          className="dash-input dash-num"
-                          style={numInputStyle(undefined, 54)}
-                          placeholder="1"
-                          value={row.hocKyInput}
-                          onChange={(e) =>
-                            onChangeRow(row.id, { hocKyInput: e.target.value })
-                          }
-                          aria-label="Học kỳ"
-                        />
+                        <div>
+                          <input
+                            type="number"
+                            min={1}
+                            max={3}
+                            step={1}
+                            className="dash-input dash-num"
+                            style={numInputStyle(hocKyErr, 54)}
+                            placeholder="1"
+                            value={row.hocKyInput}
+                            onChange={(e) =>
+                              onChangeRow(row.id, {
+                                hocKyInput: e.target.value,
+                              })
+                            }
+                            aria-label="Học kỳ"
+                            aria-invalid={hocKyErr ? true : undefined}
+                          />
+                          {hocKyErr && (
+                            <div style={errTextStyle}>{hocKyErr}</div>
+                          )}
+                        </div>
                       ) : (
-                        <span className="dash-num" style={{ fontSize: "0.84rem" }}>
-                          {row.hocKyInput || "—"}
-                        </span>
+                        <div>
+                          <span
+                            className="dash-num"
+                            style={{ fontSize: "0.84rem" }}
+                          >
+                            {row.hocKyInput || "—"}
+                          </span>
+                          {hocKyErr && (
+                            <div style={errTextStyle}>{hocKyErr}</div>
+                          )}
+                        </div>
                       )}
                     </td>
 
@@ -345,11 +462,12 @@ export default function GpaTable({
                         <div>
                           <input
                             type="text"
+                            maxLength={200}
                             className="dash-input"
                             style={{
                               minWidth: 185,
                               padding: "6px 9px",
-                              borderColor: err?.mon ? "#8b1218" : undefined,
+                              borderColor: monErr ? "#8b1218" : undefined,
                             }}
                             placeholder="Nhập tên môn học..."
                             value={row.mon}
@@ -357,48 +475,51 @@ export default function GpaTable({
                               onChangeRow(row.id, { mon: e.target.value })
                             }
                             aria-label="Môn thi"
-                            aria-invalid={err?.mon ? true : undefined}
+                            aria-invalid={monErr ? true : undefined}
                           />
-                          {err?.mon && (
-                            <div
-                              style={{
-                                marginTop: 3,
-                                fontSize: "0.73rem",
-                                color: "#8b1218",
-                              }}
-                            >
-                              {err.mon}
-                            </div>
-                          )}
+                          {monErr && <div style={errTextStyle}>{monErr}</div>}
                         </div>
                       ) : (
-                        <strong style={{ fontSize: "0.88rem" }}>
-                          {row.mon || "—"}
-                        </strong>
+                        <div>
+                          <strong style={{ fontSize: "0.88rem" }}>
+                            {row.mon || "—"}
+                          </strong>
+                          {monErr && <div style={errTextStyle}>{monErr}</div>}
+                        </div>
                       )}
                     </td>
 
                     {/* Lần */}
                     <td style={{ textAlign: "center" }}>
                       {editable ? (
-                        <input
-                          type="number"
-                          min={1}
-                          max={9}
-                          step={1}
-                          className="dash-input dash-num"
-                          style={numInputStyle(undefined, 50)}
-                          placeholder="1"
-                          value={row.lanInput}
-                          onChange={(e) =>
-                            onChangeRow(row.id, { lanInput: e.target.value })
-                          }
-                          aria-label="Lần thi"
-                        />
+                        <div>
+                          <input
+                            type="number"
+                            min={1}
+                            max={10}
+                            step={1}
+                            className="dash-input dash-num"
+                            style={numInputStyle(lanErr, 50)}
+                            placeholder="1"
+                            value={row.lanInput}
+                            onChange={(e) =>
+                              onChangeRow(row.id, { lanInput: e.target.value })
+                            }
+                            aria-label="Lần thi"
+                            aria-invalid={lanErr ? true : undefined}
+                          />
+                          {lanErr && <div style={errTextStyle}>{lanErr}</div>}
+                        </div>
                       ) : (
-                        <span className="dash-num" style={{ fontSize: "0.84rem" }}>
-                          {row.lanInput || "—"}
-                        </span>
+                        <div>
+                          <span
+                            className="dash-num"
+                            style={{ fontSize: "0.84rem" }}
+                          >
+                            {row.lanInput || "—"}
+                          </span>
+                          {lanErr && <div style={errTextStyle}>{lanErr}</div>}
+                        </div>
                       )}
                     </td>
 
@@ -425,27 +546,20 @@ export default function GpaTable({
                             aria-label={`Điểm TP1 ${row.mon || "môn học"}`}
                             aria-invalid={tp1Err ? true : undefined}
                           />
-                          {tp1Err && (
-                            <div
-                              style={{
-                                marginTop: 2,
-                                fontSize: "0.72rem",
-                                color: "#8b1218",
-                              }}
-                            >
-                              {tp1Err}
-                            </div>
-                          )}
+                          {tp1Err && <div style={errTextStyle}>{tp1Err}</div>}
                         </div>
                       ) : (
-                        <span
-                          className="dash-num"
-                          style={{
-                            color: row.tp1Input ? "#3a312b" : "#84776c",
-                          }}
-                        >
-                          {row.tp1Input || "—"}
-                        </span>
+                        <div>
+                          <span
+                            className="dash-num"
+                            style={{
+                              color: row.tp1Input ? "#3a312b" : "#84776c",
+                            }}
+                          >
+                            {row.tp1Input || "—"}
+                          </span>
+                          {tp1Err && <div style={errTextStyle}>{tp1Err}</div>}
+                        </div>
                       )}
                     </td>
 
@@ -472,27 +586,20 @@ export default function GpaTable({
                             aria-label={`Điểm TP2 ${row.mon || "môn học"}`}
                             aria-invalid={tp2Err ? true : undefined}
                           />
-                          {tp2Err && (
-                            <div
-                              style={{
-                                marginTop: 2,
-                                fontSize: "0.72rem",
-                                color: "#8b1218",
-                              }}
-                            >
-                              {tp2Err}
-                            </div>
-                          )}
+                          {tp2Err && <div style={errTextStyle}>{tp2Err}</div>}
                         </div>
                       ) : (
-                        <span
-                          className="dash-num"
-                          style={{
-                            color: row.tp2Input ? "#3a312b" : "#84776c",
-                          }}
-                        >
-                          {row.tp2Input || "—"}
-                        </span>
+                        <div>
+                          <span
+                            className="dash-num"
+                            style={{
+                              color: row.tp2Input ? "#3a312b" : "#84776c",
+                            }}
+                          >
+                            {row.tp2Input || "—"}
+                          </span>
+                          {tp2Err && <div style={errTextStyle}>{tp2Err}</div>}
+                        </div>
                       )}
                     </td>
 
@@ -532,32 +639,25 @@ export default function GpaTable({
                             aria-label={`Điểm thi ${row.mon || "môn học"}`}
                             aria-invalid={thiErr ? true : undefined}
                           />
-                          {thiErr && (
-                            <div
-                              style={{
-                                marginTop: 2,
-                                fontSize: "0.72rem",
-                                color: "#8b1218",
-                              }}
-                            >
-                              {thiErr}
-                            </div>
-                          )}
+                          {thiErr && <div style={errTextStyle}>{thiErr}</div>}
                         </div>
                       ) : (
-                        <span
-                          className="dash-num"
-                          style={{
-                            fontSize: "0.86rem",
-                            color: row.diemThiInput ? "#1e1916" : "#84776c",
-                          }}
-                        >
-                          {row.diemThiInput || "—"}
-                        </span>
+                        <div>
+                          <span
+                            className="dash-num"
+                            style={{
+                              fontSize: "0.86rem",
+                              color: row.diemThiInput ? "#1e1916" : "#84776c",
+                            }}
+                          >
+                            {row.diemThiInput || "—"}
+                          </span>
+                          {thiErr && <div style={errTextStyle}>{thiErr}</div>}
+                        </div>
                       )}
                     </td>
 
-                    {/* Điểm HP (chỉ đọc, tự tính từ TP1, TP2 & Điểm thi — không cho nhập tay) */}
+                    {/* Điểm HP (chỉ đọc, tự tính từ ĐQT & Điểm thi — không cho nhập tay) */}
                     <td style={{ textAlign: "center" }}>
                       <span
                         className="dash-num"
@@ -612,25 +712,17 @@ export default function GpaTable({
                           step={1}
                           required
                           className="dash-input dash-num"
-                          style={numInputStyle(err?.tinChi, 70)}
+                          style={numInputStyle(tinChiErr, 70)}
                           placeholder="1–10"
                           value={row.tinChiInput}
                           onChange={(e) =>
                             onChangeRow(row.id, { tinChiInput: e.target.value })
                           }
                           aria-label={`Số tín chỉ ${row.mon || "môn học"}`}
-                          aria-invalid={err?.tinChi ? true : undefined}
+                          aria-invalid={tinChiErr ? true : undefined}
                         />
-                        {err?.tinChi && (
-                          <div
-                            style={{
-                              marginTop: 2,
-                              fontSize: "0.72rem",
-                              color: "#8b1218",
-                            }}
-                          >
-                            {err.tinChi}
-                          </div>
+                        {tinChiErr && (
+                          <div style={errTextStyle}>{tinChiErr}</div>
                         )}
                       </div>
                     </td>

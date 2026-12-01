@@ -28,7 +28,6 @@ import {
   UserCircle2,
   X,
 } from "lucide-react";
-import type { User } from "@/lib/mock/dashboard";
 import { clearAuthToken } from "@/lib/api";
 
 /**
@@ -36,11 +35,18 @@ import { clearAuthToken } from "@/lib/api";
  * - 5 tab chính: Tổng quan, Tin tức, Lịch học, Học tập, Battle Royale.
  *   (Tab Học tập vẫn sáng khi ở /dashboard/gpa, /dashboard/curriculum, /dashboard/library)
  * - Một pill đỏ duy nhất trượt giữa các tab bằng transform (--dash-indicator-ms: 600ms).
- * - Bên phải: chuông thông báo hiện số tin chưa đọc + menu avatar (Hồ sơ, Chuyển sang Admin (Demo), Về Home, Đăng xuất).
+ * - Bên phải: chuông thông báo (dữ liệu mẫu) + menu avatar (dữ liệu thật từ GET /auth/me).
  */
 
+export interface NavbarUser {
+  fullName: string;
+  studentCode: string;
+  className: string;
+  avatarInitials: string;
+}
+
 interface DashboardNavbarProps {
-  user: User;
+  user: NavbarUser | null;
   unreadNewsCount: number;
 }
 
@@ -268,21 +274,34 @@ export default function DashboardNavbar({
             })}
           </nav>
 
-          {/* Cụm góc phải: Chuông hiện số chưa đọc + Avatar menu */}
+          {/* Cụm góc phải: Chuông hiện số chưa đọc (Dữ liệu mẫu) + Avatar menu */}
           <div className="dash-topbar-end">
-            <Link
-              href="/dashboard/news"
-              className="dash-icon-circle"
-              aria-label={`Tin tức (${unreadNewsCount} tin chưa đọc)`}
-              title={`Tin tức (${unreadNewsCount} tin chưa đọc)`}
-            >
-              <Bell size={17} />
-              {unreadNewsCount > 0 && (
-                <span className="dash-bell-count" aria-hidden="true">
-                  {unreadNewsCount}
-                </span>
-              )}
-            </Link>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <span
+                className="dash-badge dash-badge--gold"
+                style={{
+                  fontSize: "0.68rem",
+                  padding: "2px 7px",
+                  whiteSpace: "nowrap",
+                }}
+                title="Số thông báo trên chuông hiện là dữ liệu mẫu"
+              >
+                Dữ liệu mẫu
+              </span>
+              <Link
+                href="/dashboard/news"
+                className="dash-icon-circle"
+                aria-label={`Tin tức - Dữ liệu mẫu (${unreadNewsCount} tin chưa đọc)`}
+                title={`Tin tức — Dữ liệu mẫu (${unreadNewsCount} tin chưa đọc)`}
+              >
+                <Bell size={17} />
+                {unreadNewsCount > 0 && (
+                  <span className="dash-bell-count" aria-hidden="true">
+                    {unreadNewsCount}
+                  </span>
+                )}
+              </Link>
+            </div>
 
             <div className="dash-user-menu-wrap" ref={menuWrapRef}>
               <button
@@ -294,7 +313,7 @@ export default function DashboardNavbar({
                 aria-label="Mở menu tài khoản"
               >
                 <span className="dash-avatar-circle">
-                  {user.avatarInitials}
+                  {user?.avatarInitials ?? "—"}
                 </span>
                 <ChevronDown
                   size={15}
@@ -310,10 +329,17 @@ export default function DashboardNavbar({
               >
                 <div className="dash-dropdown-head">
                   <strong style={{ display: "block", fontSize: "0.9rem" }}>
-                    {user.fullName}
+                    {user?.fullName || "—"}
                   </strong>
                   <span style={{ fontSize: "0.78rem", color: "#5c5249" }}>
-                    {user.studentCode} • Lớp {user.className}
+                    {user
+                      ? [
+                          user.studentCode,
+                          user.className ? `Lớp ${user.className}` : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" • ") || "—"
+                      : "—"}
                   </span>
                 </div>
 

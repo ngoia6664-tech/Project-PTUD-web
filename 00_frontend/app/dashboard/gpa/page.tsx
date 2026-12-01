@@ -18,6 +18,10 @@ import GpaTable, {
   parseScore0To10,
   round1,
   score10ToLetter,
+  validateIntInRange,
+  validateMon,
+  validateNamHoc,
+  validateScore0To10,
   type GpaCourseRow,
   type GpaRowError,
 } from "@/components/dashboard/GpaTable";
@@ -25,11 +29,11 @@ import { ApiError, apiFetch } from "@/lib/api";
 
 /**
  * Trang Tính điểm GPA (/dashboard/gpa) nối trực tiếp với backend Express:
- * - Tự gọi GET /grades/getSnapShot khi vào trang để nạp lại bảng điểm đã lưu (gồm cả tp1, tp2, dqt, namHoc).
+ * - Tự gọi GET /grades/getSnapShot và GET /grades/summary khi vào trang để nạp lại bảng điểm đã lưu và hiển thị GPA ngay.
  * - Hỗ trợ dán nhiều lần: nối chữ mới vào rawText cách nhau 1 dòng trống, gửi toàn bộ lên POST /grades/parse.
  * - Lưu tín chỉ đã nhập theo tên môn (tinChiTheoMon) và tự điền lại khi nhận courses mới.
  * - Mỗi dòng đều có nút Sửa / Xong để chỉnh trực tiếp; ĐQT & Điểm HP luôn read-only tự tính theo TP1, TP2, Điểm thi.
- * - Nút "Lưu bảng điểm" gọi PUT /grades/saveSnapShot { courses }.
+ * - Nút "Lưu bảng điểm" gọi PUT /grades/saveSnapShot { courses } (gửi 8 trường gốc, server tự tính lại).
  * - Nút "Tính GPA" gọi POST /grades/gpa { courses } → hiển thị GPA 2 chữ số thập phân.
  * - Nút "Xóa hết, dán lại" chỉ xóa state trên giao diện, không xóa snapshot đã lưu trên server.
  */
@@ -39,16 +43,27 @@ interface ParsedCourseApi {
   hocKy: number;
   mon: string;
   lan: number;
+  tp1?: number | null;
+  tp2?: number | null;
+  dqt?: number | null;
   diemThi: number | null;
   diemHP: number | null;
-  diemChu: string;
+  diemChu: string | null;
 }
 
 interface SnapshotCourse extends ParsedCourseApi {
   tinChi: number;
-  tp1?: number | null;
-  tp2?: number | null;
-  dqt?: number | null;
+}
+
+interface SaveSnapshotCoursePayload {
+  namHoc: string;
+  hocKy: number;
+  mon: string;
+  lan: number;
+  tp1: number;
+  tp2: number;
+  diemThi: number;
+  tinChi: number;
 }
 
 interface ParseGradesResponse {
@@ -72,33 +87,27 @@ interface GetSnapShotResponse {
   message?: string;
 }
 
-/**
- * Trích thêm TP1, TP2, ĐQT từ bảng điểm gốc theo tên môn + lần thi để hiển thị đầy đủ trên bảng
- * (không ảnh hưởng tới logic gộp môn hay tính GPA ở backend).
- */
-function extractTpMapFromRawText(
-  text: string,
-): Map<string, { tp1: string; tp2: string; dqt: string }> {
-  const map = new Map<string, { tp1: string; tp2: string; dqt: string }>();
-  for (const line of text.split("\n")) {
-    const cols = line.split("\t");
-    if (cols.length < 9) continue;
-    if (cols[0].trim() === "" || !Number.isInteger(Number(cols[0]))) continue;
-    const mon = (cols[4] ?? "").trim();
-    const lan = Number(cols[5] ?? "");
-    const tp1 = (cols[6] ?? "").trim();
-    const tp2 = (cols[7] ?? "").trim();
-    const dqt = (cols[8] ?? "").trim();
-    if (mon && !Number.isNaN(lan)) {
-      map.set(`${mon}__${lan}`, { tp1, tp2, dqt });
-    }
-  }
-  return map;
+interface GradesSummaryResponse {
+  ok?: boolean;
+  message?: string;
+  summary: {
+    GPA: number;
+    totalCredits: number;
+    coursesCount: number;
+  } | null;
 }
 
-function parsePositiveInt(raw: string, fallback: number): number {
-  const num = Number(raw.trim());
-  return Number.isInteger(num) && num >= 1 ? num : fallback;
+function formatScoreInput(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "";
+  const num = Number(value);
+  return Number.isFinite(num) ? num.toFixed(1) : "";
+}
+
+function extractErrorRowIndex(message: string): number | null {
+  const match = /Môn thứ\s+(\d+)/i.exec(message);
+  if (!match) return null;
+  const n = Number(match[1]);
+  return Number.isInteger(n) && n >= 1 ? n : null;
 }
 
 export default function DashboardGpaPage() {
@@ -115,6 +124,7 @@ export default function DashboardGpaPage() {
 
   const [rows, setRows] = useState<GpaCourseRow[]>([]);
   const [rowErrors, setRowErrors] = useState<Record<string, GpaRowError>>({});
+  const [highlightedRowId, setHighlightedRowId] = useState<string | null>(null);
 
   const [parsing, setParsing] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
@@ -133,71 +143,172 @@ export default function DashboardGpaPage() {
   } | null>(null);
   const [isResultStale, setIsResultStale] = useState(false);
 
-  // Tự động tải bảng điểm đã lưu từ server khi vào trang (GET /grades/getSnapShot)
+  // Tự động tải bảng điểm đã lưu và GPA tóm tắt từ server khi vào trang
   useEffect(() => {
     let cancelled = false;
 
-    async function loadSnapshot() {
-      try {
-        const data = await apiFetch<GetSnapShotResponse>(
-          "/grades/getSnapShot",
-          { method: "GET" },
-        );
-        if (cancelled) return;
+    async function loadSnapshotAndSummary() {
+      const [snapshotRes, summaryRes] = await Promise.allSettled([
+        apiFetch<GetSnapShotResponse>("/grades/getSnapShot", { method: "GET" }),
+        apiFetch<GradesSummaryResponse>("/grades/summary", { method: "GET" }),
+      ]);
+      if (cancelled) return;
 
-        const savedCourses = Array.isArray(data?.courses) ? data.courses : [];
-        if (savedCourses.length === 0) return;
+      if (snapshotRes.status === "fulfilled") {
+        const savedCourses = Array.isArray(snapshotRes.value?.courses)
+          ? snapshotRes.value.courses
+          : [];
+        if (savedCourses.length > 0) {
+          const nextTinChi: Record<string, string> = {};
+          const restoredRows: GpaCourseRow[] = savedCourses.map((c, idx) => {
+            const safeMon = typeof c.mon === "string" ? c.mon : "";
+            const courseKey = safeMon.trim();
+            const creditStr =
+              Number.isInteger(c.tinChi) && c.tinChi >= 1 && c.tinChi <= 10
+                ? String(c.tinChi)
+                : "";
+            if (courseKey && creditStr) {
+              nextTinChi[courseKey] = creditStr;
+            }
+            return {
+              id: `snapshot_${idx}_${courseKey}`,
+              source: "parsed",
+              isEditing: false,
+              namHoc: typeof c.namHoc === "string" ? c.namHoc : "",
+              hocKyInput: c.hocKy != null ? String(c.hocKy) : "",
+              mon: safeMon,
+              lanInput: c.lan != null ? String(c.lan) : "",
+              tp1Input: formatScoreInput(c.tp1),
+              tp2Input: formatScoreInput(c.tp2),
+              dqtInput: formatScoreInput(c.dqt),
+              diemThiInput: formatScoreInput(c.diemThi),
+              score10Input: formatScoreInput(c.diemHP),
+              diemChu: typeof c.diemChu === "string" ? c.diemChu : "",
+              tinChiInput: creditStr,
+            };
+          });
 
-        const nextTinChi: Record<string, string> = {};
-        const restoredRows: GpaCourseRow[] = savedCourses.map((c, idx) => {
-          const courseKey = c.mon.trim();
-          const creditStr =
-            Number.isInteger(c.tinChi) && c.tinChi >= 1 && c.tinChi <= 10
-              ? String(c.tinChi)
-              : "";
-          if (courseKey && creditStr) {
-            nextTinChi[courseKey] = creditStr;
-          }
-          return {
-            id: `snapshot_${idx}_${courseKey}`,
-            source: "parsed",
-            isEditing: false,
-            namHoc: c.namHoc ?? "",
-            hocKyInput: c.hocKy != null ? String(c.hocKy) : "",
-            mon: c.mon,
-            lanInput: c.lan != null ? String(c.lan) : "",
-            tp1Input: c.tp1 != null ? Number(c.tp1).toFixed(1) : "",
-            tp2Input: c.tp2 != null ? Number(c.tp2).toFixed(1) : "",
-            dqtInput: c.dqt != null ? Number(c.dqt).toFixed(1) : "",
-            diemThiInput: c.diemThi != null ? Number(c.diemThi).toFixed(1) : "",
-            score10Input: c.diemHP != null ? Number(c.diemHP).toFixed(1) : "",
-            diemChu: c.diemChu,
-            tinChiInput: creditStr,
-          };
-        });
+          setRows(restoredRows);
+          setTinChiTheoMon(nextTinChi);
+          setSaveNotice(
+            `Đã tải lại ${restoredRows.length} môn từ bảng điểm đã lưu trên hệ thống.`,
+          );
+        }
+      }
 
-        setRows(restoredRows);
-        setTinChiTheoMon(nextTinChi);
-        setSaveNotice(
-          `Đã tải lại ${restoredRows.length} môn từ bảng điểm đã lưu trên hệ thống.`,
-        );
-      } catch {
-        // 401 đã được apiFetch xử lý tự chuyển về /login; các lỗi tạm thời khác giữ giao diện trống bình thường
+      if (summaryRes.status === "fulfilled") {
+        const summary = summaryRes.value?.summary;
+        if (summary && Number.isFinite(Number(summary.GPA))) {
+          setGpaResult({
+            gpa: Number(summary.GPA),
+            courseCount: Number(summary.coursesCount) || 0,
+            totalCredits: Number(summary.totalCredits) || 0,
+          });
+          setIsResultStale(false);
+        }
       }
     }
 
-    loadSnapshot();
+    loadSnapshotAndSummary();
     return () => {
       cancelled = true;
     };
   }, []);
 
   /**
-   * Kiểm tra toàn bộ dòng trong bảng và dựng danh sách Course[] chuẩn theo schema backend
-   * (kèm tp1, tp2, dqt để lưu trọn vẹn vào jsonb và hiển thị đầy đủ khi tải lại).
+   * Kiểm tra toàn bộ 8 trường bắt buộc trước khi gửi PUT /grades/saveSnapShot.
    */
-  function validateAndBuildCourses(): {
-    courses: SnapshotCourse[];
+  function validateForSave(): {
+    courses: SaveSnapshotCoursePayload[];
+    errorMessage: string | null;
+  } {
+    if (rows.length === 0) {
+      return {
+        courses: [],
+        errorMessage:
+          "Vui lòng phân tích bảng điểm hoặc thêm ít nhất 1 môn học.",
+      };
+    }
+
+    if (rows.length > 100) {
+      return {
+        courses: [],
+        errorMessage: "Danh sách không được vượt quá 100 môn học.",
+      };
+    }
+
+    const nextRowErrors: Record<string, GpaRowError> = {};
+    const courses: SaveSnapshotCoursePayload[] = [];
+
+    for (const row of rows) {
+      const err: GpaRowError = {};
+      const cleanName = row.mon.trim();
+      const rawCredits = (
+        row.tinChiInput ||
+        (cleanName ? (tinChiTheoMon[cleanName] ?? "") : "")
+      ).trim();
+
+      const monErr = validateMon(row.mon);
+      if (monErr) err.mon = monErr;
+
+      const namHocErr = validateNamHoc(row.namHoc);
+      if (namHocErr) err.namHoc = namHocErr;
+
+      const hocKyErr = validateIntInRange(row.hocKyInput, 1, 3);
+      if (hocKyErr) err.hocKy = hocKyErr;
+
+      const lanErr = validateIntInRange(row.lanInput, 1, 10);
+      if (lanErr) err.lan = lanErr;
+
+      const tp1Err = validateScore0To10(row.tp1Input);
+      if (tp1Err) err.tp1 = tp1Err;
+
+      const tp2Err = validateScore0To10(row.tp2Input);
+      if (tp2Err) err.tp2 = tp2Err;
+
+      const thiErr = validateScore0To10(row.diemThiInput);
+      if (thiErr) err.diemThi = thiErr;
+
+      const tinChiErr = validateIntInRange(rawCredits, 1, 10);
+      if (tinChiErr) err.tinChi = tinChiErr;
+
+      if (Object.keys(err).length > 0) {
+        nextRowErrors[row.id] = err;
+      } else {
+        courses.push({
+          namHoc: row.namHoc.trim(),
+          hocKy: Number(row.hocKyInput.trim()),
+          mon: cleanName,
+          lan: Number(row.lanInput.trim()),
+          tp1: parseScore0To10(row.tp1Input)!,
+          tp2: parseScore0To10(row.tp2Input)!,
+          diemThi: parseScore0To10(row.diemThiInput)!,
+          tinChi: Number(rawCredits),
+        });
+      }
+    }
+
+    if (Object.keys(nextRowErrors).length > 0) {
+      setRowErrors(nextRowErrors);
+      setHighlightedRowId(null);
+      return {
+        courses: [],
+        errorMessage:
+          "Một số môn có dữ liệu chưa hợp lệ. Vui lòng kiểm tra các ô báo lỗi đỏ trong bảng trước khi lưu.",
+      };
+    }
+
+    setRowErrors({});
+    setHighlightedRowId(null);
+    return { courses, errorMessage: null };
+  }
+
+  /**
+   * Kiểm tra và dựng danh sách môn để gửi POST /grades/gpa.
+   * Hỗ trợ dữ liệu cũ thiếu TP1/TP2 nếu đã có điểm chữ hợp lệ.
+   */
+  function validateForGpa(): {
+    courses: { mon: string; diemChu: string; tinChi: number }[];
     totalCredits: number;
     errorMessage: string | null;
   } {
@@ -219,22 +330,19 @@ export default function DashboardGpaPage() {
     }
 
     const nextRowErrors: Record<string, GpaRowError> = {};
-    const courses: SnapshotCourse[] = [];
+    const courses: { mon: string; diemChu: string; tinChi: number }[] = [];
     let totalCredits = 0;
 
     for (const row of rows) {
       const err: GpaRowError = {};
       const cleanName = row.mon.trim();
-      if (!cleanName) {
-        err.mon = "Nhập tên môn";
-      }
+      const monErr = validateMon(row.mon);
+      if (monErr) err.mon = monErr;
 
       let resolvedLetter = row.diemChu.trim();
       const parsedTp1 = parseScore0To10(row.tp1Input);
       const parsedTp2 = parseScore0To10(row.tp2Input);
-      let resolvedDqt: number | null = parseScore0To10(row.dqtInput);
-      const resolvedDiemThi: number | null = parseScore0To10(row.diemThiInput);
-      let resolvedDiemHP: number | null = parseScore0To10(row.score10Input);
+      const resolvedDiemThi = parseScore0To10(row.diemThiInput);
 
       const hasAnyTpInput =
         row.tp1Input.trim() !== "" || row.tp2Input.trim() !== "";
@@ -242,20 +350,18 @@ export default function DashboardGpaPage() {
         row.source === "manual" || hasAnyTpInput || resolvedLetter === "";
 
       if (needsComponentCalc) {
-        if (parsedTp1 === null) err.tp1 = "0–10";
-        if (parsedTp2 === null) err.tp2 = "0–10";
-        if (resolvedDiemThi === null) err.diemThi = "0–10";
+        if (parsedTp1 === null) err.tp1 = "Số 0–10";
+        if (parsedTp2 === null) err.tp2 = "Số 0–10";
+        if (resolvedDiemThi === null) err.diemThi = "Số 0–10";
 
         if (
           parsedTp1 !== null &&
           parsedTp2 !== null &&
           resolvedDiemThi !== null
         ) {
-          resolvedDqt = round1(0.7 * parsedTp1 + 0.3 * parsedTp2);
-          resolvedDiemHP = round1(
-            0.21 * parsedTp1 + 0.09 * parsedTp2 + 0.7 * resolvedDiemThi,
-          );
-          resolvedLetter = score10ToLetter(resolvedDiemHP);
+          const dqt = round1(0.7 * parsedTp1 + 0.3 * parsedTp2);
+          const hp = round1(0.3 * dqt + 0.7 * resolvedDiemThi);
+          resolvedLetter = score10ToLetter(hp);
         }
       } else if (
         !VALID_LETTER_GRADES.includes(
@@ -269,30 +375,18 @@ export default function DashboardGpaPage() {
         row.tinChiInput ||
         (cleanName ? (tinChiTheoMon[cleanName] ?? "") : "")
       ).trim();
-      const numCredits = Number(rawCredits);
-      if (
-        rawCredits === "" ||
-        !Number.isInteger(numCredits) ||
-        numCredits < 1 ||
-        numCredits > 10
-      ) {
-        err.tinChi = "Nguyên 1–10";
+      const tinChiErr = validateIntInRange(rawCredits, 1, 10);
+      if (tinChiErr) {
+        err.tinChi = tinChiErr;
       }
 
       if (Object.keys(err).length > 0) {
         nextRowErrors[row.id] = err;
       } else {
+        const numCredits = Number(rawCredits);
         totalCredits += numCredits;
         courses.push({
-          namHoc: row.namHoc.trim(),
-          hocKy: parsePositiveInt(row.hocKyInput, 1),
           mon: cleanName,
-          lan: parsePositiveInt(row.lanInput, 1),
-          tp1: parsedTp1,
-          tp2: parsedTp2,
-          dqt: resolvedDqt,
-          diemThi: resolvedDiemThi,
-          diemHP: resolvedDiemHP,
           diemChu: resolvedLetter,
           tinChi: numCredits,
         });
@@ -301,6 +395,7 @@ export default function DashboardGpaPage() {
 
     if (Object.keys(nextRowErrors).length > 0) {
       setRowErrors(nextRowErrors);
+      setHighlightedRowId(null);
       return {
         courses: [],
         totalCredits: 0,
@@ -310,6 +405,7 @@ export default function DashboardGpaPage() {
     }
 
     setRowErrors({});
+    setHighlightedRowId(null);
     return { courses, totalCredits, errorMessage: null };
   }
 
@@ -344,25 +440,24 @@ export default function DashboardGpaPage() {
       });
 
       const parsedCourses = Array.isArray(data?.courses) ? data.courses : [];
-      const tpMap = extractTpMapFromRawText(combinedText);
 
       const mappedParsed: GpaCourseRow[] = parsedCourses.map((c, idx) => {
-        const courseKey = c.mon.trim();
-        const tp = tpMap.get(`${courseKey}__${c.lan}`);
+        const safeMon = typeof c.mon === "string" ? c.mon : "";
+        const courseKey = safeMon.trim();
         return {
           id: `parsed_${idx}_${courseKey}`,
           source: "parsed",
           isEditing: false,
-          namHoc: c.namHoc ?? "",
+          namHoc: typeof c.namHoc === "string" ? c.namHoc : "",
           hocKyInput: c.hocKy != null ? String(c.hocKy) : "",
-          mon: c.mon,
+          mon: safeMon,
           lanInput: c.lan != null ? String(c.lan) : "",
-          tp1Input: tp?.tp1 ?? "",
-          tp2Input: tp?.tp2 ?? "",
-          dqtInput: tp?.dqt ?? "",
-          diemThiInput: c.diemThi != null ? c.diemThi.toFixed(1) : "",
-          score10Input: c.diemHP != null ? c.diemHP.toFixed(1) : "",
-          diemChu: c.diemChu,
+          tp1Input: formatScoreInput(c.tp1),
+          tp2Input: formatScoreInput(c.tp2),
+          dqtInput: formatScoreInput(c.dqt),
+          diemThiInput: formatScoreInput(c.diemThi),
+          score10Input: formatScoreInput(c.diemHP),
+          diemChu: typeof c.diemChu === "string" ? c.diemChu : "",
           // Tự động điền lại số tín chỉ đã sửa trước đó, mặc định 2 tín chỉ
           tinChiInput: tinChiTheoMon[courseKey] ?? "2",
         };
@@ -377,6 +472,7 @@ export default function DashboardGpaPage() {
         ...prev.filter((row) => row.source === "manual"),
       ]);
       setRowErrors({});
+      setHighlightedRowId(null);
       if (gpaResult) setIsResultStale(true);
       setParseNotice(
         `Đã dán lần thứ ${nextPasteCount}. Hiện có ${mappedParsed.length} môn sau khi gộp (tín chỉ mặc định là 2, bạn có thể sửa từng môn hoặc bấm Tính GPA ngay).`,
@@ -461,6 +557,7 @@ export default function DashboardGpaPage() {
       delete next[id];
       return next;
     });
+    if (highlightedRowId === id) setHighlightedRowId(null);
     setGpaError(null);
     setSaveError(null);
     setSaveNotice(null);
@@ -475,6 +572,7 @@ export default function DashboardGpaPage() {
       delete next[id];
       return next;
     });
+    if (highlightedRowId === id) setHighlightedRowId(null);
     setSaveError(null);
     setSaveNotice(null);
     if (gpaResult) setIsResultStale(true);
@@ -488,6 +586,7 @@ export default function DashboardGpaPage() {
     setTinChiTheoMon({});
     setRows([]);
     setRowErrors({});
+    setHighlightedRowId(null);
     setGpaResult(null);
     setGpaError(null);
     setParseError(null);
@@ -503,7 +602,7 @@ export default function DashboardGpaPage() {
     setSaveNotice(null);
     setGpaError(null);
 
-    const { courses, errorMessage } = validateAndBuildCourses();
+    const { courses, errorMessage } = validateForSave();
     if (errorMessage) {
       setSaveError(errorMessage);
       return;
@@ -519,13 +618,41 @@ export default function DashboardGpaPage() {
         },
       );
       setRows((prev) => prev.map((row) => ({ ...row, isEditing: false })));
+      setHighlightedRowId(null);
       setSaveNotice(data?.message || "Lưu bảng điểm lên hệ thống thành công.");
+
+      // Đồng bộ lại GPA tóm tắt từ server sau khi lưu thành công
+      try {
+        const summaryRes = await apiFetch<GradesSummaryResponse>(
+          "/grades/summary",
+          { method: "GET" },
+        );
+        if (
+          summaryRes?.summary &&
+          Number.isFinite(Number(summaryRes.summary.GPA))
+        ) {
+          setGpaResult({
+            gpa: Number(summaryRes.summary.GPA),
+            courseCount: Number(summaryRes.summary.coursesCount) || 0,
+            totalCredits: Number(summaryRes.summary.totalCredits) || 0,
+          });
+          setIsResultStale(false);
+        }
+      } catch {
+        // Không ảnh hưởng trạng thái lưu thành công
+      }
     } catch (err) {
       const msg =
         err instanceof ApiError
           ? err.message
           : "Không thể lưu bảng điểm. Vui lòng thử lại.";
       setSaveError(msg);
+      const rowNum = extractErrorRowIndex(msg);
+      if (rowNum !== null && rowNum <= rows.length) {
+        setHighlightedRowId(rows[rowNum - 1].id);
+      } else {
+        setHighlightedRowId(null);
+      }
     } finally {
       setSaving(false);
     }
@@ -535,23 +662,17 @@ export default function DashboardGpaPage() {
     if (calculating || saving) return;
     setGpaError(null);
 
-    const { courses, totalCredits, errorMessage } = validateAndBuildCourses();
+    const { courses, totalCredits, errorMessage } = validateForGpa();
     if (errorMessage) {
       setGpaError(errorMessage);
       return;
     }
 
-    const payloadCourses = courses.map(({ mon, diemChu, tinChi }) => ({
-      mon,
-      diemChu,
-      tinChi,
-    }));
-
     setCalculating(true);
     try {
       const data = await apiFetch<CalcGpaResponse>("/grades/gpa", {
         method: "POST",
-        body: { courses: payloadCourses },
+        body: { courses },
       });
 
       const numericGpa = Number(data?.GPA);
@@ -562,7 +683,7 @@ export default function DashboardGpaPage() {
 
       setGpaResult({
         gpa: numericGpa,
-        courseCount: payloadCourses.length,
+        courseCount: courses.length,
         totalCredits,
       });
       setIsResultStale(false);
@@ -732,6 +853,7 @@ export default function DashboardGpaPage() {
           <GpaTable
             rows={rows}
             rowErrors={rowErrors}
+            highlightedRowId={highlightedRowId}
             onChangeRow={handleChangeRow}
             onToggleEditRow={handleToggleEditRow}
             onAddManualRow={handleAddManualRow}

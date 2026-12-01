@@ -29,10 +29,18 @@ export default function NextClassCard({ nextClass }: NextClassCardProps) {
   return (
     <section className="dash-card">
       <div className="dash-card-head">
-        <h2 className="dash-card-title">
-          <CalendarClock size={19} color="#8b1218" strokeWidth={1.75} />
-          Hôm nay &amp; buổi học tiếp theo
-        </h2>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <h2 className="dash-card-title">
+            <CalendarClock size={19} color="#8b1218" strokeWidth={1.75} />
+            Hôm nay &amp; buổi học tiếp theo
+          </h2>
+          <span
+            className="dash-badge dash-badge--gold"
+            style={{ fontSize: "0.7rem", padding: "2px 8px" }}
+          >
+            Dữ liệu mẫu
+          </span>
+        </div>
         <Link
           href="/dashboard/schedule"
           className="dash-btn dash-btn--outline-crimson dash-btn--sm"

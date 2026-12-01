@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import "./dashboard.css";
-import DashboardNavbar from "./DashboardNavbar";
+import DashboardNavbar, { type NavbarUser } from "./DashboardNavbar";
 import { apiFetch } from "@/lib/api";
-import { MOCK_NEWS_RESPONSE, MOCK_USER_RESPONSE } from "@/lib/mock/dashboard";
+import { MOCK_NEWS_RESPONSE } from "@/lib/mock/dashboard";
 
 /**
  * Khung giao diện bọc toàn bộ các trang trong /dashboard.
- * - Gọi GET /auth/me khi vào khu vực sinh viên để xác thực phiên (gặp 401 tự xóa token và về /login).
+ * - Gọi GET /auth/me khi vào khu vực sinh viên để xác thực phiên (gặp 401 tự xóa token và về /login)
+ *   và lấy thông tin sinh viên thật hiển thị trên Navbar.
  */
 
 interface DashboardShellProps {
@@ -17,34 +18,65 @@ interface DashboardShellProps {
 }
 
 interface AuthMeResponse {
-  user: {
+  ok?: boolean;
+  user?: {
     id: number | string;
-    role: string;
+    student_code?: string;
+    full_name?: string;
+    email?: string;
+    major?: string;
+    class_name?: string;
+    admission_year?: number;
+    role?: string;
   };
+}
+
+function getAvatarInitials(fullName?: string): string {
+  const trimmed = (fullName ?? "").trim();
+  if (!trimmed) return "—";
+  const parts = trimmed.split(/\s+/).filter(Boolean);
+  if (parts.length === 1) {
+    return parts[0].slice(0, 2).toUpperCase();
+  }
+  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
 }
 
 export default function DashboardShell({
   children,
   fontClassName = "",
 }: DashboardShellProps) {
+  const [navbarUser, setNavbarUser] = useState<NavbarUser | null>(null);
+
   useEffect(() => {
     let mounted = true;
-    apiFetch<AuthMeResponse>("/auth/me", { method: "GET" }).catch(() => {
-      if (!mounted) return;
-    });
+    apiFetch<AuthMeResponse>("/auth/me", { method: "GET" })
+      .then((res) => {
+        if (!mounted || !res?.user) return;
+        const u = res.user;
+        const fullName = u.full_name?.trim() || "";
+        setNavbarUser({
+          fullName,
+          studentCode: u.student_code?.trim() || "",
+          className: u.class_name?.trim() || "",
+          avatarInitials: getAvatarInitials(fullName),
+        });
+      })
+      .catch(() => {
+        if (!mounted) return;
+        setNavbarUser(null);
+      });
     return () => {
       mounted = false;
     };
   }, []);
 
-  const user = MOCK_USER_RESPONSE.data;
   const unreadNewsCount = MOCK_NEWS_RESPONSE.data.filter(
     (item) => !item.isRead,
   ).length;
 
   return (
     <div className={`dash-root ${fontClassName}`.trim()} lang="vi">
-      <DashboardNavbar user={user} unreadNewsCount={unreadNewsCount} />
+      <DashboardNavbar user={navbarUser} unreadNewsCount={unreadNewsCount} />
       {children}
     </div>
   );
