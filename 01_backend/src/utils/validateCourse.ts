@@ -24,6 +24,5 @@ export function validateCourse(c: any): string | null {
   if (!isNumInRange(c.tp1, 0, 10)) return "TP1 phải từ 0 đến 10";
   if (!isNumInRange(c.tp2, 0, 10)) return "TP2 phải từ 0 đến 10";
   if (!isNumInRange(c.diemThi, 0, 10)) return "Điểm thi phải từ 0 đến 10";
-
   return null;
 }
