@@ -72,10 +72,15 @@ export function Introduction({
         </div>
       </div>
 
-      <div className="home-hero-cue" aria-hidden="true">
-        <span />
+      <button
+        type="button"
+        className="home-hero-cue"
+        aria-label="Cuộn xuống phần Học tập"
+        onClick={() => goToSection(1)}
+      >
+        <span aria-hidden="true" />
         Cuộn để bước qua cổng
-      </div>
+      </button>
     </section>
   );
 }

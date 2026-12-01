@@ -34,7 +34,12 @@ export default function Library({ title }: SectionProps) {
               <span>Tài liệu được kiểm duyệt trước khi công khai.</span>
             </li>
           </ul>
-          <BtnSections name="Khám phá thư viện" variant="primary" effect="shelf" />
+          <BtnSections
+            name="Khám phá thư viện"
+            variant="primary"
+            effect="shelf"
+            href="/dashboard/library"
+          />
         </div>
 
         <div className="home-pages">

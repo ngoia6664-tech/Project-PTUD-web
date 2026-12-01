@@ -13,6 +13,7 @@ import { isMuted, setMuted, subscribeMuted } from "./sfx";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -87,6 +88,8 @@ const TONG = (allSection.length - 1) * DEPTH;
 const VUNG_TRUOC = 1500;
 const VUNG_SAU = 600;
 const INTRO_STORAGE_KEY = "kma-home-intro-seen";
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export default function World25D() {
   const targetProcess = useRef(0);
@@ -95,12 +98,21 @@ export default function World25D() {
   const layerRef = useRef<(HTMLDivElement | null)[]>([]);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const stickyRef = useRef<HTMLDivElement | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
+  const railRef = useRef<HTMLSpanElement | null>(null);
+  const dotRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
+  const introOpenRef = useRef(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isScrolled, setIsScrolled] = useState(false);
   const [introOpen, setIntroOpen] = useState(false);
   const [introRevealing, setIntroRevealing] = useState(false);
   const [introRunId, setIntroRunId] = useState(0);
   const muted = useSyncExternalStore(subscribeMuted, isMuted, () => false);
+
+  useEffect(() => {
+    introOpenRef.current = introOpen;
+  }, [introOpen]);
 
   // Tự động phát Intro 1 lần/phiên (sessionStorage), tắt nếu prefers-reduced-motion
   useEffect(() => {
@@ -134,12 +146,6 @@ export default function World25D() {
     } catch {
       // Bỏ qua lỗi lưu trữ
     }
-  }, []);
-
-  const handleReplayIntro = useCallback(() => {
-    setIntroRevealing(false);
-    setIntroRunId((n) => n + 1);
-    setIntroOpen(true);
   }, []);
 
   useEffect(() => {
@@ -235,6 +241,10 @@ export default function World25D() {
         trackRef.current.style.setProperty("--glow-2", `rgb(${sky[3]})`);
       }
 
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${currentProcess.current.toFixed(4)})`;
+      }
+
       const nextActive = Math.round(
         currentProcess.current * (allSection.length - 1),
       );
@@ -258,12 +268,75 @@ export default function World25D() {
     };
   }, []);
 
-  function goToSection(index: number) {
+  const goToSection = useCallback((index: number) => {
+    const clamped = Math.max(0, Math.min(allSection.length - 1, index));
     const maxScroll =
       document.documentElement.scrollHeight - window.innerHeight;
-    const progress = (index * DEPTH) / TONG;
+    const progress = (clamped * DEPTH) / TONG;
     window.scrollTo({ top: progress * maxScroll, behavior: "smooth" });
-  }
+  }, []);
+
+  // Đồng bộ vệt gạch vàng kim trượt dưới mục nav đang active (Editorial Rail)
+  const syncNavRail = useCallback((index: number) => {
+    const navEl = navRef.current;
+    const railEl = railRef.current;
+    const activeEl = dotRefs.current[index];
+    if (!navEl || !railEl || !activeEl || activeEl.offsetWidth === 0) {
+      railEl?.classList.remove("is-ready");
+      return;
+    }
+    const inset = 12;
+    const width = Math.max(18, activeEl.offsetWidth - inset * 2);
+    const left = activeEl.offsetLeft + inset;
+    navEl.style.setProperty("--rail-x", `${left}px`);
+    navEl.style.setProperty("--rail-w", `${width}px`);
+    railEl.classList.add("is-ready");
+  }, []);
+
+  useIsomorphicLayoutEffect(() => {
+    syncNavRail(activeIndex);
+    const navEl = navRef.current;
+    const onResize = () => syncNavRail(activeIndex);
+    let observer: ResizeObserver | null = null;
+    if (navEl && typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(onResize);
+      observer.observe(navEl);
+    }
+    window.addEventListener("resize", onResize, { passive: true });
+    document.fonts?.ready.then(onResize);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", onResize);
+    };
+  }, [activeIndex, syncNavRail]);
+
+  // Hỗ trợ phím mũi tên ↑ / ↓ để nhảy mượt giữa các section
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (introOpenRef.current) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const currentTargetIdx = Math.round(
+          targetProcess.current * (allSection.length - 1),
+        );
+        const delta = e.key === "ArrowDown" ? 1 : -1;
+        goToSection(currentTargetIdx + delta);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [goToSection]);
 
   return (
     <>
@@ -311,35 +384,35 @@ export default function World25D() {
               </span>
             </button>
 
-            <nav className="home-dots" aria-label="Các phần của trang chủ">
+            <nav
+              ref={navRef}
+              className="home-dots"
+              aria-label="Các phần của trang chủ"
+            >
               {allSection.map((section, i) => (
                 <button
                   key={section.id}
+                  ref={(el) => {
+                    dotRefs.current[i] = el;
+                  }}
                   type="button"
                   className={
                     i === activeIndex ? "home-dot home-dot-active" : "home-dot"
                   }
+                  aria-current={i === activeIndex ? "true" : undefined}
                   onClick={() => goToSection(i)}
                 >
                   {section.navLabel}
                 </button>
               ))}
+              <span
+                ref={railRef}
+                className="home-dots-rail"
+                aria-hidden="true"
+              />
             </nav>
 
             <div className="home-bar-end">
-              <button
-                type="button"
-                className="home-replay-intro"
-                onClick={handleReplayIntro}
-                title="Xem lại Intro KMA Overall"
-                aria-label="Xem lại Intro KMA Overall"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <polygon points="6 4 20 12 6 20 6 4" />
-                </svg>
-                <span>Xem lại Intro</span>
-              </button>
-
               <button
                 type="button"
                 className="home-sound"
@@ -360,6 +433,10 @@ export default function World25D() {
               </button>
 
               <BtnSections name="Đăng nhập" variant="login" href="/login" />
+            </div>
+
+            <div className="home-bar-progress" aria-hidden="true">
+              <div ref={progressBarRef} className="home-bar-progress-fill" />
             </div>
           </header>
 

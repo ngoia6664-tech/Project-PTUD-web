@@ -47,6 +47,11 @@
   border-radius: 8px;
 }
 
+.home-track ::selection {
+  background: rgba(233, 196, 106, 0.28);
+  color: #fffaf0;
+}
+
 .home-track a {
   color: inherit;
 }
@@ -188,10 +193,41 @@
 
 .home-bar.is-scrolled {
   --bar-h: 58px;
-  background: rgba(14, 19, 34, 0.62);
+  background: rgba(14, 19, 34, 0.72);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
-  box-shadow: inset 0 -1px 0 var(--line);
+  box-shadow: inset 0 -1px 0 rgba(232, 238, 242, 0.08);
+}
+
+.home-bar-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: rgba(232, 238, 242, 0.06);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+
+.home-bar.is-scrolled .home-bar-progress {
+  opacity: 1;
+}
+
+.home-bar-progress-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background: linear-gradient(
+    90deg,
+    var(--gold) 0%,
+    var(--gold-soft) 58%,
+    var(--red-hi) 100%
+  );
+  box-shadow: 0 0 10px rgba(233, 196, 106, 0.45);
+  will-change: transform;
 }
 
 .home-brand {
@@ -241,13 +277,14 @@
 }
 
 .home-dots {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   margin: 0 auto;
+  padding-bottom: 3px;
   overflow-x: auto;
   scrollbar-width: none;
-  
 }
 
 .home-dots::-webkit-scrollbar {
@@ -261,36 +298,52 @@
   border: 0;
   background: transparent;
   font-family: var(--body);
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   font-weight: 500;
+  letter-spacing: 0.01em;
   color: var(--muted);
   cursor: pointer;
   white-space: nowrap;
   transition:
-    color 0.25s,
-    background-color 0.25s;
+    color 0.25s ease,
+    text-shadow 0.25s ease;
 }
 
 .home-dot:hover {
   color: var(--pearl);
-  background: rgba(232, 238, 242, 0.07);
 }
 
 .home-dot-active {
-  color: var(--pearl);
+  color: var(--gold-soft);
+  text-shadow: 0 0 18px rgba(233, 196, 106, 0.32);
 }
 
-.home-dot-active::after {
-  content: "";
+.home-dots-rail {
   position: absolute;
-  left: 50%;
-  bottom: 2px;
-  width: 5px;
-  height: 5px;
-  margin-left: -2.5px;
-  border-radius: 50%;
-  background: var(--gold);
-  box-shadow: 0 0 10px var(--gold);
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: var(--rail-w, 0px);
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(233, 196, 106, 0.65),
+    var(--gold) 50%,
+    var(--gold-soft)
+  );
+  box-shadow: 0 0 12px rgba(233, 196, 106, 0.65);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(var(--rail-x, 0px), 0, 0);
+  transition:
+    transform 0.42s var(--ease),
+    width 0.42s var(--ease),
+    opacity 0.25s ease;
+  will-change: transform, width;
+}
+
+.home-dots-rail.is-ready {
+  opacity: 1;
 }
 
 .home-bar-end {
@@ -998,21 +1051,6 @@
   }
 }
 
-.home-hero-veil {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(
-      180deg,
-      rgba(14, 19, 34, 0.55) 0%,
-      rgba(14, 19, 34, 0) 22%,
-      rgba(14, 19, 34, 0.05) 45%,
-      rgba(14, 19, 34, 0.78) 74%,
-      var(--ink) 100%
-    ),
-    linear-gradient(90deg, rgba(14, 19, 34, 0.55), rgba(14, 19, 34, 0) 55%);
-}
-
 .home-hero-leaves {
   position: absolute;
   inset: 0;
@@ -1099,16 +1137,38 @@
   text-shadow: 0 2px 18px rgba(14, 19, 34, 0.7);
 }
 
+.home-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
 .home-hero-cue {
   position: absolute;
   z-index: 2;
   right: clamp(16px, 6vw, 96px);
   bottom: 6vh;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 12px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-family: var(--body);
   font-size: 0.88rem;
   color: var(--faint);
+  cursor: pointer;
+  transition:
+    color 0.25s ease,
+    transform 0.3s var(--ease);
+}
+
+.home-hero-cue:hover,
+.home-hero-cue:focus-visible {
+  color: var(--gold-soft);
+  transform: translateY(2px);
 }
 
 .home-hero-cue span {
@@ -1883,11 +1943,6 @@
     transition-duration: 0.01ms !important;
   }
 }
-.home-track * {
-  animation: none !important;
-}
-/* THÍ NGHIỆM 2 */
-.home-arena-svg { filter: none !important; }
 
 
 /* ==========================================================================
@@ -1901,41 +1956,6 @@
   height: 100%;
   pointer-events: none;
   z-index: 2;
-}
-
-/* Nút nhỏ "Xem lại Intro" trên Navbar */
-.home-replay-intro {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(233, 196, 106, 0.28);
-  background: rgba(233, 196, 106, 0.08);
-  color: var(--gold-soft);
-  font-family: var(--body);
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition:
-    background-color 0.22s ease,
-    border-color 0.22s ease,
-    transform 0.22s var(--ease);
-}
-
-.home-replay-intro svg {
-  width: 12px;
-  height: 12px;
-  fill: currentColor;
-  flex: none;
-}
-
-.home-replay-intro:hover {
-  background: rgba(233, 196, 106, 0.18);
-  border-color: rgba(233, 196, 106, 0.56);
-  transform: translateY(-1px);
 }
 
 /* ---------------- Intro ~5.3s "Mở khóa KMA Overall" (Cinematic Portal) ---------------- */
@@ -2515,16 +2535,6 @@
 }
 
 @media (max-width: 980px) {
-  .home-replay-intro span {
-    display: none;
-  }
-
-  .home-replay-intro {
-    width: 36px;
-    padding: 0;
-    justify-content: center;
-  }
-
   .home-hero-gate-stage {
     width: 100%;
     right: 0;
