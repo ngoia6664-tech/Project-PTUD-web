@@ -1,5 +1,11 @@
 import type { Request, Response } from "express";
-import { DongCoTin, tinhGPA, xuLyBangDiem } from "../utils/tachBangDiem";
+import {
+  DongCoTin,
+  tinhGPA,
+  xuLyBangDiem,
+  tinhDiem,
+} from "../utils/tachBangDiem";
+import { validateCourse } from "../utils/validateCourse";
 import { getSnapshots, saveSnapShot } from "../queries/gradesQueries";
 // xử lí bảng điểm của các môn cho hợp lệ trước
 export function PhanTichBangDiem(req: Request, res: Response) {
@@ -82,24 +88,32 @@ export async function saveSnapShotControllers(req: Request, res: Response) {
     });
     return;
   }
-  for (const dong of courses) {
-    // mỗi phần tử phải là object thật (không phải null, số, chuỗi hay mảng)
-    if (typeof dong !== "object" || dong === null || Array.isArray(dong)) {
-      res.status(400).json({
-        message: "phần tử trong mảng không phải là Object",
-        ok: false,
-      });
-      return;
-    }
-    if (!Number.isInteger(dong.tinChi) || dong.tinChi < 1 || dong.tinChi > 10) {
-      res
-        .status(400)
-        .json({ message: "Mảng có tín chỉ không hợp lệ", ok: false });
+  for (let i = 0; i < courses.length; i++) {
+    const err = validateCourse(courses[i]);
+    if (err !== null) {
+      res.status(400).json({ message: `Môn thứ ${i + 1}: ${err}`, ok: false });
       return;
     }
   }
+  // trả 1 mảng mới tính dqt diemThi , diemChu từ client không lấy trực tiếp
+  const cleanCourses = courses.map((c) => {
+    const diem = tinhDiem(c.tp1, c.tp2, c.diemThi)!; // đã kiểm tra ở trên nên không null
+    return {
+      namHoc: c.namHoc,
+      hocKy: c.hocKy,
+      mon: c.mon.trim(),
+      lan: c.lan,
+      tp1: c.tp1,
+      tp2: c.tp2,
+      dqt: diem.dqt,
+      diemThi: c.diemThi,
+      diemHP: diem.diemHP,
+      diemChu: diem.diemChu,
+      tinChi: c.tinChi,
+    };
+  });
   try {
-    await saveSnapShot(user_id as number, courses as DongCoTin[]);
+    await saveSnapShot(user_id as number, cleanCourses as DongCoTin[]); // Lưu bẳng mảng mới do backend tính
     res
       .status(200)
       .json({ message: "Lưu môn lên server thành công", ok: true });
@@ -107,7 +121,6 @@ export async function saveSnapShotControllers(req: Request, res: Response) {
     console.log("CATCH Controller bắt lỗi:" + error.message);
     res.status(500).json({ message: "Lỗi server", ok: false });
   }
-  //courses có tín chỉ <1 > 10
 }
 export async function getSnapShotControllers(req: Request, res: Response) {
   const user_id = res.locals.user.id;
@@ -121,5 +134,36 @@ export async function getSnapShotControllers(req: Request, res: Response) {
   } catch (error: any) {
     console.log("CATCH Controller bắt lỗi:" + error.message);
     res.status(500).json({ message: "Lỗi server", ok: false });
+  }
+}
+export async function getSummary(req: Request, res: Response) {
+  const user_id = res.locals.user.id;
+  try {
+    const snapshot = await getSnapshots(user_id);
+    if (snapshot === null || snapshot.length === 0) {
+      res
+        .status(200)
+        .json({ message: "Bảng chưa có dữ liệu", ok: true, summary: null });
+      return;
+    }
+    const courses = snapshot as DongCoTin[];
+    const GPA = tinhGPA(courses);
+    const totalCredits = courses.reduce((acc, cur) => acc + cur.tinChi, 0);
+    const coursesCount = courses.length; // chưa biết là lấy cái gì vì không hiểu tiếng anh
+    res.status(200).json({
+      message: "Lấy kết quả thành công",
+      ok: true,
+      summary: {
+        GPA: GPA,
+        totalCredits: totalCredits,
+        coursesCount: coursesCount,
+      },
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      message: "Lỗi server",
+      ok: true,
+      summary: null,
+    });
   }
 }
