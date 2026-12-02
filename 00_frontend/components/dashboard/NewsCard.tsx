@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import {
+  ArrowRight,
   Award,
   Bookmark,
   BookOpen,
@@ -27,6 +28,7 @@ interface NewsCardProps {
   featured?: boolean;
   onToggleRead: (id: string) => void;
   onToggleSaved: (id: string) => void;
+  onViewDetail?: (post: NewsPost) => void;
 }
 
 const THUMB_ICON = {
@@ -42,6 +44,7 @@ export default function NewsCard({
   featured = false,
   onToggleRead,
   onToggleSaved,
+  onViewDetail,
 }: NewsCardProps) {
   const dateText = new Date(post.publishedAt).toLocaleDateString("vi-VN");
   const ThumbIcon = THUMB_ICON[post.coverTheme];
@@ -83,7 +86,17 @@ export default function NewsCard({
               lineHeight: 1.25,
             }}
           >
-            {post.title}
+            {onViewDetail ? (
+              <button
+                type="button"
+                className="dash-news-title-btn"
+                onClick={() => onViewDetail(post)}
+              >
+                {post.title}
+              </button>
+            ) : (
+              post.title
+            )}
           </h2>
 
           <p style={{ margin: 0, color: "#6e6359", fontSize: "0.9rem" }}>
@@ -137,15 +150,26 @@ export default function NewsCard({
             {post.isRead ? "Đã đọc" : "Đánh dấu đã đọc"}
           </button>
 
-          <a
-            href={post.sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="dash-btn dash-btn--outline-crimson dash-btn--sm"
-          >
-            Xem bài gốc
-            <ExternalLink size={14} />
-          </a>
+          {onViewDetail ? (
+            <button
+              type="button"
+              className="dash-btn dash-btn--outline-crimson dash-btn--sm"
+              onClick={() => onViewDetail(post)}
+            >
+              Xem chi tiết
+              <ArrowRight size={14} />
+            </button>
+          ) : (
+            <a
+              href={post.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="dash-btn dash-btn--outline-crimson dash-btn--sm"
+            >
+              Xem bài gốc
+              <ExternalLink size={14} />
+            </a>
+          )}
         </div>
       </KmaTiltCard>
     );
@@ -181,7 +205,17 @@ export default function NewsCard({
               lineHeight: 1.35,
             }}
           >
-            {post.title}
+            {onViewDetail ? (
+              <button
+                type="button"
+                className="dash-news-title-btn"
+                onClick={() => onViewDetail(post)}
+              >
+                {post.title}
+              </button>
+            ) : (
+              post.title
+            )}
           </h3>
 
           <p
@@ -241,15 +275,26 @@ export default function NewsCard({
           </button>
         </div>
 
-        <a
-          href={post.sourceUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="dash-btn dash-btn--outline-crimson dash-btn--sm"
-        >
-          Xem bài gốc
-          <ExternalLink size={13} />
-        </a>
+        {onViewDetail ? (
+          <button
+            type="button"
+            className="dash-btn dash-btn--outline-crimson dash-btn--sm"
+            onClick={() => onViewDetail(post)}
+          >
+            Xem chi tiết
+            <ArrowRight size={13} />
+          </button>
+        ) : (
+          <a
+            href={post.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="dash-btn dash-btn--outline-crimson dash-btn--sm"
+          >
+            Xem bài gốc
+            <ExternalLink size={13} />
+          </a>
+        )}
       </div>
     </article>
   );

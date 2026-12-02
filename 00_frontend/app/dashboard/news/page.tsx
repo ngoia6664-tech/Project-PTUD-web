@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Award,
   Bookmark,
@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import NewsCard from "@/components/dashboard/NewsCard";
+import NewsDetailModal from "@/components/dashboard/NewsDetailModal";
 import {
   DataSkeleton,
   EmptyState,
@@ -20,11 +21,11 @@ import {
 import KmaSegmentedTabs from "@/components/ui/KmaSegmentedTabs";
 import { useDemoState } from "@/components/ui/useDemoState";
 import {
-  MOCK_NEWS_RESPONSE,
   NEWS_CATEGORY_LABELS,
   type NewsCategory,
   type NewsPost,
 } from "@/lib/mock/dashboard";
+import { fetchNews } from "@/lib/newsApi";
 
 /**
  * Trang Tin tức trường (/dashboard/news) theo đặc tả A2:
@@ -50,26 +51,123 @@ const CATEGORY_TABS: {
 
 export default function DashboardNewsPage() {
   const { demoMode, retryDemo } = useDemoState();
-  const [posts, setPosts] = useState<NewsPost[]>(MOCK_NEWS_RESPONSE.data);
+  const [rawPosts, setRawPosts] = useState<NewsPost[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
+
+  const [readIds, setReadIds] = useState<Set<string>>(() => new Set());
+  const [savedIds, setSavedIds] = useState<Set<string>>(() => new Set());
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<NewsFilterValue>("all");
   const [onlySaved, setOnlySaved] = useState(false);
+  const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
+  const [selectedPostPreview, setSelectedPostPreview] =
+    useState<NewsPost | null>(null);
+
+  // Hỗ trợ mở thẳng modal chi tiết khi đi từ khối "3 tin mới nhất" (?post=<id>)
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      const postParam = new URLSearchParams(window.location.search).get("post");
+      if (postParam && postParam.trim() !== "") {
+        setSelectedPostId(postParam.trim());
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
+
+  const handleOpenDetail = useCallback((post: NewsPost) => {
+    setSelectedPostPreview(post);
+    setSelectedPostId(post.id);
+  }, []);
+
+  const handleCloseDetail = useCallback(() => {
+    setSelectedPostId(null);
+    setSelectedPostPreview(null);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("post")) {
+        url.searchParams.delete("post");
+        window.history.replaceState({}, "", url.pathname + url.search);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadNews() {
+      try {
+        const data = await fetchNews(
+          category === "all" ? {} : { category },
+        );
+        if (cancelled) return;
+        setRawPosts(data);
+        setError(null);
+      } catch (err: unknown) {
+        if (cancelled) return;
+        const message =
+          err instanceof Error && err.message
+            ? err.message
+            : "Hệ thống chưa kết nối được với nguồn tin Học viện. Vui lòng thử lại.";
+        setError(message);
+        setRawPosts([]);
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadNews();
+    return () => {
+      cancelled = true;
+    };
+  }, [category, reloadTick]);
+
+  function handleCategoryChange(next: NewsFilterValue) {
+    if (next === category) return;
+    setLoading(true);
+    setError(null);
+    setCategory(next);
+  }
+
+  function handleRetry() {
+    retryDemo();
+    setLoading(true);
+    setError(null);
+    setReloadTick((n) => n + 1);
+  }
 
   function handleToggleRead(id: string) {
-    setPosts((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, isRead: !item.isRead } : item,
-      ),
-    );
+    setReadIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
   }
 
   function handleToggleSaved(id: string) {
-    setPosts((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, isSaved: !item.isSaved } : item,
-      ),
-    );
+    setSavedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
   }
+
+  const posts = rawPosts.map((item) => ({
+    ...item,
+    isRead: readIds.has(item.id),
+    isSaved: savedIds.has(item.id),
+  }));
 
   const savedPosts = posts.filter((p) => p.isSaved);
   const unreadPosts = posts.filter((p) => !p.isRead);
@@ -100,10 +198,22 @@ export default function DashboardNewsPage() {
 
   function resetFilters() {
     setQuery("");
-    setCategory("all");
     setOnlySaved(false);
     retryDemo();
+    if (category !== "all") {
+      setLoading(true);
+      setError(null);
+      setCategory("all");
+    } else if (rawPosts.length === 0 || error !== null) {
+      setLoading(true);
+      setError(null);
+      setReloadTick((n) => n + 1);
+    }
   }
+
+  const isLoading = demoMode === "loading" || (demoMode === "normal" && loading);
+  const isError = demoMode === "error" || (demoMode === "normal" && error !== null);
+  const isEmpty = demoMode === "empty" || visiblePosts.length === 0;
 
   return (
     <>
@@ -136,7 +246,7 @@ export default function DashboardNewsPage() {
             <KmaSegmentedTabs
               ariaLabel="Lọc theo loại tin"
               value={category}
-              onChange={setCategory}
+              onChange={handleCategoryChange}
               options={CATEGORY_TABS.map((tab) => {
                 const Icon = tab.icon;
                 return {
@@ -160,13 +270,18 @@ export default function DashboardNewsPage() {
 
           {demoMode === "loading" ? (
             <DataSkeleton variant="cards" count={4} />
-          ) : demoMode === "error" ? (
+          ) : isError ? (
             <ErrorState
               title="Không thể tải tin tức KMA"
-              message="Hệ thống chưa kết nối được với nguồn tin Học viện. Vui lòng thử lại."
-              onRetry={retryDemo}
+              message={
+                demoMode === "error"
+                  ? "Hệ thống chưa kết nối được với nguồn tin Học viện. Vui lòng thử lại."
+                  : (error ??
+                    "Hệ thống chưa kết nối được với nguồn tin Học viện. Vui lòng thử lại.")
+              }
+              onRetry={handleRetry}
             />
-          ) : demoMode === "empty" || visiblePosts.length === 0 ? (
+          ) : demoMode === "empty" ? (
             <EmptyState
               title="Chưa có tin tức phù hợp"
               description="Thử thay đổi từ khóa tìm kiếm hoặc đặt lại bộ lọc danh mục để xem tất cả thông báo."
@@ -176,26 +291,41 @@ export default function DashboardNewsPage() {
           ) : (
             <div className="dash-news-layout">
               <div className="dash-stack" style={{ gap: 18 }}>
-                {pinnedPost && (
-                  <NewsCard
-                    post={pinnedPost}
-                    featured
-                    onToggleRead={handleToggleRead}
-                    onToggleSaved={handleToggleSaved}
+                {isLoading ? (
+                  <DataSkeleton variant="cards" count={4} />
+                ) : isEmpty ? (
+                  <EmptyState
+                    title="Chưa có tin tức phù hợp"
+                    description="Thử thay đổi từ khóa tìm kiếm hoặc đặt lại bộ lọc danh mục để xem tất cả thông báo."
+                    actionLabel="Đặt lại bộ lọc"
+                    onAction={resetFilters}
                   />
-                )}
-
-                {regularPosts.length > 0 && (
-                  <div className="dash-news-grid-2 kma-stagger">
-                    {regularPosts.map((post) => (
+                ) : (
+                  <>
+                    {pinnedPost && (
                       <NewsCard
-                        key={post.id}
-                        post={post}
+                        post={pinnedPost}
+                        featured
                         onToggleRead={handleToggleRead}
                         onToggleSaved={handleToggleSaved}
+                        onViewDetail={handleOpenDetail}
                       />
-                    ))}
-                  </div>
+                    )}
+
+                    {regularPosts.length > 0 && (
+                      <div className="dash-news-grid-2 kma-stagger">
+                        {regularPosts.map((post) => (
+                          <NewsCard
+                            key={post.id}
+                            post={post}
+                            onToggleRead={handleToggleRead}
+                            onToggleSaved={handleToggleSaved}
+                            onViewDetail={handleOpenDetail}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
 
@@ -216,12 +346,12 @@ export default function DashboardNewsPage() {
                   ) : (
                     <div className="dash-mini-news-list">
                       {savedPosts.map((item) => (
-                        <a
+                        <button
                           key={item.id}
-                          href={item.sourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                          type="button"
                           className="dash-mini-news-item"
+                          style={{ textAlign: "left", cursor: "pointer" }}
+                          onClick={() => handleOpenDetail(item)}
                         >
                           <strong style={{ fontSize: "0.84rem" }}>
                             {item.title}
@@ -229,7 +359,7 @@ export default function DashboardNewsPage() {
                           <span style={{ fontSize: "0.75rem", color: "#5c5249" }}>
                             {item.sourceName}
                           </span>
-                        </a>
+                        </button>
                       ))}
                     </div>
                   )}
@@ -273,6 +403,17 @@ export default function DashboardNewsPage() {
           )}
         </div>
       </main>
+
+      <NewsDetailModal
+        postId={selectedPostId}
+        preview={
+          selectedPostPreview ??
+          (selectedPostId
+            ? (posts.find((p) => p.id === selectedPostId) ?? null)
+            : null)
+        }
+        onClose={handleCloseDetail}
+      />
     </>
   );
 }

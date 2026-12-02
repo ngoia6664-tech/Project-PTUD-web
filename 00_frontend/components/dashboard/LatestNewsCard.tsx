@@ -1,5 +1,10 @@
 import Link from "next/link";
 import { Newspaper, Pin } from "lucide-react";
+import {
+  DataSkeleton,
+  EmptyState,
+  ErrorState,
+} from "@/components/ui/DataStates";
 import { NEWS_CATEGORY_LABELS, type NewsPost } from "@/lib/mock/dashboard";
 
 /**
@@ -8,9 +13,17 @@ import { NEWS_CATEGORY_LABELS, type NewsPost } from "@/lib/mock/dashboard";
 
 interface LatestNewsCardProps {
   posts: NewsPost[];
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
-export default function LatestNewsCard({ posts }: LatestNewsCardProps) {
+export default function LatestNewsCard({
+  posts,
+  loading = false,
+  error = null,
+  onRetry,
+}: LatestNewsCardProps) {
   return (
     <section className="dash-card">
       <div className="dash-card-head">
@@ -19,12 +32,6 @@ export default function LatestNewsCard({ posts }: LatestNewsCardProps) {
             <Newspaper size={19} color="#8b1218" />
             3 tin mới nhất
           </h2>
-          <span
-            className="dash-badge dash-badge--gold"
-            style={{ fontSize: "0.7rem", padding: "2px 8px" }}
-          >
-            Dữ liệu mẫu
-          </span>
         </div>
         <Link
           href="/dashboard/news"
@@ -34,37 +41,52 @@ export default function LatestNewsCard({ posts }: LatestNewsCardProps) {
         </Link>
       </div>
 
-      <div className="dash-mini-news-list">
-        {posts.slice(0, 3).map((post) => (
-          <Link
-            key={post.id}
-            href="/dashboard/news"
-            className="dash-mini-news-item"
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-              {post.isPinned && (
-                <span className="dash-badge dash-badge--gold">
-                  <Pin size={11} />
-                  Ghim
+      {loading ? (
+        <DataSkeleton variant="list" count={3} />
+      ) : error ? (
+        <ErrorState
+          title="Không thể tải tin mới nhất"
+          message={error}
+          onRetry={onRetry ?? (() => {})}
+        />
+      ) : posts.length === 0 ? (
+        <EmptyState
+          title="Chưa có tin tức mới"
+          description="Hiện chưa có thông báo nào từ Học viện."
+        />
+      ) : (
+        <div className="dash-mini-news-list">
+          {posts.slice(0, 3).map((post) => (
+            <Link
+              key={post.id}
+              href={`/dashboard/news?post=${encodeURIComponent(post.id)}`}
+              className="dash-mini-news-item"
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                {post.isPinned && (
+                  <span className="dash-badge dash-badge--gold">
+                    <Pin size={11} />
+                    Ghim
+                  </span>
+                )}
+                {post.isNew && (
+                  <span className="dash-badge dash-badge--crimson">Mới</span>
+                )}
+                <span className="dash-badge">
+                  {NEWS_CATEGORY_LABELS[post.category]}
                 </span>
-              )}
-              {post.isNew && (
-                <span className="dash-badge dash-badge--crimson">Mới</span>
-              )}
-              <span className="dash-badge">
-                {NEWS_CATEGORY_LABELS[post.category]}
+              </div>
+              <strong style={{ fontSize: "0.9rem", color: "#1e1916" }}>
+                {post.title}
+              </strong>
+              <span style={{ fontSize: "0.76rem", color: "#6e6359" }}>
+                {post.sourceName} •{" "}
+                {new Date(post.publishedAt).toLocaleDateString("vi-VN")}
               </span>
-            </div>
-            <strong style={{ fontSize: "0.9rem", color: "#1e1916" }}>
-              {post.title}
-            </strong>
-            <span style={{ fontSize: "0.76rem", color: "#6e6359" }}>
-              {post.sourceName} •{" "}
-              {new Date(post.publishedAt).toLocaleDateString("vi-VN")}
-            </span>
-          </Link>
-        ))}
-      </div>
+            </Link>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

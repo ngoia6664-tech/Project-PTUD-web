@@ -11,13 +11,15 @@ import NextClassCard from "@/components/dashboard/NextClassCard";
 import LatestNewsCard from "@/components/dashboard/LatestNewsCard";
 import OverviewShortcuts from "@/components/dashboard/OverviewShortcuts";
 import { apiFetch } from "@/lib/api";
-import { MOCK_OVERVIEW_RESPONSE } from "@/lib/mock/dashboard";
+import { MOCK_OVERVIEW_RESPONSE, type NewsPost } from "@/lib/mock/dashboard";
+import { fetchNews } from "@/lib/newsApi";
 
 /**
  * Trang Tổng quan sinh viên (/dashboard):
  * - Thông tin sinh viên lấy thật từ GET /auth/me.
  * - 4 thẻ KPI học tập lấy thật từ GET /grades/summary.
- * - Các khối chưa có backend (Hôm nay & buổi học tiếp theo, 3 tin mới nhất) giữ dữ liệu mẫu kèm nhãn "Dữ liệu mẫu".
+ * - Khối 3 tin mới nhất lấy thật từ GET /api/news?limit=3.
+ * - Khối chưa có backend (Hôm nay & buổi học tiếp theo) giữ dữ liệu mẫu kèm nhãn "Dữ liệu mẫu".
  */
 
 const MAJOR_LABELS: Record<string, string> = {
@@ -56,6 +58,11 @@ export default function DashboardOverviewPage() {
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [summaryError, setSummaryError] = useState(false);
 
+  const [latestNews, setLatestNews] = useState<NewsPost[]>([]);
+  const [newsLoading, setNewsLoading] = useState(true);
+  const [newsError, setNewsError] = useState<string | null>(null);
+  const [newsReloadTick, setNewsReloadTick] = useState(0);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -89,6 +96,42 @@ export default function DashboardOverviewPage() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadLatestNews() {
+      try {
+        const items = await fetchNews({ limit: 3 });
+        if (cancelled) return;
+        setLatestNews(items);
+        setNewsError(null);
+      } catch (err: unknown) {
+        if (cancelled) return;
+        const message =
+          err instanceof Error && err.message
+            ? err.message
+            : "Không thể tải danh sách tin tức mới nhất.";
+        setLatestNews([]);
+        setNewsError(message);
+      } finally {
+        if (!cancelled) {
+          setNewsLoading(false);
+        }
+      }
+    }
+
+    loadLatestNews();
+    return () => {
+      cancelled = true;
+    };
+  }, [newsReloadTick]);
+
+  function handleRetryNews() {
+    setNewsLoading(true);
+    setNewsError(null);
+    setNewsReloadTick((n) => n + 1);
+  }
 
   const mockOverview = MOCK_OVERVIEW_RESPONSE.data;
 
@@ -142,10 +185,15 @@ export default function DashboardOverviewPage() {
             error={summaryError}
           />
 
-          {/* Hôm nay & buổi học tiếp theo + 3 tin mới (chưa có backend -> gắn nhãn Dữ liệu mẫu) */}
+          {/* Hôm nay & buổi học tiếp theo (dữ liệu mẫu) + 3 tin mới nhất (API thật) */}
           <div className="dash-overview-grid kma-stagger">
             <NextClassCard nextClass={mockOverview.nextClass} />
-            <LatestNewsCard posts={mockOverview.latestNews} />
+            <LatestNewsCard
+              posts={latestNews}
+              loading={newsLoading}
+              error={newsError}
+              onRetry={handleRetryNews}
+            />
           </div>
 
           {/* 3 thẻ lối tắt theo đặc tả A1 */}

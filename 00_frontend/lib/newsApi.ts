@@ -1,0 +1,170 @@
+import { apiFetch } from "@/lib/api";
+import type { NewsCategory, NewsPost } from "@/lib/mock/dashboard";
+
+const VALID_CATEGORIES = new Set<NewsCategory>([
+  "hoc-vu",
+  "hoc-bong",
+  "su-kien",
+  "thong-bao",
+]);
+
+const COVER_THEME_BY_CATEGORY: Record<NewsCategory, NewsPost["coverTheme"]> = {
+  "hoc-vu": "academic",
+  "hoc-bong": "scholarship",
+  "su-kien": "event",
+  "thong-bao": "notice",
+};
+
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+export interface ApiNewsItem {
+  id: number;
+  title: string;
+  summary: string | null;
+  category: string;
+  image_url: string | null;
+  published_at: string;
+}
+
+export interface ApiNewsDetail {
+  id?: number;
+  title: string;
+  summary: string | null;
+  content: string;
+  category: string;
+  image_url: string | null;
+  published_at: string;
+}
+
+export interface NewsDetail {
+  id: string;
+  title: string;
+  summary: string;
+  content: string;
+  category: NewsCategory;
+  imageUrl: string | null;
+  publishedAt: string;
+  sourceName: string;
+  isNew: boolean;
+  coverTheme: NewsPost["coverTheme"];
+}
+
+interface NewsApiResponse {
+  ok: boolean;
+  message?: string;
+  listNews?: ApiNewsItem[];
+}
+
+interface NewsDetailApiResponse {
+  ok: boolean;
+  message?: string;
+  news?: ApiNewsDetail;
+}
+
+export interface FetchNewsParams {
+  category?: NewsCategory;
+  limit?: number;
+}
+
+function normalizeCategory(raw: string): NewsCategory {
+  if (VALID_CATEGORIES.has(raw as NewsCategory)) {
+    return raw as NewsCategory;
+  }
+  return "thong-bao";
+}
+
+function isWithinLast7Days(isoDate: string): boolean {
+  const publishedMs = new Date(isoDate).getTime();
+  if (!Number.isFinite(publishedMs)) return false;
+  const diff = Date.now() - publishedMs;
+  return diff >= 0 && diff <= SEVEN_DAYS_MS;
+}
+
+export function mapApiNewsToPost(item: ApiNewsItem): NewsPost {
+  const category = normalizeCategory(item.category);
+  return {
+    id: String(item.id),
+    title: item.title,
+    summary: item.summary ?? "",
+    category,
+    sourceName: "KMA",
+    sourceUrl: "#",
+    publishedAt: item.published_at,
+    isPinned: false,
+    isNew: isWithinLast7Days(item.published_at),
+    isRead: false,
+    isSaved: false,
+    coverTheme: COVER_THEME_BY_CATEGORY[category],
+  };
+}
+
+export async function fetchNews(
+  params: FetchNewsParams = {},
+): Promise<NewsPost[]> {
+  const search = new URLSearchParams();
+  if (params.category) {
+    search.set("category", params.category);
+  }
+  if (typeof params.limit === "number") {
+    search.set("limit", String(params.limit));
+  }
+
+  const queryString = search.toString();
+  const path = queryString
+    ? `/news/GetListNews?${queryString}`
+    : "/news/GetListNews";
+
+  const response = await apiFetch<NewsApiResponse>(path, {
+    method: "GET",
+    skipAuth: true,
+    redirectOn401: false,
+  });
+
+  if (!response || response.ok === false || !Array.isArray(response.listNews)) {
+    throw new Error(
+      response?.message || "Không thể tải danh sách tin tức từ máy chủ.",
+    );
+  }
+
+  return response.listNews.map(mapApiNewsToPost);
+}
+
+export async function fetchNewsDetail(
+  id: string | number,
+): Promise<NewsDetail> {
+  const cleanId = String(id).trim();
+  const response = await apiFetch<NewsDetailApiResponse>(
+    `/news/layBaiviet?id=${encodeURIComponent(cleanId)}`,
+    {
+      method: "GET",
+      skipAuth: true,
+      redirectOn401: false,
+    },
+  );
+
+  if (!response || response.ok === false || !response.news) {
+    throw new Error(
+      response?.message || "Không thể tải nội dung chi tiết bài viết.",
+    );
+  }
+
+  const raw = response.news;
+  const category = normalizeCategory(raw.category);
+  const imageUrl =
+    typeof raw.image_url === "string" && raw.image_url.trim() !== ""
+      ? raw.image_url.trim()
+      : null;
+
+  return {
+    id: raw.id !== undefined ? String(raw.id) : cleanId,
+    title: raw.title,
+    summary: raw.summary ?? "",
+    content: raw.content ?? "",
+    category,
+    imageUrl,
+    publishedAt: raw.published_at,
+    sourceName: "KMA",
+    isNew: isWithinLast7Days(raw.published_at),
+    coverTheme: COVER_THEME_BY_CATEGORY[category],
+  };
+}
