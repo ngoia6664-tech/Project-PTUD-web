@@ -6,7 +6,6 @@ import {
   timUserTheoEmail,
   timUserId,
 } from "../queries/userQueries";
-import { error } from "node:console";
 type user = {
   student_code: string;
   full_name: string;
