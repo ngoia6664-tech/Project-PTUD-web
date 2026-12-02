@@ -8,7 +8,7 @@ export async function getIdNewsControllers(req: Request, res: Response) {
   }
   try {
     const news = await getIdNews(id);
-    if (news.length === 0) {
+    if (!news) {
       res.status(404).json({ message: "Không có bài viết phù hợp", ok: false });
       return;
     }
