@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ClipboardPaste,
   FileSpreadsheet,
+  Info,
   RotateCcw,
   Save,
   Sparkles,
@@ -138,6 +139,22 @@ function parseLanNumber(raw: string | number | null | undefined): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+/**
+ * Đếm số dòng dữ liệu hợp lệ trong chuỗi bảng điểm vừa dán theo đúng điều kiện
+ * lọc của backend: tách bằng "\n", mỗi dòng tách bằng "\t" có ít nhất 9 ô và
+ * ô đầu tiên là số nguyên (không đếm dòng tiêu đề, dòng trống hay dòng rác).
+ */
+function countTranscriptDataRows(text: string): number {
+  let count = 0;
+  for (const line of text.split("\n")) {
+    const cols = line.split("\t");
+    if (cols.length < 9) continue;
+    if (cols[0].trim() === "" || !Number.isInteger(Number(cols[0]))) continue;
+    count += 1;
+  }
+  return count;
+}
+
 export default function DashboardGpaPage() {
   // Nội dung đang nhập/dán ở lần hiện tại
   const [pasteInput, setPasteInput] = useState("");
@@ -157,6 +174,7 @@ export default function DashboardGpaPage() {
   const [parseNotice, setParseNotice] = useState<string | null>(null);
   const [parseWarnings, setParseWarnings] = useState<ParseWarning[]>([]);
   const [duplicateCourses, setDuplicateCourses] = useState<string[]>([]);
+  const [excludedRowCount, setExcludedRowCount] = useState(0);
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -341,6 +359,7 @@ export default function DashboardGpaPage() {
     setParseNotice(null);
     setParseWarnings([]);
     setDuplicateCourses([]);
+    setExcludedRowCount(0);
     setGpaError(null);
     setSaveError(null);
     setSaveNotice(null);
@@ -355,6 +374,7 @@ export default function DashboardGpaPage() {
       return;
     }
 
+    const soDongDuLieu = countTranscriptDataRows(newChunk);
     setParsing(true);
     try {
       // Chỉ gửi phần text vừa dán lên backend, sau đó gộp vào danh sách môn hiện có
@@ -469,7 +489,10 @@ export default function DashboardGpaPage() {
           setHighlightedRowId(null);
         }
       }
-      setParseWarnings(extractParseWarnings(data));
+      const warnings = extractParseWarnings(data);
+      const soBiLoai = soDongDuLieu - parsedCourses.length - warnings.length;
+      setParseWarnings(warnings);
+      setExcludedRowCount(soBiLoai > 0 ? soBiLoai : 0);
       setDuplicateCourses(duplicateNames);
       if (gpaResult && (addedCount > 0 || updatedCount > 0)) {
         setIsResultStale(true);
@@ -483,11 +506,19 @@ export default function DashboardGpaPage() {
       );
     } catch (err) {
       if (err instanceof ApiError) {
+        const warnings = extractParseWarnings(err.data);
         setParseError(err.message);
-        setParseWarnings(extractParseWarnings(err.data));
+        setParseWarnings(warnings);
+        if (err.status === 400) {
+          const soBiLoai = soDongDuLieu - warnings.length;
+          setExcludedRowCount(soBiLoai > 0 ? soBiLoai : 0);
+        } else {
+          setExcludedRowCount(0);
+        }
       } else {
         setParseError("Không thể phân tích bảng điểm. Vui lòng thử lại.");
         setParseWarnings([]);
+        setExcludedRowCount(0);
       }
     } finally {
       setParsing(false);
@@ -571,7 +602,11 @@ export default function DashboardGpaPage() {
   }
 
   function handleDeleteRow(id: string) {
+    const isLastRow = rows.length === 1 && rows[0].id === id;
     setRows((prev) => prev.filter((row) => row.id !== id));
+    if (isLastRow) {
+      setExcludedRowCount(0);
+    }
     setRowErrors((prev) => {
       if (!prev[id]) return prev;
       const next = { ...prev };
@@ -598,6 +633,7 @@ export default function DashboardGpaPage() {
     setParseNotice(null);
     setParseWarnings([]);
     setDuplicateCourses([]);
+    setExcludedRowCount(0);
     setSaveError(null);
     setSaveNotice(null);
     setIsResultStale(false);
@@ -710,6 +746,7 @@ export default function DashboardGpaPage() {
     pasteInput !== "" ||
     pasteCount > 0 ||
     rows.length > 0 ||
+    excludedRowCount > 0 ||
     Object.keys(tinChiTheoMon).length > 0;
 
   return (
@@ -890,6 +927,33 @@ export default function DashboardGpaPage() {
                       và {duplicateCourses.length - 5} môn khác
                     </span>
                   )}
+                </div>
+              </div>
+            )}
+
+            {excludedRowCount > 0 && (
+              <div
+                role="status"
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: 10,
+                  padding: "10px 14px",
+                  borderRadius: 12,
+                  background: "#eef4fb",
+                  border: "1px solid rgba(37, 99, 168, 0.35)",
+                  color: "#1d4470",
+                  fontSize: "0.84rem",
+                }}
+              >
+                <Info size={16} style={{ flex: "none", marginTop: 2 }} />
+                <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                  <strong>{excludedRowCount} dòng không tính vào GPA</strong>
+                  <span style={{ lineHeight: 1.45 }}>
+                    Hệ thống chỉ tính môn đã có điểm thi và loại các dòng: môn
+                    Giáo dục thể chất, môn chưa có điểm thi, môn điểm F, và các
+                    lần học cũ khi môn đã được học lại (giữ lần cao nhất).
+                  </span>
                 </div>
               </div>
             )}
