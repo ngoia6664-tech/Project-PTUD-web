@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import "./dashboard.css";
 import DashboardNavbar, { type NavbarUser } from "./DashboardNavbar";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, clearAuthToken } from "@/lib/api";
 import { MOCK_NEWS_RESPONSE } from "@/lib/mock/dashboard";
 
 /**
@@ -67,8 +67,17 @@ export default function DashboardShell({
       });
     return () => {
       mounted = false;
+      setNavbarUser(null);
     };
   }, []);
+
+  function handleLogout() {
+    clearAuthToken();
+    setNavbarUser(null);
+    if (typeof window !== "undefined") {
+      window.location.replace("/login");
+    }
+  }
 
   const unreadNewsCount = MOCK_NEWS_RESPONSE.data.filter(
     (item) => !item.isRead,
@@ -76,7 +85,11 @@ export default function DashboardShell({
 
   return (
     <div className={`dash-root ${fontClassName}`.trim()} lang="vi">
-      <DashboardNavbar user={navbarUser} unreadNewsCount={unreadNewsCount} />
+      <DashboardNavbar
+        user={navbarUser}
+        unreadNewsCount={unreadNewsCount}
+        onLogout={handleLogout}
+      />
       {children}
     </div>
   );

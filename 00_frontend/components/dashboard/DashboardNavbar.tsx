@@ -48,6 +48,7 @@ export interface NavbarUser {
 interface DashboardNavbarProps {
   user: NavbarUser | null;
   unreadNewsCount: number;
+  onLogout?: () => void;
 }
 
 interface NavTabItem {
@@ -86,10 +87,24 @@ const useIsomorphicLayoutEffect =
 export default function DashboardNavbar({
   user,
   unreadNewsCount,
+  onLogout,
 }: DashboardNavbarProps) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  function handleLogoutClick() {
+    setMenuOpen(false);
+    setDrawerOpen(false);
+    if (onLogout) {
+      onLogout();
+      return;
+    }
+    clearAuthToken();
+    if (typeof window !== "undefined") {
+      window.location.replace("/login");
+    }
+  }
   // Lưu tab vừa click để đổi active & trượt pill ngay lập tức, không chờ route tải xong
   const [pendingNav, setPendingNav] = useState<{
     href: string;
@@ -371,18 +386,22 @@ export default function DashboardNavbar({
                   <Home size={16} />
                   Về Home
                 </Link>
-                <Link
-                  href="/login"
+                <button
+                  type="button"
                   className="dash-dropdown-item"
                   role="menuitem"
-                  onClick={() => {
-                    clearAuthToken();
-                    setMenuOpen(false);
+                  style={{
+                    width: "100%",
+                    border: 0,
+                    cursor: "pointer",
+                    textAlign: "left",
+                    fontFamily: "inherit",
                   }}
+                  onClick={handleLogoutClick}
                 >
                   <LogOut size={16} />
                   Đăng xuất
-                </Link>
+                </button>
               </div>
             </div>
           </div>
@@ -529,17 +548,14 @@ export default function DashboardNavbar({
             <Home size={15} />
             Về Home
           </Link>
-          <Link
-            href="/login"
+          <button
+            type="button"
             className="dash-btn dash-btn--sm"
-            onClick={() => {
-              clearAuthToken();
-              setDrawerOpen(false);
-            }}
+            onClick={handleLogoutClick}
           >
             <LogOut size={15} />
             Đăng xuất
-          </Link>
+          </button>
         </div>
       </aside>
     </>

@@ -12,6 +12,10 @@
   --font-serif: var(--font-kma-display), "Lora", Georgia, serif;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Eye, EyeOff, Lock, Mail } from "lucide-react";
@@ -45,6 +45,37 @@ function LoginCardForm() {
 
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
+  const isActiveRef = useRef(true);
+
+  // Next.js 16 (cacheComponents: true) giữ Client Component trong <Activity mode="hidden">
+  // khi chuyển route mềm. Cleanup của useEffect chạy ngay khi rời/ẩn /login để đặt lại
+  // submitting và toàn bộ form về trạng thái ban đầu, tránh kẹt "Đang đăng nhập..." khi quay lại.
+  useEffect(() => {
+    isActiveRef.current = true;
+
+    const resetFormState = () => {
+      setEmail("");
+      setPassword("");
+      setShowPassword(false);
+      setCapsLockOn(false);
+      setErrors({});
+      setFeedback(null);
+      setSubmitting(false);
+    };
+
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        resetFormState();
+      }
+    };
+
+    window.addEventListener("pageshow", handlePageShow);
+    return () => {
+      isActiveRef.current = false;
+      window.removeEventListener("pageshow", handlePageShow);
+      resetFormState();
+    };
+  }, []);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -83,6 +114,8 @@ function LoginCardForm() {
         redirectOn401: false,
       });
 
+      if (!isActiveRef.current) return;
+
       if (!data?.token) {
         setFeedback({
           type: "error",
@@ -99,6 +132,7 @@ function LoginCardForm() {
       });
       router.push("/dashboard");
     } catch (err) {
+      if (!isActiveRef.current) return;
       const message =
         err instanceof ApiError
           ? err.message
