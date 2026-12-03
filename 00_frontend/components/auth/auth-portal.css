@@ -1,0 +1,1442 @@
+/* ==========================================================================
+   KMA Overall — Auth Portal (Sơn Mài Đỏ Đô + Giấy Dó Kem + Khiên 3D Quỹ Đạo)
+   ========================================================================== */
+
+.kma-portal-stage {
+  --kp-crimson: #8b1218;
+  --kp-crimson-deep: #5e0a10;
+  --kp-gold: #e9c46a;
+  --kp-gold-soft: #f7e7bc;
+  --kp-gold-mid: #b8893a;
+  --kp-gold-deep: #8f6724;
+  --kp-ink: #2a1810;
+  --kp-ink-2: #5b4336;
+  --kp-muted: #7a6457;
+  --kp-display: var(--font-kma-display), "Lora", Georgia, serif;
+  --kp-body: var(--font-kma-body), "Be Vietnam Pro", system-ui, sans-serif;
+  --kp-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --kp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --kp-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --mx: 0;
+  --my: 0;
+  --mode-shift: 0;
+  --charge: 0;
+  --dial-deg: 0deg;
+
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 58fr) minmax(440px, 42fr);
+  overflow: hidden;
+  background: #35060b;
+  color: var(--kp-ink);
+  font-family: var(--kp-body);
+  -webkit-font-smoothing: antialiased;
+  transition: opacity 320ms ease;
+}
+
+/* Đảm bảo AuthLegalModals luôn có đủ biến --auth-* khi mở từ AuthPortal */
+.kma-auth-modal-backdrop {
+  --auth-bg: #faf6ef;
+  --auth-surface: #fffdf9;
+  --auth-surface-warm: #f9f1e4;
+  --auth-crimson: #8b1218;
+  --auth-crimson-hi: #a41820;
+  --auth-crimson-deep: #6b0c11;
+  --auth-crimson-soft: #fdf0f0;
+  --auth-gold: #b8893a;
+  --auth-gold-ink: #7d5616;
+  --auth-jade: #156843;
+  --auth-amber: #9a5b08;
+  --auth-ink: #221b18;
+  --auth-ink-2: #463a34;
+  --auth-muted: #6b5e55;
+  --auth-line: #e4d8c6;
+  --auth-line-strong: #c8b69e;
+  --auth-display: var(--font-kma-display), "Lora", Georgia, serif;
+  --auth-body: var(--font-kma-body), "Be Vietnam Pro", system-ui, sans-serif;
+  --auth-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 120;
+  font-family: var(--auth-body);
+  color: var(--auth-ink);
+}
+
+.kma-portal-stage * {
+  box-sizing: border-box;
+}
+
+.kma-portal-bg-svg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  display: block;
+}
+
+.kma-portal-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 24;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 86% 84% at 50% 50%,
+    transparent 56%,
+    rgba(22, 4, 7, 0.2) 82%,
+    rgba(16, 3, 5, 0.48) 100%
+  );
+  box-shadow: inset 0 0 110px rgba(20, 4, 6, 0.28);
+}
+
+/* ================================================================
+   NỬA TRÁI: KHIÊN KEM VÀNG 3D + 5 CARD QUỸ ĐẠO
+   ================================================================ */
+.kma-portal-visual {
+  position: relative;
+  z-index: 4;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 40px 56px 56px 32px;
+  perspective: 1100px;
+  cursor: grab;
+  user-select: none;
+}
+
+.kma-portal-visual.is-dragging {
+  cursor: grabbing;
+}
+
+.kma-portal-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.kma-portal-top-left {
+  position: absolute;
+  top: 22px;
+  left: 26px;
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.kma-portal-home-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(34, 5, 9, 0.72);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(233, 196, 106, 0.45);
+  color: #fdf8ec;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease, transform 180ms var(--kp-ease);
+}
+
+.kma-portal-home-btn:hover {
+  border-color: var(--kp-gold);
+  background: rgba(88, 12, 20, 0.92);
+  transform: translateY(-1px);
+}
+
+.kma-portal-kma-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(34, 5, 9, 0.52);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(233, 196, 106, 0.28);
+  color: rgba(250, 245, 234, 0.78);
+  font-size: 0.73rem;
+  font-weight: 500;
+  user-select: none;
+}
+
+.kma-portal-kma-hint kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  border-radius: 5px;
+  font-family: var(--kp-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--kp-gold-soft);
+  background: rgba(233, 196, 106, 0.14);
+  border: 1px solid rgba(233, 196, 106, 0.45);
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.kma-portal-kma-hint kbd.is-lit {
+  background: var(--kp-gold);
+  color: #2b060a;
+  transform: scale(1.12);
+  box-shadow: 0 0 12px rgba(233, 196, 106, 0.85);
+}
+
+.kma-portal-sound-btn {
+  position: absolute;
+  left: 26px;
+  bottom: 20px;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(233, 196, 106, 0.3);
+  background: rgba(30, 5, 8, 0.66);
+  backdrop-filter: blur(10px);
+  color: rgba(250, 245, 234, 0.85);
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+}
+
+.kma-portal-sound-btn:hover {
+  border-color: var(--kp-gold);
+  background: rgba(54, 9, 15, 0.84);
+  transform: translateY(-1px);
+}
+
+.kma-portal-cipher {
+  position: relative;
+  z-index: 4;
+  width: min(560px, 100%);
+  height: min(560px, 84vh);
+  display: grid;
+  place-items: center;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--my) * -8deg))
+    rotateY(calc(var(--mx) * 10deg + var(--mode-shift) * -7deg));
+  transition: transform 380ms var(--kp-ease);
+}
+
+.kma-portal-glow {
+  position: absolute;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(247, 231, 188, 0.36) 0%,
+    rgba(233, 196, 106, 0.14) 42%,
+    transparent 72%
+  );
+  filter: blur(22px);
+  transform: translateZ(-28px) scale(calc(1 + var(--charge) * 0.6));
+  transition: background 280ms ease;
+}
+
+.kma-portal-stage.is-charging .kma-portal-glow {
+  background: radial-gradient(
+    circle,
+    rgba(247, 231, 188, 0.72) 0%,
+    rgba(233, 196, 106, 0.36) 42%,
+    rgba(61, 170, 125, 0.26) 68%,
+    transparent 82%
+  );
+}
+
+.kma-portal-stage.is-unlocked .kma-portal-glow {
+  background: radial-gradient(
+    circle,
+    rgba(255, 251, 235, 0.94) 0%,
+    rgba(233, 196, 106, 0.52) 46%,
+    transparent 78%
+  );
+}
+
+.kma-portal-shockwave {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 120px;
+  height: 120px;
+  margin: -60px 0 0 -60px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  border: 2.5px solid var(--kp-gold-soft);
+  box-shadow:
+    0 0 32px rgba(233, 196, 106, 0.92),
+    0 0 64px rgba(61, 170, 125, 0.55);
+}
+
+.kma-portal-shockwave--b {
+  border-width: 1.5px;
+  border-color: #fffaf0;
+}
+
+@keyframes kp-shockwave-out {
+  0% { opacity: 0.96; transform: scale(0.35); }
+  100% { opacity: 0; transform: scale(5.4); }
+}
+
+.kma-portal-shockwave.is-firing {
+  animation: kp-shockwave-out 860ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.kma-portal-shockwave--b.is-firing {
+  animation: kp-shockwave-out 1020ms cubic-bezier(0.16, 1, 0.3, 1) 110ms forwards;
+}
+
+.kma-portal-svg {
+  width: min(470px, 94%);
+  height: auto;
+  overflow: visible;
+  transform: translateZ(14px);
+  pointer-events: none;
+}
+
+.kma-portal-ring-cw {
+  transform-origin: 220px 220px;
+  animation: kp-spin-cw 44s linear infinite;
+}
+
+.kma-portal-ring-ccw {
+  transform-origin: 220px 220px;
+  animation: kp-spin-ccw 28s linear infinite;
+}
+
+.kma-portal-stage.is-charging .kma-portal-ring-cw { animation-duration: 3s; }
+.kma-portal-stage.is-charging .kma-portal-ring-ccw { animation-duration: 2s; }
+
+.kma-portal-ring-mode {
+  transform-origin: 220px 220px;
+  transform: rotate(calc(var(--mode-shift) * 50deg + var(--charge) * 200deg + var(--dial-deg, 0deg)));
+  transition: transform 320ms var(--kp-ease);
+}
+
+@keyframes kp-spin-cw { to { transform: rotate(360deg); } }
+@keyframes kp-spin-ccw { to { transform: rotate(-360deg); } }
+
+/* Vòng khóa vàng kim đo độ mạnh mật khẩu */
+.kma-portal-pw-arc {
+  transform-origin: 220px 220px;
+  transform: rotate(-90deg);
+  stroke-dasharray: 993;
+  stroke-dashoffset: 993;
+  opacity: 0;
+  transition: stroke-dashoffset 480ms var(--kp-ease), opacity 260ms ease, filter 260ms ease;
+}
+
+.kma-portal-stage.pw-weak .kma-portal-pw-arc {
+  opacity: 0.72;
+  stroke-dashoffset: 662;
+}
+
+.kma-portal-stage.pw-medium .kma-portal-pw-arc {
+  opacity: 0.9;
+  stroke-dashoffset: 331;
+}
+
+.kma-portal-stage.pw-strong .kma-portal-pw-arc {
+  opacity: 1;
+  stroke-dashoffset: 0;
+  filter: drop-shadow(0 0 8px rgba(247, 231, 188, 0.92));
+}
+
+.kma-portal-shield {
+  transform-origin: 220px 220px;
+  cursor: pointer;
+  pointer-events: auto;
+  filter:
+    drop-shadow(0 26px 34px rgba(18, 2, 4, 0.58))
+    drop-shadow(0 0 22px rgba(233, 196, 106, 0.24));
+  transition: transform 360ms var(--kp-spring), filter 300ms ease;
+}
+
+.kma-portal-shield:hover {
+  filter:
+    drop-shadow(0 26px 36px rgba(18, 2, 4, 0.58))
+    drop-shadow(0 0 30px rgba(247, 231, 188, 0.48));
+}
+
+.kma-portal-shield.is-tapped {
+  transform: scale(0.95);
+}
+
+.kma-portal-stage.is-overdrive .kma-portal-shield,
+.kma-portal-stage.is-unlocked .kma-portal-shield {
+  transform: scale(1.06);
+  filter:
+    drop-shadow(0 22px 40px rgba(18, 2, 4, 0.5))
+    drop-shadow(0 0 38px rgba(247, 231, 188, 0.72));
+}
+
+.kma-portal-lock {
+  transform-origin: 220px 220px;
+  transition: transform 520ms var(--kp-spring), filter 280ms ease;
+}
+
+.kma-portal-stage.is-pass-focus .kma-portal-lock {
+  filter: drop-shadow(0 0 12px rgba(233, 196, 106, 0.78));
+}
+
+.kma-portal-stage.is-pass-revealed:not(.is-charging):not(.is-unlocked) .kma-portal-lock {
+  transform: rotate(18deg) scale(1.04);
+  filter: drop-shadow(0 0 14px rgba(255, 242, 204, 0.85));
+}
+
+.kma-portal-stage.is-charging .kma-portal-lock {
+  transform: rotate(calc(var(--charge) * 30deg));
+}
+
+.kma-portal-stage.is-unlocked .kma-portal-lock {
+  transform: rotate(90deg) scale(1.12);
+  filter: drop-shadow(0 0 12px rgba(61, 170, 125, 0.85));
+}
+
+.kma-portal-key-fill {
+  fill: url(#kpKeyholeDepth);
+  transition: fill 280ms ease;
+}
+
+.kma-portal-stage.is-unlocked .kma-portal-key-fill {
+  fill: #2e9e72;
+}
+
+/* 5 Card quỹ đạo */
+.kma-portal-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  z-index: 6;
+  transform: translateZ(34px);
+}
+
+.kma-portal-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 16px 8px 12px;
+  border-radius: 999px;
+  background: rgba(68, 9, 15, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(233, 196, 106, 0.62);
+  box-shadow:
+    0 10px 24px -6px rgba(18, 2, 4, 0.56),
+    inset 0 1px 0 rgba(255, 245, 214, 0.24);
+  will-change: transform, opacity;
+  user-select: none;
+  transition: border-color 220ms ease, box-shadow 220ms ease, background-color 220ms ease;
+}
+
+.kma-portal-card:hover {
+  background: rgba(92, 14, 22, 0.94);
+  border-color: #fff2cc;
+  box-shadow:
+    0 14px 28px -6px rgba(18, 2, 4, 0.6),
+    0 0 18px rgba(233, 196, 106, 0.45);
+}
+
+.kma-portal-card::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 8px);
+  transform: translateX(-50%) translateY(4px);
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(28, 4, 8, 0.92);
+  border: 1px solid rgba(233, 196, 106, 0.5);
+  color: #f7e7bc;
+  font-size: 0.71rem;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 180ms ease, transform 200ms var(--kp-ease);
+  box-shadow: 0 8px 18px rgba(12, 2, 4, 0.45);
+}
+
+.kma-portal-card:hover::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.kma-portal-stage.is-charging .kma-portal-card::after {
+  opacity: 0;
+}
+
+.kma-portal-card.is-charged {
+  border-color: #fff2cc;
+  background: rgba(102, 16, 25, 0.96);
+  box-shadow:
+    0 0 0 1px rgba(255, 242, 204, 0.78),
+    0 0 24px rgba(233, 196, 106, 0.72);
+}
+
+.kma-portal-card-ico {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--kp-gold-soft);
+}
+
+.kma-portal-card-label {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: #fdf8ec;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+
+/* Badge đo độ mạnh mật khẩu & Quick Peek dưới Khiên */
+.kma-portal-pw-badge {
+  position: absolute;
+  left: 50%;
+  bottom: 66px;
+  z-index: 11;
+  transform: translateX(-50%) translateY(10px) scale(0.96);
+  opacity: 0;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 0.79rem;
+  font-weight: 600;
+  white-space: nowrap;
+  backdrop-filter: blur(12px);
+  transition: opacity 240ms ease, transform 280ms var(--kp-ease);
+}
+
+.kma-portal-pw-badge.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.kma-portal-pw-badge--weak {
+  background: rgba(68, 12, 16, 0.9);
+  border: 1px solid rgba(248, 113, 113, 0.7);
+  color: #fecaca;
+}
+
+.kma-portal-pw-badge--medium {
+  background: rgba(58, 34, 8, 0.9);
+  border: 1px solid rgba(251, 191, 36, 0.75);
+  color: #fef08a;
+}
+
+.kma-portal-pw-badge--strong {
+  background: linear-gradient(135deg, rgba(6, 78, 59, 0.94), rgba(4, 120, 87, 0.92));
+  border: 1px solid rgba(110, 231, 183, 0.9);
+  color: #ecfdf5;
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.25), 0 12px 28px -4px rgba(16, 185, 129, 0.55);
+}
+
+.kma-portal-pw-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.kma-portal-peek {
+  position: absolute;
+  left: 50%;
+  bottom: 66px;
+  z-index: 12;
+  transform: translateX(-50%) translateY(12px) scale(0.96);
+  opacity: 0;
+  pointer-events: none;
+  width: min(360px, calc(100% - 48px));
+  padding: 11px 16px;
+  border-radius: 14px;
+  background: rgba(34, 5, 9, 0.92);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(233, 196, 106, 0.55);
+  box-shadow: 0 16px 32px -8px rgba(10, 1, 3, 0.65);
+  color: #fdf8ec;
+  text-align: center;
+  transition: opacity 240ms ease, transform 280ms var(--kp-ease);
+}
+
+.kma-portal-peek.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.kma-portal-peek-title {
+  font-family: var(--kp-display);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--kp-gold-soft);
+  margin-bottom: 3px;
+}
+
+.kma-portal-peek-desc {
+  font-size: 0.78rem;
+  color: rgba(253, 248, 236, 0.84);
+  line-height: 1.4;
+}
+
+/* Tia sáng dọc đường cong S */
+.kma-portal-seam-pulse {
+  stroke-dasharray: 90 1100;
+  stroke-dashoffset: 1190;
+  animation: kp-seam-flow 6.5s linear infinite;
+  filter: drop-shadow(0 0 6px rgba(247, 231, 188, 0.9));
+}
+
+.kma-portal-seam-pulse.is-boost {
+  animation: kp-seam-boost 720ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes kp-seam-flow {
+  0% { stroke-dashoffset: 1190; opacity: 0; }
+  10% { opacity: 0.95; }
+  85% { opacity: 0.95; }
+  100% { stroke-dashoffset: -120; opacity: 0; }
+}
+
+@keyframes kp-seam-boost {
+  0% { stroke-dashoffset: 1100; opacity: 1; stroke-width: 4; }
+  100% { stroke-dashoffset: -120; opacity: 0; stroke-width: 2; }
+}
+
+/* ================================================================
+   NỬA PHẢI: FORM EDITORIAL TRỰC TIẾP TRÊN GIẤY DÓ
+   ================================================================ */
+.kma-portal-form-col {
+  position: relative;
+  z-index: 5;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px clamp(26px, 3.8vw, 56px) 16px clamp(36px, 4.2vw, 68px);
+  color: var(--kp-ink);
+  overflow: hidden;
+}
+
+.kma-portal-watermark {
+  position: absolute;
+  right: -50px;
+  top: 50%;
+  width: 420px;
+  height: 420px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  opacity: 0.048;
+  z-index: 0;
+}
+
+.kma-portal-form-center {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+
+.kma-portal-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 404px;
+  padding: 20px 24px 20px;
+}
+
+.kma-portal-wrap::before {
+  content: "";
+  position: absolute;
+  inset: -12px -18px;
+  border-radius: 28px;
+  background: radial-gradient(
+    ellipse at 50% 18%,
+    rgba(233, 196, 106, 0.16) 0%,
+    rgba(139, 18, 24, 0.05) 45%,
+    transparent 75%
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+
+.kma-portal-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border-color: rgba(168, 120, 42, 0.56);
+  border-style: solid;
+}
+
+.kma-portal-corner--tl { top: 0; left: 0; border-width: 1.5px 0 0 1.5px; }
+.kma-portal-corner--tr { top: 0; right: 0; border-width: 1.5px 1.5px 0 0; }
+.kma-portal-corner--bl { bottom: 0; left: 0; border-width: 0 0 1.5px 1.5px; }
+.kma-portal-corner--br { bottom: 0; right: 0; border-width: 0 1.5px 1.5px 0; }
+
+@keyframes kp-form-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+
+.kma-portal-wrap.is-shaking {
+  animation: kp-form-shake 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.kma-portal-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 3px;
+  margin-bottom: 6px;
+}
+
+.kma-portal-brand-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+}
+
+.kma-portal-brand-shield {
+  width: 28px;
+  height: 30px;
+  flex: none;
+  filter: drop-shadow(0 3px 8px rgba(139, 18, 24, 0.22));
+}
+
+.kma-portal-brand-name {
+  font-family: var(--kp-display);
+  font-size: 1.38rem;
+  font-weight: 700;
+  color: var(--kp-crimson-deep);
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+.kma-portal-brand-name b {
+  color: var(--kp-gold-deep);
+  font-weight: 700;
+}
+
+.kma-portal-brand-sub {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--kp-ink-2);
+}
+
+.kma-portal-star-div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 6px auto 8px;
+  width: 72%;
+}
+
+.kma-portal-star-div::before,
+.kma-portal-star-div::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(184, 137, 58, 0.65), transparent);
+}
+
+.kma-portal-star-div svg {
+  width: 11px;
+  height: 11px;
+  fill: var(--kp-gold-mid);
+  flex: none;
+}
+
+.kma-portal-title {
+  margin: 0;
+  text-align: center;
+  font-family: var(--kp-display);
+  font-size: clamp(1.78rem, 2.45vw, 2.18rem);
+  font-weight: 700;
+  line-height: 1.14;
+  color: var(--kp-crimson-deep);
+  letter-spacing: -0.015em;
+}
+
+.kma-portal-title span {
+  color: var(--kp-crimson);
+}
+
+/* Segmented Pill Switcher */
+.kma-portal-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(244, 233, 212, 0.85), rgba(250, 243, 229, 0.92));
+  border: 1px solid rgba(184, 137, 58, 0.52);
+  box-shadow:
+    inset 0 1px 3px rgba(74, 34, 18, 0.08),
+    0 4px 12px -6px rgba(139, 18, 24, 0.16);
+  margin: 8px 0 14px;
+}
+
+.kma-portal-tab {
+  position: relative;
+  z-index: 2;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--kp-ink-2);
+  cursor: pointer;
+  overflow: hidden;
+  transition: color 240ms ease;
+}
+
+.kma-portal-tab:hover:not(.is-active) {
+  color: var(--kp-crimson);
+}
+
+.kma-portal-tab.is-active {
+  color: #fffaf0;
+}
+
+.kma-portal-tab-rail {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 9px;
+  background: linear-gradient(135deg, #9c161e 0%, #6f0b12 100%);
+  border: 1px solid rgba(233, 196, 106, 0.58);
+  box-shadow:
+    0 6px 14px -4px rgba(111, 11, 18, 0.5),
+    inset 0 1px 0 rgba(255, 242, 204, 0.28);
+  transform: translateX(0%);
+  transition: transform 360ms var(--kp-spring);
+}
+
+.kma-portal-tabs[data-mode="register"] .kma-portal-tab-rail {
+  transform: translateX(100%);
+}
+
+/* Fields */
+.kma-portal-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.kma-portal-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.kma-portal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kma-portal-field label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--kp-ink);
+}
+
+.kma-portal-input-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.kma-portal-ico {
+  position: absolute;
+  left: 14px;
+  color: var(--kp-gold-deep);
+  pointer-events: none;
+  transition: color 180ms ease;
+}
+
+.kma-portal-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px 0 41px;
+  border-radius: 11px;
+  border: 1px solid rgba(156, 116, 50, 0.46);
+  background: rgba(255, 250, 240, 0.68);
+  color: var(--kp-ink);
+  font-size: 0.9rem;
+  outline: none;
+  box-shadow:
+    inset 0 2px 4px rgba(74, 34, 18, 0.07),
+    0 1px 0 rgba(255, 253, 248, 0.85);
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.kma-portal-input--no-ico {
+  padding-left: 12px;
+}
+
+.kma-portal-input--eye {
+  padding-right: 42px;
+}
+
+.kma-portal-input::placeholder {
+  color: rgba(120, 100, 87, 0.7);
+}
+
+.kma-portal-input:hover:not(:disabled) {
+  border-color: rgba(156, 116, 50, 0.76);
+  background: rgba(255, 253, 249, 0.9);
+}
+
+.kma-portal-input:focus {
+  border-color: var(--kp-crimson);
+  background: #fffdf9;
+  box-shadow:
+    0 0 0 3px rgba(139, 18, 24, 0.13),
+    inset 0 1px 2px rgba(74, 34, 18, 0.04);
+}
+
+.kma-portal-input-box:focus-within .kma-portal-ico {
+  color: var(--kp-crimson);
+}
+
+.kma-portal-eye {
+  position: absolute;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--kp-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: color 180ms ease, background-color 180ms ease;
+}
+
+.kma-portal-eye:hover {
+  color: var(--kp-crimson);
+  background: rgba(139, 18, 24, 0.08);
+}
+
+/* Custom Dropdown Ngành học */
+.kma-portal-select {
+  position: relative;
+  width: 100%;
+}
+
+.kma-portal-select-btn {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(156, 116, 50, 0.46);
+  background: rgba(255, 250, 240, 0.68);
+  color: var(--kp-ink);
+  font-size: 0.89rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  box-shadow:
+    inset 0 2px 4px rgba(74, 34, 18, 0.07),
+    0 1px 0 rgba(255, 253, 248, 0.85);
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.kma-portal-select.is-open .kma-portal-select-btn {
+  border-color: var(--kp-crimson);
+  background: #fffdf9;
+  box-shadow: 0 0 0 3px rgba(139, 18, 24, 0.13);
+}
+
+.kma-portal-select-chev {
+  transition: transform 220ms var(--kp-ease);
+  color: var(--kp-gold-deep);
+}
+
+.kma-portal-select.is-open .kma-portal-select-chev {
+  transform: rotate(180deg);
+  color: var(--kp-crimson);
+}
+
+.kma-portal-select-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 5px);
+  z-index: 30;
+  padding: 4px;
+  border-radius: 12px;
+  background: #fffdf8;
+  border: 1px solid rgba(184, 137, 58, 0.55);
+  box-shadow: 0 14px 28px -6px rgba(68, 24, 14, 0.22);
+}
+
+.kma-portal-select-opt {
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--kp-ink);
+  font-size: 0.85rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.kma-portal-select-opt:hover {
+  background: rgba(233, 196, 106, 0.22);
+  color: var(--kp-crimson-deep);
+}
+
+.kma-portal-select-opt.is-selected {
+  background: linear-gradient(90deg, rgba(139, 18, 24, 0.12), rgba(233, 196, 106, 0.16));
+  color: var(--kp-crimson);
+  font-weight: 700;
+}
+
+/* Stepper 2 bước Đăng ký */
+.kma-portal-stepper {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.kma-portal-step-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(156, 116, 50, 0.3);
+  background: rgba(255, 250, 240, 0.45);
+  color: var(--kp-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 200ms ease, background-color 200ms ease, color 200ms ease;
+}
+
+.kma-portal-step-pill.is-active {
+  border-color: rgba(139, 18, 24, 0.48);
+  background: rgba(139, 18, 24, 0.07);
+  color: var(--kp-crimson);
+}
+
+.kma-portal-step-pill.is-done {
+  border-color: rgba(184, 137, 58, 0.55);
+  color: var(--kp-ink);
+}
+
+.kma-portal-step-num {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: rgba(156, 116, 50, 0.18);
+  color: var(--kp-gold-deep);
+  flex: none;
+}
+
+.kma-portal-step-pill.is-active .kma-portal-step-num {
+  background: var(--kp-crimson);
+  color: #fffaf0;
+}
+
+.kma-portal-step-pill.is-done .kma-portal-step-num {
+  background: var(--kp-gold-mid);
+  color: #fffaf0;
+}
+
+@keyframes kp-step-right {
+  from { opacity: 0; transform: translate3d(20px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes kp-step-left {
+  from { opacity: 0; transform: translate3d(-20px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.kma-portal-step-anim-right > * { animation: kp-step-right 320ms var(--kp-ease) both; }
+.kma-portal-step-anim-left > * { animation: kp-step-left 320ms var(--kp-ease) both; }
+.kma-portal-step-anim-right > *:nth-child(2),
+.kma-portal-step-anim-left > *:nth-child(2) { animation-delay: 40ms; }
+.kma-portal-step-anim-right > *:nth-child(3),
+.kma-portal-step-anim-left > *:nth-child(3) { animation-delay: 80ms; }
+.kma-portal-step-anim-right > *:nth-child(4),
+.kma-portal-step-anim-left > *:nth-child(4) { animation-delay: 120ms; }
+
+.kma-portal-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.83rem;
+  color: var(--kp-ink-2);
+}
+
+.kma-portal-meta-row label,
+.kma-portal-agree {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--kp-ink-2);
+}
+
+.kma-portal-meta-row input[type="checkbox"],
+.kma-portal-agree input[type="checkbox"] {
+  accent-color: var(--kp-crimson);
+  width: 15px;
+  height: 15px;
+}
+
+.kma-portal-link {
+  color: var(--kp-crimson);
+  font-weight: 600;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.kma-portal-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 0.81rem;
+  font-weight: 500;
+  margin-bottom: 2px;
+}
+
+.kma-portal-alert--err {
+  background: rgba(139, 18, 24, 0.08);
+  border: 1px solid rgba(139, 18, 24, 0.34);
+  color: var(--kp-crimson-deep);
+}
+
+.kma-portal-alert--ok {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.38);
+  color: #065f46;
+}
+
+.kma-portal-caps {
+  font-size: 0.74rem;
+  color: #9a5b13;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Nút CTA Đỏ Đô + Viên thuốc nạp năng lượng 0–100% */
+.kma-portal-btn {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 46px;
+  margin-top: 2px;
+  border-radius: 11px;
+  border: 1px solid rgba(212, 169, 89, 0.65);
+  background: linear-gradient(180deg, #9c161e 0%, #730d13 100%);
+  color: #fffaf0;
+  font-size: 0.93rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow:
+    0 12px 24px -8px rgba(115, 13, 19, 0.56),
+    inset 0 1px 0 rgba(255, 242, 204, 0.28);
+  transition: transform 200ms var(--kp-ease), box-shadow 240ms ease, border-radius 320ms var(--kp-ease);
+}
+
+.kma-portal-btn:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+  box-shadow:
+    0 16px 28px -8px rgba(115, 13, 19, 0.68),
+    0 0 0 1.5px rgba(233, 196, 106, 0.72);
+}
+
+.kma-portal-btn-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle 90px at var(--sx, 50%) var(--sy, 50%),
+    rgba(255, 242, 198, 0.34) 0%,
+    rgba(233, 196, 106, 0.12) 45%,
+    transparent 75%
+  );
+  transition: opacity 220ms ease;
+}
+
+.kma-portal-btn:hover:not(:disabled) .kma-portal-btn-sheen {
+  opacity: 1;
+}
+
+.kma-portal-btn.is-charging,
+.kma-portal-btn.is-unlocked {
+  border-radius: 999px;
+  background: #220b0e;
+  border-color: rgba(233, 196, 106, 0.88);
+  cursor: default;
+}
+
+.kma-portal-energy-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #a81921 0%, #d97706 26%, #e9c46a 50%, #2e9e72 76%, #a81921 100%);
+  background-size: 200% 100%;
+  animation: kp-energy-flow 1.3s linear infinite;
+}
+
+.kma-portal-btn.is-unlocked .kma-portal-energy-fill {
+  background: linear-gradient(90deg, #156843 0%, #2e9e72 58%, #34d399 100%);
+  animation: none;
+}
+
+@keyframes kp-energy-flow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+.kma-portal-btn-inner {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.kma-portal-pct {
+  font-family: var(--kp-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(24, 6, 8, 0.36);
+}
+
+.kma-portal-btn-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 9px;
+  margin-top: 2px;
+}
+
+.kma-portal-btn-back {
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 11px;
+  border: 1px solid rgba(156, 116, 50, 0.46);
+  background: rgba(255, 250, 240, 0.65);
+  color: var(--kp-ink-2);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kma-portal-btn-back:hover {
+  border-color: var(--kp-crimson);
+  color: var(--kp-crimson);
+  background: #fffdf9;
+}
+
+.kma-portal-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 10px;
+  font-size: 0.76rem;
+  color: var(--kp-muted);
+}
+
+.kma-portal-or::before,
+.kma-portal-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(156, 116, 50, 0.42), transparent);
+}
+
+.kma-portal-google {
+  width: 100%;
+  height: 40px;
+  border-radius: 11px;
+  border: 1px solid rgba(156, 116, 50, 0.36);
+  background: rgba(255, 250, 240, 0.42);
+  color: var(--kp-ink-2);
+  font-size: 0.85rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease;
+}
+
+.kma-portal-google:hover:not(:disabled) {
+  border-color: rgba(139, 18, 24, 0.55);
+  background: rgba(255, 252, 245, 0.82);
+  color: var(--kp-ink);
+}
+
+.kma-portal-switch {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 0.83rem;
+  color: var(--kp-muted);
+}
+
+.kma-portal-footer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  color: var(--kp-muted);
+}
+
+.kma-portal-footer-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kma-portal-footer-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+  color: var(--kp-muted);
+  cursor: pointer;
+}
+
+.kma-portal-footer-btn:hover {
+  color: var(--kp-crimson);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Dashboard Bloom */
+.kma-portal-bloom {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+  background: radial-gradient(circle at 28% 50%, #fffdf9 0%, #faf6ef 55%, #f3eadb 100%);
+  opacity: 0;
+  display: grid;
+  place-items: center;
+  transition: opacity 460ms var(--kp-ease);
+}
+
+.kma-portal-bloom.is-visible {
+  opacity: 1;
+}
+
+.kma-portal-bloom-box {
+  text-align: center;
+  color: var(--kp-ink);
+}
+
+.kma-portal-bloom-box h3 {
+  margin: 10px 0 4px;
+  font-family: var(--kp-display);
+  font-size: 1.5rem;
+}
+
+.kma-portal-bloom-box h3 span {
+  color: var(--kp-crimson);
+}
+
+.kma-portal-bloom-box p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--kp-muted);
+}
+
+@media (max-height: 670px) {
+  .kma-portal-stage,
+  .kma-portal-form-col {
+    height: auto;
+    min-height: 100vh;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 980px) {
+  .kma-portal-stage {
+    height: auto;
+    min-height: 100vh;
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+  .kma-portal-bg-svg { display: none; }
+  .kma-portal-visual {
+    min-height: 360px;
+    background: radial-gradient(circle at 50% 50%, #791019, #2c0408);
+    padding: 64px 16px 32px;
+  }
+  .kma-portal-cipher { height: 320px; }
+  .kma-portal-form-col {
+    height: auto;
+    min-height: auto;
+    background: #faf4e8;
+    padding: 28px 20px 36px;
+  }
+}
