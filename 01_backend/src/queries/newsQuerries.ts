@@ -29,3 +29,39 @@ export async function getListNews(category?: string, limit?: number) {
   const kq = await pool.query(sql, Values);
   return kq.rows;
 }
+export async function savedMarkedNews(
+  user_id: number,
+  news_id: number,
+  property: "saved" | "marked",
+  value: boolean,
+) {
+  if (property !== "saved" && property !== "marked") {
+    throw new Error("property không hợp lệ");
+  }
+  try {
+    const kq = await pool.query(
+      /*sql*/ `
+    INSERT INTO saved_marked_news(user_id, news_id ,${property}) VALUES ($1,$2,$3) ON CONFLICT (user_id,news_id)
+    DO UPDATE SET
+    ${property} = EXCLUDED.${property}
+    RETURNING news_id ,saved ,marked`,
+      [user_id, news_id, value],
+    );
+    return kq.rows[0];
+  } catch (err: any) {
+    throw err;
+  }
+}
+export async function getNewsState(user_id: number) {
+  try {
+    const newsSate = await pool.query(
+      /*sql*/ `
+        SELECT news_id, saved, marked FROM saved_marked_news WHERE user_id =$1     
+      `,
+      [user_id],
+    );
+    return newsSate.rows;
+  } catch (err: any) {
+    throw err;
+  }
+}

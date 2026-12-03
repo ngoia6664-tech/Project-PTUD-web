@@ -1,5 +1,10 @@
 import { Response, Request } from "express";
-import { getIdNews, getListNews } from "../queries/newsQuerries";
+import {
+  getIdNews,
+  getListNews,
+  getNewsState,
+  savedMarkedNews,
+} from "../queries/newsQuerries";
 export async function getIdNewsControllers(req: Request, res: Response) {
   const id = Number(req.query.id);
   if (!Number.isInteger(id)) {
@@ -61,5 +66,58 @@ export async function getListNewsControllers(req: Request, res: Response) {
   } catch (error: any) {
     console.log("LỖI ở đây:" + error.message);
     res.status(500).json({ message: "Lỗi server", ok: false, listNews: [] });
+  }
+}
+export async function savedMarkedNewsControllers(req: Request, res: Response) {
+  const { property, value, news_id } = req.body ?? {};
+  const user_id = res.locals.user.id;
+  if (!Number.isInteger(news_id)) {
+    res.status(400).json({ message: "news id không hợp lệ", ok: false });
+    return;
+  }
+  if (property !== "saved" && property !== "marked") {
+    res.status(400).json({ message: "property không hợp lệ", ok: false });
+    return;
+  }
+  if (typeof value !== "boolean") {
+    res
+      .status(400)
+      .json({ message: "Giá trị truyền vào không hợp lệ", ok: false });
+    return;
+  }
+  try {
+    const kq = await savedMarkedNews(
+      user_id as number,
+      news_id as number,
+      property as "saved" | "marked",
+      value as boolean,
+    );
+    res
+      .status(200)
+      .json({ message: "sửa trường thành công ", ok: true, news: kq });
+  } catch (error: any) {
+    console.error("CATCH controller bắt lỗi:" + error.message);
+    if (error.code === "23503") {
+      res.status(404).json({
+        message: "Không tìm thấy bài viết",
+        ok: false,
+      });
+      return;
+    }
+    res.status(500).json({ message: "Lỗi server", ok: false });
+  }
+}
+export async function getNewsStateController(req: Request, res: Response) {
+  const user_id = res.locals.user.id;
+  try {
+    const newsState = await getNewsState(user_id as number);
+    res.status(200).json({
+      message: "Lấy trạng thái bài viết thành công",
+      ok: true,
+      newsState: newsState,
+    });
+  } catch (err: any) {
+    console.error("CATCH controller bắt lỗi" + err.message);
+    res.status(500).json({ message: "Lỗi server", ok: false });
   }
 }
