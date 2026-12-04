@@ -26,6 +26,7 @@ import GoogleGlyph from "@/components/auth/GoogleGlyph";
 import { ApiError, apiFetch, setAuthToken } from "@/lib/api";
 import "./auth.css";
 import "./auth-portal.css";
+import "./auth-responsive.css";
 
 interface AuthPortalProps {
   initialMode: "login" | "register";
