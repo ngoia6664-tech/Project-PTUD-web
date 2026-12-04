@@ -341,7 +341,10 @@ export default function Battleground({
       <div className="home-stage home-battle-inner">
         <div className="home-battle-text">
           <h2 id="homeBattleTitle">{title}</h2>
-          <p>{description}</p>
+          <p>
+            <span className="home-desktop-description">{description}</span>
+            <span className="hidden home-mobile-description">Sinh tồn theo lượt cùng cộng đồng KMA.</span>
+          </p>
           <div
             onPointerEnter={() => {
               heatTargetRef.current = 1;
@@ -359,7 +362,9 @@ export default function Battleground({
             />
           </div>
           <p className="home-note">
-            Battleground do nhóm khác phát triển. Cảnh bên cạnh là minh họa,
+            Battleground do nhóm khác phát triển. Cảnh{" "}
+            <span className="home-battle-note-context">bên cạnh là </span>
+            minh họa,
             không phải hình ảnh trong game.
           </p>
         </div>

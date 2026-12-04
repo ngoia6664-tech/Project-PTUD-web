@@ -14,13 +14,9 @@ export default function TiltCard({
     const el = tiltRef.current;
     if (!el) return;
 
-    const reduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const finePointer = window.matchMedia(
-      "(hover: hover) and (pointer: fine)",
-    ).matches;
-    if (reduced || !finePointer) return;
+    const tiltMedia = window.matchMedia(
+      "(min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+    );
 
     const spotTargets = Array.from(
       el.querySelectorAll<HTMLElement>(".home-spot"),
@@ -44,6 +40,21 @@ export default function TiltCard({
     let hasPointer = false;
     let rafId = 0;
     let lastTime = 0;
+
+    const resetTilt = () => {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+      lastTime = 0;
+      rx = ry = lift = tx = ty = tl = 0;
+      hasPointer = false;
+      rect = null;
+      el.style.transform = "";
+      for (const f of floats) f.node.style.transform = "";
+    };
+
+    const onCapabilityChange = () => {
+      if (!tiltMedia.matches) resetTilt();
+    };
 
     const applyTransform = () => {
       el.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(${(lift * 22).toFixed(1)}px)`;
@@ -107,6 +118,7 @@ export default function TiltCard({
     };
 
     const onEnter = (e: PointerEvent) => {
+      if (!tiltMedia.matches || e.pointerType !== "mouse") return;
       rect = el.getBoundingClientRect();
       hasPointer = true;
       pointerX = e.clientX;
@@ -116,6 +128,7 @@ export default function TiltCard({
     };
 
     const onMove = (e: PointerEvent) => {
+      if (!tiltMedia.matches || e.pointerType !== "mouse") return;
       if (!rect) rect = el.getBoundingClientRect();
       pointerX = e.clientX;
       pointerY = e.clientY;
@@ -128,6 +141,7 @@ export default function TiltCard({
     };
 
     const onLeave = () => {
+      if (!tiltMedia.matches) return;
       hasPointer = false;
       rect = null;
       tx = 0;
@@ -139,12 +153,14 @@ export default function TiltCard({
     el.addEventListener("pointerenter", onEnter, { passive: true });
     el.addEventListener("pointermove", onMove, { passive: true });
     el.addEventListener("pointerleave", onLeave, { passive: true });
+    tiltMedia.addEventListener("change", onCapabilityChange);
 
     return () => {
       el.removeEventListener("pointerenter", onEnter);
       el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerleave", onLeave);
-      if (rafId) cancelAnimationFrame(rafId);
+      tiltMedia.removeEventListener("change", onCapabilityChange);
+      resetTilt();
     };
   }, []);
 

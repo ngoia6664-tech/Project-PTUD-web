@@ -30,7 +30,10 @@ export default function Community({
         </div>
 
         <h2 id="homeCommTitle">{title}</h2>
-        <p className="home-community-lead">{description}</p>
+        <p className="home-community-lead">
+          <span className="home-desktop-description">{description}</span>
+          <span className="hidden home-mobile-description">Cùng học, chia sẻ và kết nối tại KMA.</span>
+        </p>
         <div className="home-community-actions">
           <BtnSections
             name="Đăng nhập để tham gia"

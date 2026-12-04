@@ -1,5 +1,6 @@
 "use client";
 import "./home.css";
+import "./home-responsive.css";
 import { Introduction } from "./sections/Introduction";
 import Study from "./sections/Study";
 import Library from "./sections/Library";
@@ -10,6 +11,14 @@ import BtnSections from "./sections/BtnSections";
 import CosmicCanvas from "./CosmicCanvas";
 import HomeIntroOverlay from "./HomeIntroOverlay";
 import { isMuted, setMuted, subscribeMuted } from "./sfx";
+import {
+  GraduationCap,
+  Home as HomeIcon,
+  Library as LibraryIcon,
+  Newspaper,
+  Swords,
+  Users,
+} from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -23,6 +32,7 @@ const allSection = [
   {
     id: 1,
     navLabel: "Trang chủ",
+    Icon: HomeIcon,
     Component: Introduction,
     title: "Học hết mình. Chơi cùng nhau.",
     description:
@@ -32,6 +42,7 @@ const allSection = [
   {
     id: 2,
     navLabel: "Học tập",
+    Icon: GraduationCap,
     Component: Study,
     title: "Học tập",
     description:
@@ -41,6 +52,7 @@ const allSection = [
   {
     id: 3,
     navLabel: "Thư viện",
+    Icon: LibraryIcon,
     Component: Library,
     title: "Kiến thức của KMA, cùng nhau chia sẻ.",
     description: "",
@@ -49,6 +61,7 @@ const allSection = [
   {
     id: 4,
     navLabel: "Battleground",
+    Icon: Swords,
     Component: Battleground,
     title: "Sau giờ học, vào trận cùng nhau.",
     description:
@@ -58,6 +71,7 @@ const allSection = [
   {
     id: 5,
     navLabel: "Tin tức",
+    Icon: Newspaper,
     Component: News,
     title: "Tin tức KMA",
     description:
@@ -67,6 +81,7 @@ const allSection = [
   {
     id: 6,
     navLabel: "Cộng đồng",
+    Icon: Users,
     Component: Community,
     title: "Một cộng đồng KMA, nhiều hành trình chung.",
     description:
@@ -150,18 +165,16 @@ export default function World25D() {
 
   useEffect(() => {
     let frameId = 0;
-    const reduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const finePointer = window.matchMedia(
-      "(hover: hover) and (pointer: fine)",
-    ).matches;
+    const tiltMedia = window.matchMedia(
+      "(min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+    );
     let mx = 0;
     let my = 0;
     let tmx = 0;
     let tmy = 0;
 
     function onPointerMove(e: PointerEvent) {
+      if (!tiltMedia.matches || e.pointerType !== "mouse") return;
       tmx = e.clientX / (window.innerWidth || 1) - 0.5;
       tmy = e.clientY / (window.innerHeight || 1) - 0.5;
     }
@@ -169,6 +182,13 @@ export default function World25D() {
     function onPointerLeave() {
       tmx = 0;
       tmy = 0;
+    }
+
+    function resetWorldTilt() {
+      if (tiltMedia.matches) return;
+      mx = my = tmx = tmy = 0;
+      stickyRef.current?.style.setProperty("--mx", "0");
+      stickyRef.current?.style.setProperty("--my", "0");
     }
 
     function xulicuon() {
@@ -191,7 +211,7 @@ export default function World25D() {
 
       frameId = requestAnimationFrame(veMotKhung);
 
-      if (finePointer && !reduced) {
+      if (tiltMedia.matches) {
         const prevMx = mx;
         const prevMy = my;
         mx += (tmx - mx) * 0.06;
@@ -206,7 +226,7 @@ export default function World25D() {
       }
 
       const worldTilt =
-        finePointer && !reduced
+        tiltMedia.matches
           ? `translate3d(${(mx * -22).toFixed(1)}px, ${(my * -14).toFixed(1)}px, 0) rotateX(${(-my * 4.5).toFixed(2)}deg) rotateY(${(mx * 6).toFixed(2)}deg) `
           : "";
 
@@ -252,18 +272,16 @@ export default function World25D() {
     }
 
     window.addEventListener("scroll", xulicuon, { passive: true });
-    if (finePointer && !reduced) {
-      window.addEventListener("pointermove", onPointerMove, { passive: true });
-      document.addEventListener("pointerleave", onPointerLeave, {
-        passive: true,
-      });
-    }
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("pointerleave", onPointerLeave, { passive: true });
+    tiltMedia.addEventListener("change", resetWorldTilt);
     xulicuon();
     frameId = requestAnimationFrame(veMotKhung);
     return () => {
       window.removeEventListener("scroll", xulicuon);
       window.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("pointerleave", onPointerLeave);
+      tiltMedia.removeEventListener("change", resetWorldTilt);
       cancelAnimationFrame(frameId);
     };
   }, []);
@@ -294,9 +312,23 @@ export default function World25D() {
   }, []);
 
   useIsomorphicLayoutEffect(() => {
-    syncNavRail(activeIndex);
     const navEl = navRef.current;
-    const onResize = () => syncNavRail(activeIndex);
+    const syncOverflow = () => {
+      if (navEl) navEl.dataset.moreRight = String(navEl.scrollLeft + navEl.clientWidth < navEl.scrollWidth - 2);
+    };
+    const onResize = () => {
+      syncNavRail(activeIndex);
+      const activeEl = dotRefs.current[activeIndex];
+      if (!navEl || !activeEl || !window.matchMedia("(max-width: 767px)").matches) return;
+      // Leave the active label clear of the right-edge overflow hint; never scroll the page.
+      const left = activeEl.offsetLeft - 8;
+      const right = activeEl.offsetLeft + activeEl.offsetWidth + 28;
+      if (left < navEl.scrollLeft) navEl.scrollLeft = Math.max(0, left);
+      else if (right > navEl.scrollLeft + navEl.clientWidth) navEl.scrollLeft = right - navEl.clientWidth;
+      syncOverflow();
+    };
+    onResize();
+    navEl?.addEventListener("scroll", syncOverflow, { passive: true });
     let observer: ResizeObserver | null = null;
     if (navEl && typeof ResizeObserver !== "undefined") {
       observer = new ResizeObserver(onResize);
@@ -306,6 +338,7 @@ export default function World25D() {
     document.fonts?.ready.then(onResize);
     return () => {
       observer?.disconnect();
+      navEl?.removeEventListener("scroll", syncOverflow);
       window.removeEventListener("resize", onResize);
     };
   }, [activeIndex, syncNavRail]);
@@ -400,9 +433,12 @@ export default function World25D() {
                     i === activeIndex ? "home-dot home-dot-active" : "home-dot"
                   }
                   aria-current={i === activeIndex ? "true" : undefined}
+                  aria-label={section.navLabel}
+                  title={section.navLabel}
                   onClick={() => goToSection(i)}
                 >
-                  {section.navLabel}
+                  <section.Icon className="hidden home-dot-icon" size={22} aria-hidden="true" focusable="false" />
+                  <span className="home-dot-label">{section.navLabel}</span>
                 </button>
               ))}
               <span
@@ -439,6 +475,23 @@ export default function World25D() {
               <div ref={progressBarRef} className="home-bar-progress-fill" />
             </div>
           </header>
+
+          {!introOpen && (
+            <div className="hidden home-mobile-wayfinding">
+              {!isScrolled && (
+                <button type="button" className="home-mobile-scroll-cue" onClick={() => goToSection(1)} aria-label="Cuộn xuống phần Học tập">
+                  Cuộn xuống
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <path d="M12 4v16m-6-6 6 6 6-6" />
+                  </svg>
+                </button>
+              )}
+              <p className="home-mobile-section-count" role="status" aria-live="polite" aria-atomic="true">
+                <span className="home-mobile-sr-only">Đang xem {allSection[activeIndex].navLabel}, phần </span>
+                {activeIndex + 1}<span aria-hidden="true"> / </span><span className="home-mobile-sr-only"> trên </span>{allSection.length}
+              </p>
+            </div>
+          )}
 
           {allSection.map((section, i) => (
             <div

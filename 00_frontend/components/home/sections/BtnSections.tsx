@@ -123,7 +123,12 @@ export default function BtnSections(props: {
 
   // Nghiêng 3D theo vị trí chuột trên nút
   const onMove = (e: React.PointerEvent<HTMLElement>) => {
-    if (e.pointerType !== "mouse") return;
+    if (
+      e.pointerType !== "mouse" ||
+      !window.matchMedia(
+        "(min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+      ).matches
+    ) return;
     const r = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width - 0.5;
     const y = (e.clientY - r.top) / r.height - 0.5;
@@ -138,6 +143,7 @@ export default function BtnSections(props: {
 
   const shared = {
     ref,
+    ...(isLogin && { "aria-label": props.name, title: props.name }),
     className: `home-btn-section ${variantClass}${props.effect ? ` home-btn-fx--${props.effect}` : ""}${props.className ? ` ${props.className}` : ""}`,
     onPointerEnter: onEnter,
     onPointerMove: onMove,

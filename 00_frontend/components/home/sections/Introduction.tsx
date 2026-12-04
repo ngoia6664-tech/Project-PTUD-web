@@ -27,7 +27,7 @@ export function Introduction({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             className="home-hero-gate"
-            src="/assets/kma-gate-hero.png"
+            src="/assets/kma-gate-hero.webp"
             width={1280}
             height={720}
             alt="Cổng Học viện Kỹ thuật Mật mã trong không gian số KMA Overall"
@@ -55,7 +55,10 @@ export function Introduction({
           )}
         </h1>
 
-        <p className="home-hero-lead">{description}</p>
+        <p className="home-hero-lead">
+          <span className="home-desktop-description">{description}</span>
+          <span className="hidden home-mobile-description">Học tập, chia sẻ và kết nối tại KMA.</span>
+        </p>
 
         <div className="home-hero-actions">
           <BtnSections

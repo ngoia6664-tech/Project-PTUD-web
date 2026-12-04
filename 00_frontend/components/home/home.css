@@ -372,12 +372,19 @@
   font: 600 0.98rem/1 var(--body);
   text-decoration: none;
   cursor: pointer;
-  transform: perspective(600px) rotateX(var(--tx)) rotateY(var(--ty))
-    translateY(var(--lift)) scale(var(--press));
+  /* Lúc nghỉ không dùng transform 3D: lớp 3D làm chữ bị raster hóa và nhòe. */
+  transform: none;
   transition:
     transform 0.35s var(--ease),
     background-color 0.25s,
     box-shadow 0.35s;
+}
+
+.home-btn-section:hover,
+.home-btn-section:focus-visible,
+.home-btn-section:active {
+  transform: perspective(600px) rotateX(var(--tx)) rotateY(var(--ty))
+    translateY(var(--lift)) scale(var(--press));
 }
 
 .home-btn-section:hover,

@@ -8,7 +8,10 @@ export default function News({ title, description }: SectionProps) {
       <div className="home-stage home-news-inner">
         <header className="home-head">
           <h2 id="homeNewsTitle">{title}</h2>
-          <p>{description}</p>
+          <p>
+            <span className="home-desktop-description">{description}</span>
+            <span className="hidden home-mobile-description">Tin học vụ và thông báo từ Học viện.</span>
+          </p>
         </header>
 
         <TiltCard>
