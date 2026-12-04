@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Calendar, Shield, X } from "lucide-react";
+import { Calendar, CheckCircle2, Shield, X } from "lucide-react";
+import { NewsReadMark } from "./NewsCard";
 import { ErrorState } from "@/components/ui/DataStates";
 import { NEWS_CATEGORY_LABELS, type NewsPost } from "@/lib/mock/dashboard";
 import { fetchNewsDetail, type NewsDetail } from "@/lib/newsApi";
@@ -10,6 +11,8 @@ interface NewsDetailModalProps {
   postId: string | null;
   preview?: NewsPost | null;
   onClose: () => void;
+  isRead?: boolean;
+  onToggleRead?: (id: string) => void;
 }
 
 interface DetailFetchResult {
@@ -22,6 +25,8 @@ export default function NewsDetailModal({
   postId,
   preview = null,
   onClose,
+  isRead,
+  onToggleRead,
 }: NewsDetailModalProps) {
   const [reloadTick, setReloadTick] = useState(0);
   const [result, setResult] = useState<DetailFetchResult | null>(null);
@@ -104,17 +109,21 @@ export default function NewsDetailModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="dash-news-modal">
+      <div className="dash-news-modal news-letter">
         <div className="dash-news-modal-head">
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            {isNew && (
-              <span className="dash-badge dash-badge--crimson">Mới</span>
-            )}
             {activeCategory && (
-              <span className="dash-badge dash-badge--gold">
+              <span className="dash-badge dash-badge--gold news-pixel-category" data-category={activeCategory}>
                 {NEWS_CATEGORY_LABELS[activeCategory]}
               </span>
             )}
+            {isNew && (
+              <span className="dash-badge dash-badge--crimson news-pixel-new">Mới</span>
+            )}
+          </div>
+
+          <div className="news-letter-marks">
+            <NewsReadMark postId={postId} isRead={isRead} />
           </div>
 
           <button
@@ -161,16 +170,16 @@ export default function NewsDetailModal({
 
               <div className="dash-news-modal-meta">
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                  <Shield size={14} color="#8b1218" />
+                  <Shield size={14} />
                   {detail.sourceName}
                 </span>
                 {dateText && (
                   <>
                     <span>•</span>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                    <time className="news-pixel-date" dateTime={displayDate}>
                       <Calendar size={14} />
                       {dateText}
-                    </span>
+                    </time>
                   </>
                 )}
               </div>
@@ -201,7 +210,7 @@ export default function NewsDetailModal({
                       </p>
                     ))
                   ) : (
-                    <p style={{ margin: 0, color: "#6e6359" }}>
+                    <p className="news-pixel-panel-note">
                       Bài viết chưa có nội dung chi tiết.
                     </p>
                   )}
@@ -212,6 +221,17 @@ export default function NewsDetailModal({
         </div>
 
         <div className="dash-news-modal-foot">
+          {onToggleRead && isRead !== undefined && (
+            <button
+              type="button"
+              className={`dash-ghost-action ${isRead ? "dash-ghost-action--active" : ""}`}
+              aria-pressed={isRead}
+              onClick={() => onToggleRead(postId)}
+            >
+              <CheckCircle2 size={15} />
+              {isRead ? "Đã đọc" : "Đánh dấu đọc"}
+            </button>
+          )}
           <button
             type="button"
             className="dash-btn dash-btn--primary dash-btn--sm"

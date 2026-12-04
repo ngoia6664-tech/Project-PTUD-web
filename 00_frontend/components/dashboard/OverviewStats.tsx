@@ -1,14 +1,12 @@
 "use client";
 
-import { BookOpen, GraduationCap, Layers } from "lucide-react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
-import KmaTiltCard from "@/components/ui/KmaTiltCard";
-import { useInViewOnce } from "@/components/ui/useInViewOnce";
+import { TOTAL_PROGRAM_CREDITS, semesterFromAdmissionYear } from "@/lib/mock/dashboard";
+import "./overview-pixel.css";
 
-/**
- * Tổng tín chỉ tạm tính của chương trình đào tạo để tính tiến độ %.
- */
-export const TOTAL_PROGRAM_CREDITS = 150;
+export { TOTAL_PROGRAM_CREDITS };
 
 export interface GradesSummaryData {
   GPA: number;
@@ -20,194 +18,85 @@ interface OverviewStatsProps {
   summary: GradesSummaryData | null;
   loading: boolean;
   error: boolean;
+  /** Năm nhập học (từ /auth/me) để suy ra học kỳ hiện tại. */
+  admissionYear?: number | null;
 }
 
-function SkeletonLine({ width, height = 24 }: { width: number | string; height?: number }) {
-  return (
-    <span
-      aria-hidden="true"
-      style={{
-        display: "inline-block",
-        width,
-        height,
-        borderRadius: 6,
-        background: "#efe5d5",
-        verticalAlign: "middle",
-      }}
-    />
-  );
-}
-
-export default function OverviewStats({
-  summary,
-  loading,
-  error,
-}: OverviewStatsProps) {
-  const { ref, inView } = useInViewOnce<HTMLElement>(0.15);
-
+export default function OverviewStats({ summary, loading, error, admissionYear }: OverviewStatsProps) {
   const hasData = !loading && !error && summary !== null;
-  const gpaValue = hasData ? Number(summary.GPA) : null;
-  const totalCredits = hasData ? Number(summary.totalCredits) : null;
-  const coursesCount = hasData ? Number(summary.coursesCount) : null;
-
-  const progressPercent =
-    totalCredits !== null && Number.isFinite(totalCredits)
-      ? Math.min(100, Math.max(0, Math.round((totalCredits / TOTAL_PROGRAM_CREDITS) * 100)))
-      : null;
+  const gpa = hasData ? Number(summary.GPA) : NaN;
+  const credits = hasData ? Number(summary.totalCredits) : NaN;
+  const pct = Number.isFinite(credits)
+    ? Math.min(100, Math.max(0, Math.round((credits / TOTAL_PROGRAM_CREDITS) * 100)))
+    : null;
+  // Tính sau khi mount: new Date() khi prerender bị Next chặn và làm lệch HTML.
+  const [sem, setSem] = useState<number | null>(null);
+  useEffect(() => {
+    const t = window.setTimeout(() => setSem(semesterFromAdmissionYear(admissionYear)), 0);
+    return () => window.clearTimeout(t);
+  }, [admissionYear]);
+  const skel = <span className="ov-skel" aria-hidden="true" />;
 
   return (
-    <section
-      ref={ref}
-      className="dash-stats-grid kma-stagger"
-      aria-label="Chỉ số học tập tổng quan"
-      aria-busy={loading}
-    >
-      {/* KPI 1: GPA hiện tại */}
-      <KmaTiltCard
-        href="/dashboard/gpa"
-        className="dash-card dash-card--hover dash-stat-card"
-        style={{ justifyContent: "space-between" }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <span className="dash-stat-icon" aria-hidden="true">
-            <GraduationCap size={22} strokeWidth={1.75} />
-          </span>
-          <div>
-            <div className="dash-stat-value">
-              {loading ? (
-                <SkeletonLine width={68} height={28} />
-              ) : gpaValue !== null && Number.isFinite(gpaValue) ? (
-                <AnimatedNumber value={gpaValue} decimals={2} />
-              ) : (
-                "—"
-              )}
-            </div>
-            <div className="dash-stat-label">
-              GPA hiện tại (/ 4.00)
-            </div>
-            {!loading && !error && summary === null && (
-              <div
-                style={{
-                  marginTop: 4,
-                  fontSize: "0.75rem",
-                  color: "#8b1218",
-                  textDecoration: "underline",
-                  textUnderlineOffset: 2,
-                  lineHeight: 1.35,
-                }}
-              >
-                Chưa có bảng điểm, vào Học tập để dán bảng điểm
-              </div>
-            )}
+    <section className="ov-box ov-strip" aria-label="Chỉ số học tập tổng quan" aria-busy={loading}>
+      <Link href="/dashboard/curriculum" className="ov-stat">
+        <span className="ov-lv" aria-hidden="true">Lv.{sem ?? "?"}</span>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div className="ov-lbl">Học kỳ {sem ?? "—"} • EXP {pct !== null ? `${pct}%` : "—"}</div>
+          <div
+            className="ov-exp"
+            role="progressbar"
+            aria-label="Tiến độ chương trình"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={pct ?? 0}
+          >
+            <i style={{ width: `${pct ?? 0}%` }} />
           </div>
         </div>
-      </KmaTiltCard>
+      </Link>
 
-      {/* KPI 2: Tín chỉ tính GPA */}
-      <KmaTiltCard
-        href="/dashboard/gpa"
-        className="dash-card dash-card--hover dash-stat-card"
-      >
-        <span className="dash-stat-icon" aria-hidden="true">
-          <Layers size={21} strokeWidth={1.75} />
-        </span>
+      <Link href="/dashboard/gpa" className="ov-stat">
         <div>
-          <div className="dash-stat-value">
-            {loading ? (
-              <SkeletonLine width={82} height={28} />
-            ) : totalCredits !== null && Number.isFinite(totalCredits) ? (
+          <div className="ov-val">
+            {loading ? skel : Number.isFinite(gpa) ? <AnimatedNumber value={gpa} decimals={2} /> : "—"}
+          </div>
+          <div className="ov-lbl">GPA (/ 4.00)</div>
+          {!loading && !error && summary === null && (
+            <div className="ov-note">Chưa có bảng điểm, vào Học tập để dán bảng điểm</div>
+          )}
+          {!loading && error && <div className="ov-note">Không tải được điểm</div>}
+        </div>
+      </Link>
+
+      <Link href="/dashboard/gpa" className="ov-stat">
+        <div>
+          <div className="ov-val">
+            {loading ? skel : Number.isFinite(credits) ? (
               <>
-                <AnimatedNumber value={totalCredits} />
-                <span
-                  style={{
-                    fontSize: "0.95rem",
-                    color: "#5c5249",
-                    fontWeight: 600,
-                  }}
-                >
-                  /{TOTAL_PROGRAM_CREDITS}
-                </span>
+                <AnimatedNumber value={credits} />
+                <small>/{TOTAL_PROGRAM_CREDITS}</small>
               </>
-            ) : (
-              "—"
-            )}
+            ) : "—"}
           </div>
-          <div className="dash-stat-label">Tín chỉ tính GPA</div>
+          <div className="ov-lbl">Tín chỉ tích lũy</div>
         </div>
-      </KmaTiltCard>
+      </Link>
 
-      {/* KPI 3: Tiến độ chương trình */}
-      <KmaTiltCard
-        href="/dashboard/curriculum"
-        className="dash-card dash-card--hover dash-stat-card"
-      >
-        <svg
-          width="48"
-          height="48"
-          viewBox="0 0 48 48"
-          aria-hidden="true"
-          style={{ flex: "none" }}
-        >
-          <circle
-            cx="24"
-            cy="24"
-            r="19"
-            fill="none"
-            stroke="#efe5d5"
-            strokeWidth="5"
-          />
-          <circle
-            cx="24"
-            cy="24"
-            r="19"
-            fill="none"
-            stroke="#8b1218"
-            strokeWidth="5"
-            strokeLinecap="round"
-            pathLength={100}
-            strokeDasharray="100"
-            strokeDashoffset={
-              inView && progressPercent !== null ? 100 - progressPercent : 100
-            }
-            transform="rotate(-90 24 24)"
-            className="kma-svg-arc"
-          />
-        </svg>
-        <div>
-          <div className="dash-stat-value">
-            {loading ? (
-              <SkeletonLine width={56} height={28} />
-            ) : progressPercent !== null ? (
-              <AnimatedNumber value={progressPercent} suffix="%" />
-            ) : (
-              "—"
-            )}
-          </div>
-          <div className="dash-stat-label">Tiến độ chương trình</div>
-        </div>
-      </KmaTiltCard>
-
-      {/* KPI 4: Số môn đã có điểm */}
-      <KmaTiltCard
-        href="/dashboard/gpa"
-        className="dash-card dash-card--hover dash-stat-card"
-      >
-        <span className="dash-stat-icon" aria-hidden="true">
-          <BookOpen size={21} strokeWidth={1.75} />
+      <Link href="/dashboard/curriculum" className="ov-stat">
+        <span className="ov-donut">
+          <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true">
+            <circle cx="24" cy="24" r="19" fill="none" stroke="var(--bg-sub, #F5E8D3)" strokeWidth="5" />
+            <circle
+              cx="24" cy="24" r="19" fill="none" stroke="var(--brand-red, #8B0D26)" strokeWidth="5"
+              strokeLinecap="round" pathLength={100} strokeDasharray="100"
+              strokeDashoffset={100 - (pct ?? 0)} transform="rotate(-90 24 24)"
+            />
+          </svg>
+          <b>{pct !== null ? `${pct}%` : "—"}</b>
         </span>
-        <div>
-          <div className="dash-stat-value">
-            {loading ? (
-              <SkeletonLine width={48} height={28} />
-            ) : coursesCount !== null && Number.isFinite(coursesCount) ? (
-              <AnimatedNumber value={coursesCount} />
-            ) : (
-              "—"
-            )}
-          </div>
-          <div className="dash-stat-label">Số môn đã có điểm</div>
-        </div>
-      </KmaTiltCard>
+        <div className="ov-lbl">Tiến độ tốt nghiệp</div>
+      </Link>
     </section>
   );
 }

@@ -58,31 +58,31 @@ export default function GpaTargetCard({
   }
 
   return (
-    <aside className="dash-card kma-seal-frame dash-stack" style={{ gap: 16 }}>
+    <aside className="pg-study dash-card kma-seal-frame dash-stack study-target-card" style={{ gap: 16 }}>
       <h2 className="dash-card-title">
-        <Target size={19} color="#8b1218" />
+        <Target size={19} />
         Kết quả & GPA mục tiêu
       </h2>
 
       <div className="dash-form-grid">
         <div className="dash-gpa-box">
-          <div style={{ fontSize: "0.78rem", color: "#6e6359" }}>
+          <div style={{ fontSize: "0.78rem", color: "var(--text-sub)" }}>
             GPA học kỳ (thang 4)
           </div>
           <div className="dash-gpa-big">{semesterGpa4.toFixed(2)}</div>
-          <div style={{ fontSize: "0.76rem", color: "#6e6359" }}>
+          <div style={{ fontSize: "0.76rem", color: "var(--text-sub)" }}>
             Thang 10: {semesterGpa10.toFixed(2)} ({semesterCredits} TC)
           </div>
         </div>
 
         <div className="dash-gpa-box">
-          <div style={{ fontSize: "0.78rem", color: "#6e6359" }}>
+          <div style={{ fontSize: "0.78rem", color: "var(--text-sub)" }}>
             GPA tích lũy dự kiến
           </div>
-          <div className="dash-gpa-big" style={{ color: "#156843" }}>
+          <div className="dash-gpa-big">
             {cumulativeGpa4.toFixed(2)}
           </div>
-          <div style={{ fontSize: "0.76rem", color: "#6e6359" }}>
+          <div style={{ fontSize: "0.76rem", color: "var(--text-sub)" }}>
             Tổng {cumulativeCredits} / {totalCredits} TC
           </div>
         </div>
@@ -109,11 +109,11 @@ export default function GpaTargetCard({
       <div
         style={{
           padding: "13px 15px",
-          borderRadius: 14,
+          borderRadius: 8,
           fontSize: "0.86rem",
-          background: isWarn ? "#fdf0f0" : "#e7f6ee",
-          border: `1px solid ${isWarn ? "#d86e75" : "rgba(21, 104, 67, 0.72)"}`,
-          color: isWarn ? "#8b1218" : "#145c3b",
+          background: isWarn ? "color-mix(in srgb, var(--tag-noti-bg) 6%, var(--bg-card))" : "color-mix(in srgb, var(--green-done) 8%, var(--bg-card))",
+          border: `1.5px solid ${isWarn ? "var(--tag-noti-bg)" : "var(--green-done)"}`,
+          color: isWarn ? "color-mix(in srgb, var(--tag-noti-bg) 50%, var(--text-main))" : "var(--text-main)",
         }}
       >
         {suggestionText}

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -6,28 +6,21 @@ import {
   ArrowRight,
   BookOpen,
   CalendarDays,
-  FileText,
+  ChevronRight,
+  ClipboardPaste,
   GraduationCap,
+  Target,
 } from "lucide-react";
-import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
-import {
-  TOTAL_PROGRAM_CREDITS,
-  type GradesSummaryData,
-} from "@/components/dashboard/OverviewStats";
-import AnimatedNumber from "@/components/ui/AnimatedNumber";
-import { useInViewOnce } from "@/components/ui/useInViewOnce";
+import StudyHero from "@/components/dashboard/StudyHero";
+import BottomSheet from "@/components/ui/BottomSheet";
+import ScrollTopButton from "@/components/ui/ScrollTopButton";
+import { type GradesSummaryData } from "@/components/dashboard/OverviewStats";
 import { apiFetch } from "@/lib/api";
 import {
   MOCK_CURRICULUM_RESPONSE,
-  MOCK_LIBRARY_RESPONSE,
   MOCK_OVERVIEW_RESPONSE,
 } from "@/lib/mock/dashboard";
-
-/**
- * Trang Trung tâm Học tập (/dashboard/study):
- * - Thẻ Tính GPA và Chương trình học nối dữ liệu thật từ GET /grades/summary.
- * - Thẻ Thư viện tài liệu và bảng Môn đang học giữ nguyên dữ liệu mẫu (chưa có backend).
- */
+import "@/components/dashboard/study-pixel.css";
 
 interface GradesSummaryResponse {
   ok?: boolean;
@@ -35,35 +28,20 @@ interface GradesSummaryResponse {
   summary: GradesSummaryData | null;
 }
 
-function getGpaClassification(gpa: number): { label: string; badgeClass: string } {
-  if (gpa >= 3.6) return { label: "Xuất sắc", badgeClass: "dash-badge--jade" };
-  if (gpa >= 3.2) return { label: "Giỏi", badgeClass: "dash-badge--jade" };
-  if (gpa >= 2.5) return { label: "Khá", badgeClass: "dash-badge--gold" };
-  if (gpa >= 2.0) return { label: "Trung bình", badgeClass: "dash-badge--gold" };
-  return { label: "Cần cố gắng", badgeClass: "dash-badge--crimson-soft" };
-}
+const CURRENT_COURSES = MOCK_CURRICULUM_RESPONSE.data.filter((c) => c.status === "dang-hoc");
 
-function SkeletonBar({ width, height = 24 }: { width: number | string; height?: number }) {
-  return (
-    <span
-      aria-hidden="true"
-      style={{
-        display: "inline-block",
-        width,
-        height,
-        borderRadius: 6,
-        background: "#efe5d5",
-        verticalAlign: "middle",
-      }}
-    />
-  );
-}
+const STUDY_ACTIONS = [
+  { label: "Dán bảng điểm", hint: "Cập nhật kết quả học tập của bạn", href: "/dashboard/gpa", icon: ClipboardPaste },
+  { label: "Đặt mục tiêu GPA", hint: "Tính điểm cần đạt cho các môn còn lại", href: "/dashboard/gpa", icon: Target },
+  { label: "Môn còn thiếu để tốt nghiệp", hint: "Đối chiếu với chương trình đào tạo", href: "/dashboard/curriculum", icon: GraduationCap },
+  { label: "Mở thư viện tài liệu", hint: "Tìm giáo trình, đề thi và bài giảng", href: "/dashboard/library", icon: BookOpen },
+];
 
 export default function DashboardStudyPage() {
-  const { ref: topRef, inView } = useInViewOnce<HTMLDivElement>(0.15);
   const [summary, setSummary] = useState<GradesSummaryData | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [summaryError, setSummaryError] = useState(false);
+  const [selectedCourse, setSelectedCourse] = useState<(typeof CURRENT_COURSES)[number] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -89,303 +67,98 @@ export default function DashboardStudyPage() {
   }, []);
 
   const overview = MOCK_OVERVIEW_RESPONSE.data;
-  const courses = MOCK_CURRICULUM_RESPONSE.data;
-  const activeCourses = courses.filter((c) => c.status === "dang-hoc");
-  const totalDocs = MOCK_LIBRARY_RESPONSE.data.length;
-
-  const hasData = !summaryLoading && !summaryError && summary !== null;
-  const gpaValue = hasData && Number.isFinite(Number(summary.GPA)) ? Number(summary.GPA) : null;
-  const totalCredits =
-    hasData && Number.isFinite(Number(summary.totalCredits))
-      ? Number(summary.totalCredits)
-      : null;
-  const coursesCount =
-    hasData && Number.isFinite(Number(summary.coursesCount))
-      ? Number(summary.coursesCount)
-      : null;
-
-  const progressPercent =
-    totalCredits !== null
-      ? Math.min(100, Math.max(0, Math.round((totalCredits / TOTAL_PROGRAM_CREDITS) * 100)))
-      : null;
-  const remainingCredits =
-    totalCredits !== null ? Math.max(0, TOTAL_PROGRAM_CREDITS - totalCredits) : null;
-  const classification = gpaValue !== null ? getGpaClassification(gpaValue) : null;
+  const activeCourses = CURRENT_COURSES;
 
   return (
-    <>
-      <DashboardPageHeader
-        breadcrumbs={[
-          { label: "Tổng quan", href: "/dashboard" },
-          { label: "Học tập" },
-        ]}
-        title="Học"
-        titleHighlight="tập"
-        description="Trung tâm quản lý điểm GPA, khung chương trình đào tạo, thư viện tài liệu và các môn đang học."
-        actions={
-          <Link href="/dashboard/gpa" className="dash-btn dash-btn--primary dash-btn--sm">
-            Tính GPA ngay
-            <ArrowRight size={14} />
-          </Link>
-        }
-      />
+    <main className="dash-main pg-study pg-study--hub">
+      <div className="dash-stack">
+        <StudyHero summary={summary} loading={summaryLoading} error={summaryError} />
 
-      <main className="dash-main">
-        <div className="dash-stack">
-          {/* 3 thẻ lớn theo đặc tả A4 */}
-          <div ref={topRef} className="dash-study-top-grid kma-stagger">
-            {/* Thẻ 1: Tính GPA (dữ liệu thật từ GET /grades/summary) */}
-            <section className="dash-card dash-card--hover" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <div className="dash-card-head" style={{ marginBottom: 0 }}>
-                <h2 className="dash-card-title">
-                  <GraduationCap size={19} color="#7d5616" />
-                  Tính GPA
-                </h2>
-                {classification && (
-                  <span className={`dash-badge ${classification.badgeClass}`}>
-                    {classification.label}
-                  </span>
-                )}
-              </div>
-
-              <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
-                <div>
-                  <div className="dash-gpa-big">
-                    {summaryLoading ? (
-                      <SkeletonBar width={82} height={36} />
-                    ) : gpaValue !== null ? (
-                      <AnimatedNumber value={gpaValue} decimals={2} />
-                    ) : (
-                      "—"
-                    )}
-                  </div>
-                  <span style={{ fontSize: "0.82rem", color: "#5c5249" }}>
-                    Thang điểm / 4.00
-                    {coursesCount !== null ? ` • ${coursesCount} môn đã có điểm` : ""}
-                  </span>
-                </div>
-              </div>
-
-              <p style={{ margin: 0, fontSize: "0.84rem", color: "#5c5249" }}>
-                {!summaryLoading && !summaryError && summary === null
-                  ? "Chưa có bảng điểm, vào Tính GPA chi tiết để dán bảng điểm."
-                  : "Quy đổi điểm hệ 10 sang hệ 4 tức thì và tính điểm cần đạt cho mục tiêu."}
-              </p>
-
-              <Link
-                href="/dashboard/gpa"
-                className="dash-btn dash-btn--outline-crimson dash-btn--sm"
-                style={{ marginTop: "auto", alignSelf: "flex-start" }}
-              >
-                Tính GPA chi tiết
-                <ArrowRight size={14} />
-              </Link>
-            </section>
-
-            {/* Thẻ 2: Chương trình học (tiến độ thật từ GET /grades/summary) */}
-            <section className="dash-card dash-card--hover" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <div className="dash-card-head" style={{ marginBottom: 0 }}>
-                <h2 className="dash-card-title">
-                  <BookOpen size={19} color="#7d5616" />
-                  Chương trình học
-                </h2>
-                <span className="dash-badge dash-badge--gold">
-                  {summaryLoading
-                    ? "..."
-                    : totalCredits !== null
-                      ? `${totalCredits}/${TOTAL_PROGRAM_CREDITS} TC`
-                      : "—"}
-                </span>
-              </div>
-
-              <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                <div className="dash-donut-box" style={{ width: 92, height: 92, flex: "none" }}>
-                  <svg viewBox="0 0 100 100" width="92" height="92" aria-hidden="true">
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="40"
-                      fill="none"
-                      stroke="#efe5d5"
-                      strokeWidth="10"
-                    />
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="40"
-                      fill="none"
-                      stroke="#8b1218"
-                      strokeWidth="10"
-                      strokeLinecap="round"
-                      pathLength={100}
-                      strokeDasharray="100"
-                      strokeDashoffset={
-                        inView && progressPercent !== null ? 100 - progressPercent : 100
-                      }
-                      transform="rotate(-90 50 50)"
-                      className="kma-svg-arc"
-                    />
-                  </svg>
-                  <div className="dash-donut-center">
-                    <strong style={{ fontSize: "1.15rem" }}>
-                      {summaryLoading ? (
-                        <SkeletonBar width={38} height={20} />
-                      ) : progressPercent !== null ? (
-                        <AnimatedNumber value={progressPercent} suffix="%" />
-                      ) : (
-                        "—"
-                      )}
-                    </strong>
-                  </div>
-                </div>
-
-                <div style={{ fontSize: "0.84rem", color: "#5c5249", display: "flex", flexDirection: "column", gap: 4 }}>
-                  <span>
-                    Tín chỉ tính GPA:{" "}
-                    <strong style={{ color: "#1e1916" }}>
-                      {summaryLoading ? "..." : totalCredits !== null ? `${totalCredits} TC` : "—"}
-                    </strong>
-                  </span>
-                  <span>
-                    Số môn đã có điểm:{" "}
-                    <strong style={{ color: "#1e1916" }}>
-                      {summaryLoading ? "..." : coursesCount !== null ? `${coursesCount} môn` : "—"}
-                    </strong>
-                  </span>
-                  <span>
-                    Còn lại (dự kiến):{" "}
-                    <strong style={{ color: "#1e1916" }}>
-                      {summaryLoading
-                        ? "..."
-                        : remainingCredits !== null
-                          ? `${remainingCredits} TC`
-                          : "—"}
-                    </strong>
-                  </span>
-                </div>
-              </div>
-
-              <Link
-                href="/dashboard/curriculum"
-                className="dash-btn dash-btn--outline-crimson dash-btn--sm"
-                style={{ marginTop: "auto", alignSelf: "flex-start" }}
-              >
-                Xem chương trình đào tạo
-                <ArrowRight size={14} />
-              </Link>
-            </section>
-
-            {/* Thẻ 3: Thư viện tài liệu */}
-            <section className="dash-card dash-card--hover" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <div className="dash-card-head" style={{ marginBottom: 0 }}>
-                <h2 className="dash-card-title">
-                  <FileText size={19} color="#7d5616" />
-                  Thư viện tài liệu
-                </h2>
-                <span className="dash-badge dash-badge--crimson-soft">KMA</span>
-              </div>
-
-              <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                <span className="dash-stat-icon" style={{ width: 54, height: 54 }} aria-hidden="true">
-                  <FileText size={26} strokeWidth={1.75} />
-                </span>
-                <div>
-                  <div className="dash-stat-value">
-                    <AnimatedNumber value={5428} locale suffix="+" />
-                  </div>
-                  <div className="dash-stat-label">
-                    Tài liệu ôn tập ({totalDocs} tài liệu mẫu nổi bật)
-                  </div>
-                </div>
-              </div>
-
-              <p style={{ margin: 0, fontSize: "0.84rem", color: "#5c5249" }}>
-                Slide bài giảng, đề thi các kỳ và mẫu báo cáo thực hành theo từng học phần.
-              </p>
-
-              <Link
-                href="/dashboard/library"
-                className="dash-btn dash-btn--outline-crimson dash-btn--sm"
-                style={{ marginTop: "auto", alignSelf: "flex-start" }}
-              >
-                Mở thư viện tài liệu
-                <ArrowRight size={14} />
-              </Link>
-            </section>
-          </div>
-
-          {/* Card Môn đang học (5 môn + thanh tiến độ) */}
-          <section className="dash-card">
+        <div className="study-hub-body">
+          <section className="dash-card study-active-courses" aria-labelledby="study-active-title">
             <div className="dash-card-head">
               <div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                  <h2 className="dash-card-title">
-                    <CalendarDays size={19} color="#8b1218" />
+                <div className="study-active-heading">
+                  <h2 id="study-active-title" className="dash-card-title">
+                    <CalendarDays size={19} aria-hidden="true" />
                     Môn đang học ({activeCourses.length})
                   </h2>
-                  <span
-                    className="dash-badge dash-badge--gold"
-                    style={{ fontSize: "0.7rem", padding: "2px 8px" }}
-                  >
-                    Dữ liệu mẫu
-                  </span>
+                  <span className="dash-badge">Dữ liệu mẫu</span>
                 </div>
-                <p style={{ margin: "2px 0 0", fontSize: "0.84rem", color: "#5c5249" }}>
+                <p className="study-section-copy">
                   Danh sách học phần trong {overview.currentSemester}
                 </p>
               </div>
-
-              <Link
-                href="/dashboard/schedule"
-                className="dash-btn dash-btn--outline-crimson dash-btn--sm"
-              >
-                Xem lịch học
-                <ArrowRight size={14} />
+              <Link href="/dashboard/schedule" className="study-hub-link">
+                Xem lịch học <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>
 
-            <div className="dash-table-wrap">
+            <div className="study-mobile-courses">
+              <div className="study-mobile-columns" aria-hidden="true"><span>Mã</span><span>Tên môn học</span><span>TC</span></div>
+              <ul aria-label="Môn đang học">
+                {activeCourses.map((course) => (
+                  <li key={course.id}>
+                    <button type="button" className="kma-mobile-control study-mobile-course" onClick={() => setSelectedCourse(course)} aria-haspopup="dialog" aria-label={`Chi tiết ${course.name}, ${course.credits} tín chỉ, tiến độ ${course.progress ?? 50}%`}>
+                      <span className="study-mobile-code">{course.code}</span>
+                      <span className="study-mobile-name">
+                        <strong>{course.name}</strong>
+                        <span className="study-mobile-progress" aria-hidden="true"><i style={{ width: `${course.progress ?? 50}%` }} /></span>
+                      </span>
+                      <span className="study-mobile-credits">{course.credits}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="dash-table-wrap study-desktop-courses">
               <table className="dash-table">
+                <colgroup>
+                  <col className="study-col-code" />
+                  <col />
+                  <col className="study-col-credits" />
+                  <col className="study-col-format" />
+                  <col className="study-col-progress" />
+                </colgroup>
                 <thead>
                   <tr>
-                    <th>Mã môn</th>
-                    <th>Tên môn học</th>
-                    <th>TC</th>
-                    <th>Hình thức</th>
-                    <th style={{ minWidth: 160 }}>Tiến độ</th>
+                    <th scope="col">Mã môn</th>
+                    <th scope="col">Tên môn học</th>
+                    <th scope="col">TC</th>
+                    <th scope="col">Hình thức</th>
+                    <th scope="col">Tiến độ</th>
                   </tr>
                 </thead>
                 <tbody>
                   {activeCourses.map((course) => (
                     <tr key={course.id}>
-                      <td style={{ fontWeight: 700, color: "#8b1218" }}>
-                        {course.code}
+                      <td className="study-course-code">
+                        <span className="study-code-chip">{course.code}</span>
                       </td>
-                      <td style={{ fontWeight: 600 }}>{course.name}</td>
+                      <td><strong className="study-course-name">{course.name}</strong></td>
                       <td>{course.credits}</td>
+                      <td><span className="dash-badge">{course.format ?? "Lý thuyết"}</span></td>
                       <td>
-                        <span className="dash-badge dash-badge--gold">
-                          {course.format ?? "Lý thuyết"}
-                        </span>
-                      </td>
-                      <td>
-                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                          <div className="dash-bar-track" style={{ height: 8 }}>
-                            <div
-                              className="dash-bar-fill"
-                              style={{ width: `${course.progress ?? 50}%` }}
-                            />
-                          </div>
-                          <span
-                            style={{
-                              fontSize: "0.8rem",
-                              fontWeight: 700,
-                              fontVariantNumeric: "tabular-nums lining-nums",
-                              minWidth: 34,
-                            }}
+                        <div className="study-course-progress">
+                          <div
+                            className="dash-bar-track study-exp"
+                            role="progressbar"
+                            aria-label={`Tiến độ ${course.name}`}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={course.progress ?? 50}
                           >
-                            {course.progress ?? 50}%
-                          </span>
+                            {Array.from({ length: 10 }, (_, index) => (
+                              <span key={index} aria-hidden="true">
+                                <i
+                                  className="dash-bar-fill"
+                                  style={{ width: `${Math.max(0, Math.min(100, ((course.progress ?? 50) - index * 10) * 10))}%` }}
+                                />
+                              </span>
+                            ))}
+                          </div>
+                          <span className="study-course-percent">{course.progress ?? 50}%</span>
                         </div>
                       </td>
                     </tr>
@@ -394,8 +167,68 @@ export default function DashboardStudyPage() {
               </table>
             </div>
           </section>
+
+          <aside className="dash-card study-actions" aria-labelledby="study-actions-title">
+            <h2 id="study-actions-title" className="dash-card-title">Việc nên làm</h2>
+            <ul className="study-action-list">
+              {STUDY_ACTIONS.map(({ label, hint, href, icon: Icon }) => (
+                <li key={label}>
+                  <Link href={href} className="study-action">
+                    <Icon size={19} aria-hidden="true" />
+                    <span><strong>{label}</strong><small>{hint}</small></span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </aside>
         </div>
-      </main>
-    </>
+      </div>
+      <ScrollTopButton />
+      <BottomSheet open={selectedCourse !== null} onClose={() => setSelectedCourse(null)} title={selectedCourse?.name ?? "Chi tiết môn học"}>
+        {selectedCourse && (
+          <dl className="study-course-facts">
+            <div><dt>Mã môn</dt><dd>{selectedCourse.code}</dd></div>
+            <div><dt>Tín chỉ</dt><dd>{selectedCourse.credits}</dd></div>
+            <div><dt>Học kỳ</dt><dd>{selectedCourse.semester}</dd></div>
+            <div><dt>Hình thức</dt><dd>{selectedCourse.format ?? "Lý thuyết"}</dd></div>
+            <div><dt>Loại học phần</dt><dd>{selectedCourse.category === "bat-buoc" ? "Bắt buộc" : "Tự chọn"}</dd></div>
+            <div><dt>Giảng viên</dt><dd>Chưa có thông tin</dd></div>
+            <div><dt>Tiến độ</dt><dd>{selectedCourse.progress ?? 50}%</dd></div>
+            {selectedCourse.score10 !== undefined && <div><dt>Điểm hệ 10</dt><dd>{selectedCourse.score10.toFixed(1)}</dd></div>}
+            {selectedCourse.letterGrade && <div><dt>Điểm chữ</dt><dd>{selectedCourse.letterGrade}</dd></div>}
+          </dl>
+        )}
+      </BottomSheet>
+      <style jsx>{`
+        .study-mobile-courses { display: none; }
+        @media (max-width: 767px) {
+          .pg-study--hub .study-hub-body { grid-template-columns: minmax(0, 1fr); }
+          .pg-study--hub .study-active-courses { order: -1; }
+          .pg-study--hub .study-active-courses > .dash-card-head { flex-wrap: wrap; padding: 12px; }
+          .pg-study--hub .study-hub-link { min-height: 40px; }
+          .pg-study--hub .study-desktop-courses { display: none; }
+          .study-mobile-courses { display: block; padding: 0 12px 12px; }
+          .study-mobile-columns,
+          .pg-study--hub .study-mobile-course { display: grid; grid-template-columns: 64px minmax(0, 1fr) 28px; gap: 10px; align-items: center; }
+          .study-mobile-columns { padding: 8px 10px; color: var(--text-sub); font: 600 0.75rem / 1.5 var(--font-sans); }
+          .study-mobile-columns > :last-child { text-align: right; }
+          .study-mobile-courses ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+          .pg-study--hub .study-mobile-course { width: 100%; min-height: 64px; padding: 10px; text-align: left; border: 1.5px solid var(--border-soft); border-radius: 8px; background: var(--bg-card); color: var(--text-main); }
+          .pg-study--hub .study-mobile-course:is(:hover, :focus-visible) { border-color: var(--gold); }
+          .study-mobile-code,
+          .study-mobile-credits { font: 600 0.75rem / 1.5 var(--font-mono); }
+          .study-mobile-code { overflow-wrap: anywhere; }
+          .study-mobile-credits { text-align: right; }
+          .study-mobile-name { min-width: 0; font: 400 0.8125rem / 1.5 var(--font-sans); }
+          .study-mobile-progress { display: block; height: 5px; margin-top: 6px; overflow: hidden; border-radius: 2px; background: var(--bg-sub); }
+          .study-mobile-progress i { display: block; height: 100%; background: var(--hero-accent-name); }
+          .study-course-facts { margin: 0; }
+          .study-course-facts > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-bottom: 1.5px solid var(--border-soft); }
+          .study-course-facts dt { color: var(--text-sub); }
+          .study-course-facts dd { margin: 0; color: var(--text-main); font-weight: 600; }
+        }
+      `}</style>
+    </main>
   );
 }

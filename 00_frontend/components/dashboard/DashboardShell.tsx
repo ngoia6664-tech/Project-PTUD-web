@@ -1,8 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import "./dashboard.css";
+import "./pixel-tokens.css";
+import "./pixel-details.css";
+import FoxyMascot from "./FoxyMascot";
+import PixelBackground from "./PixelBackground";
 import DashboardNavbar, { type NavbarUser } from "./DashboardNavbar";
+import { applyTheme, resolveTheme } from "./ThemeToggle";
 import { apiFetch, clearAuthToken } from "@/lib/api";
 import { MOCK_NEWS_RESPONSE } from "@/lib/mock/dashboard";
 
@@ -41,11 +46,20 @@ function getAvatarInitials(fullName?: string): string {
   return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
 }
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 export default function DashboardShell({
   children,
   fontClassName = "",
 }: DashboardShellProps) {
   const [navbarUser, setNavbarUser] = useState<NavbarUser | null>(null);
+
+  // Áp theme lên <html> trước khi paint; rời dashboard thì gỡ để trang khác không bị ảnh hưởng
+  useIsomorphicLayoutEffect(() => {
+    applyTheme(resolveTheme());
+    return () => document.documentElement.removeAttribute("data-theme");
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -85,12 +99,14 @@ export default function DashboardShell({
 
   return (
     <div className={`dash-root ${fontClassName}`.trim()} lang="vi">
+      <PixelBackground />
       <DashboardNavbar
         user={navbarUser}
         unreadNewsCount={unreadNewsCount}
         onLogout={handleLogout}
       />
       {children}
+      <FoxyMascot />
     </div>
   );
 }

@@ -1,17 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { ArrowRight, CalendarDays } from "lucide-react";
-import DashboardHero from "@/components/dashboard/DashboardHero";
+import OverviewHero from "@/components/dashboard/OverviewHero";
+import StudentJourney from "@/components/dashboard/StudentJourney";
+import BattleRoyaleCard from "@/components/dashboard/BattleRoyaleCard";
+import "@/components/dashboard/overview-pixel.css";
 import OverviewStats, {
   type GradesSummaryData,
 } from "@/components/dashboard/OverviewStats";
-import NextClassCard from "@/components/dashboard/NextClassCard";
+import { TodaySchedule } from "@/components/dashboard/NextClassCard";
 import LatestNewsCard from "@/components/dashboard/LatestNewsCard";
-import OverviewShortcuts from "@/components/dashboard/OverviewShortcuts";
 import { apiFetch } from "@/lib/api";
-import { MOCK_OVERVIEW_RESPONSE, type NewsPost } from "@/lib/mock/dashboard";
+import { foxyReact } from "@/lib/foxyReact";
+import { MOCK_OVERVIEW_RESPONSE, MOCK_STUDENT, type NewsPost } from "@/lib/mock/dashboard";
 import { fetchNews } from "@/lib/newsApi";
 
 /**
@@ -62,6 +63,12 @@ export default function DashboardOverviewPage() {
   const [newsLoading, setNewsLoading] = useState(true);
   const [newsError, setNewsError] = useState<string | null>(null);
   const [newsReloadTick, setNewsReloadTick] = useState(0);
+
+  useEffect(() => {
+    const last = Number(localStorage.getItem("kma-last-level"));
+    if (last && MOCK_STUDENT.level > last) foxyReact("levelup", `Lên học kỳ ${MOCK_STUDENT.level}!`);
+    localStorage.setItem("kma-last-level", String(MOCK_STUDENT.level));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -154,52 +161,29 @@ export default function DashboardOverviewPage() {
       : "—";
 
   return (
-    <>
-      <DashboardHero
-        eyebrow="Học viện Kỹ thuật Mật mã"
-        titlePrefix="Chào,"
-        titleHighlight={userLoading ? "..." : user?.full_name || "—"}
+    <main className="ov-stack">
+      <OverviewHero
+        name={userLoading ? "..." : user?.full_name || "—"}
         subtitle={heroSubtitle}
-      >
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <Link href="/dashboard/study" className="dash-btn dash-btn--primary">
-            Vào góc học tập
-            <ArrowRight size={16} />
-          </Link>
-          <Link
-            href="/dashboard/schedule"
-            className="dash-btn dash-btn--outline-crimson"
-          >
-            <CalendarDays size={16} />
-            Xem lịch học tuần
-          </Link>
-        </div>
-      </DashboardHero>
-
-      <main className="dash-main">
-        <div className="dash-stack">
-          {/* 4 thẻ KPI lấy dữ liệu thật từ GET /grades/summary */}
-          <OverviewStats
-            summary={summary}
-            loading={summaryLoading}
-            error={summaryError}
-          />
-
-          {/* Hôm nay & buổi học tiếp theo (dữ liệu mẫu) + 3 tin mới nhất (API thật) */}
-          <div className="dash-overview-grid kma-stagger">
-            <NextClassCard nextClass={mockOverview.nextClass} />
-            <LatestNewsCard
-              posts={latestNews}
-              loading={newsLoading}
-              error={newsError}
-              onRetry={handleRetryNews}
-            />
-          </div>
-
-          {/* 3 thẻ lối tắt theo đặc tả A1 */}
-          <OverviewShortcuts />
-        </div>
-      </main>
-    </>
+        nextClass={mockOverview.nextClass}
+      />
+      <OverviewStats
+        summary={summary}
+        loading={summaryLoading}
+        error={summaryError}
+        admissionYear={user?.admission_year}
+      />
+      <div className="ov-lower">
+        <TodaySchedule nextClass={mockOverview.nextClass} />
+        <LatestNewsCard
+          posts={latestNews}
+          loading={newsLoading}
+          error={newsError}
+          onRetry={handleRetryNews}
+        />
+      </div>
+      <StudentJourney />
+      <BattleRoyaleCard />
+    </main>
   );
 }

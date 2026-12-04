@@ -1,0 +1,362 @@
+@import "./page-header-pixel.css";
+
+/* Schedule-only overrides; shared dashboard tokens stay untouched. */
+.pg-schedule {
+  --sp-shadow: 0 2px 0 color-mix(in srgb, var(--border-strong) 24%, var(--bg-page));
+  --sp-self: color-mix(in oklch longer hue, var(--brand-red) 75%, var(--text-sub));
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  animation: none;
+  padding-top: 12px;
+}
+
+.pg-schedule > .dash-stack,
+.pg-schedule .sp-sidebar { gap: 16px; }
+
+/* A flexible calendar + 340px rail + 16px gutter fill the available canvas. */
+.pg-schedule .dash-schedule-layout {
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+}
+
+.pg-schedule :is(.dash-card, .dash-state-box, .kma-state-box, .kma-skeleton-card) {
+  min-width: 0;
+  padding: 16px;
+  border: 1.5px solid var(--border-soft);
+  border-radius: 9px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  box-shadow: var(--sp-shadow);
+}
+
+.pg-schedule .sp-calendar { border: 2px solid var(--border-strong); }
+.pg-schedule .dash-card-head { gap: 10px; margin-bottom: 14px; }
+.pg-schedule .dash-card-title {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  color: var(--text-main);
+}
+.pg-schedule .dash-card-title svg { flex: none; color: var(--text-sub); }
+
+.pg-schedule .sp-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--border-soft);
+  border-left: 4px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: 0.84rem;
+  line-height: 1.6;
+  box-shadow: var(--sp-shadow);
+}
+.pg-schedule .sp-notice > svg { flex: none; color: var(--text-sub); }
+
+/* Pixel pills and the existing keyboard-accessible segmented control. */
+.pg-schedule .dash-schedule-controls { gap: 12px; }
+.pg-schedule :is(.dash-btn, .dash-chip, .dash-mini-icon-btn, .kma-state-btn) {
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  box-shadow: var(--sp-shadow);
+  transition: transform 150ms ease, border-color 150ms ease;
+}
+.pg-schedule .dash-schedule-controls .dash-btn { min-height: 38px; padding: 7px 10px; }
+.pg-schedule .dash-btn--primary {
+  border-color: var(--brand-red);
+  background: var(--brand-red);
+  color: var(--tag-noti-text);
+}
+.pg-schedule .dash-btn--primary::after { content: none; }
+.pg-schedule :is(.dash-btn, .dash-chip, .dash-mini-icon-btn, .kma-state-btn):hover {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+  background: var(--bg-card);
+  color: var(--text-main);
+  box-shadow: var(--sp-shadow);
+}
+.pg-schedule .dash-btn--primary:hover {
+  background: var(--brand-red-dark);
+  color: var(--tag-noti-text);
+}
+.pg-schedule :is(.dash-btn, .dash-chip, .dash-mini-icon-btn, .kma-state-btn):active {
+  transform: translateY(0);
+  border-color: var(--gold);
+  background: var(--bg-sub);
+  color: var(--text-main);
+  box-shadow: none;
+}
+.pg-schedule .dash-btn--primary:active {
+  background: var(--brand-red-dark);
+  color: var(--tag-noti-text);
+}
+.pg-schedule .sp-today-button { border-color: var(--border-strong); font-weight: 700; }
+.pg-schedule .kma-seg-tabs {
+  flex-wrap: nowrap;
+  padding: 3px;
+  border: 1.5px solid var(--border-soft);
+  border-radius: 9px;
+  background: var(--bg-sub);
+}
+.pg-schedule .kma-seg-pill {
+  border: 1.5px solid var(--gold);
+  border-radius: 7px;
+  background: var(--bg-card);
+  box-shadow: var(--sp-shadow);
+  transition: none;
+}
+.pg-schedule .kma-seg-btn {
+  min-height: 32px;
+  padding: 6px 11px;
+  border: 1.5px solid transparent;
+  border-radius: 7px;
+  color: var(--text-sub);
+  font-family: var(--font-sans);
+  transition: transform 150ms ease, border-color 150ms ease;
+}
+.pg-schedule .kma-seg-btn:hover { color: var(--text-main); border-color: var(--gold); transform: translateY(-2px); }
+.pg-schedule .kma-seg-btn.kma-seg-btn--active { color: var(--text-main); background: var(--bg-card); border-color: var(--gold); }
+.pg-schedule .kma-seg-btn:active { transform: translateY(0); }
+.pg-schedule :is(button, input, select):focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.pg-schedule .sp-date-range {
+  padding: 5px 9px;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  background: var(--bg-sub);
+  color: var(--text-main);
+  font: 600 0.8rem/1.5 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pg-schedule .dash-legend-row { flex-basis: 100%; gap: 8px 14px; color: var(--text-sub); font-size: 0.75rem; }
+.pg-schedule .dash-legend-dot { width: 8px; height: 8px; border: 0; border-radius: 2px; background: var(--sp-type); }
+.pg-schedule :is(.sp-type-class, .dash-slot-card--class) { --sp-type: var(--brand-red); }
+.pg-schedule :is(.sp-type-lab, .dash-slot-card--lab) { --sp-type: var(--green-done); }
+.pg-schedule :is(.sp-type-self, .dash-slot-card--self) { --sp-type: var(--sp-self); }
+.pg-schedule :is(.sp-type-personal, .dash-slot-card--personal) { --sp-type: var(--text-sub); }
+
+/* Quiet cells; today's gold cap and continuous tint are the main visual signal. */
+.pg-schedule .dash-timetable { table-layout: fixed; min-width: 680px; border-spacing: 4px; }
+.pg-schedule .dash-timetable th {
+  position: relative;
+  height: 76px;
+  padding: 9px 4px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--bg-sub);
+  color: var(--text-main);
+  font: 700 0.82rem/1.4 var(--font-sans);
+  vertical-align: top;
+}
+.pg-schedule .dash-timetable th:first-child { width: 128px; vertical-align: middle; }
+.pg-schedule .dash-timetable th small { margin-top: 3px; color: var(--text-sub); font: 600 0.8rem/1.5 var(--font-mono); }
+.pg-schedule .dash-timetable td {
+  position: relative;
+  padding: 4px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text-main);
+}
+.pg-schedule .dash-timetable td.dash-time-col {
+  padding: 8px 4px;
+  background: var(--bg-sub);
+  color: var(--text-main);
+  font: 700 0.95rem/1.5 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pg-schedule .sp-shift-label { margin-top: 4px; color: var(--text-sub); font: 600 0.8rem/1.5 var(--font-sans); }
+.pg-schedule .dash-empty-dash { min-height: 104px; height: 100%; color: var(--text-sub); font: 600 0.8rem/1.5 var(--font-sans); }
+.pg-schedule .dash-timetable td.sp-empty-cell {
+  background-image: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--border-soft) 22%, transparent) 7px 8px);
+}
+.pg-schedule .dash-timetable :is(th, td).sp-today {
+  background: color-mix(in srgb, var(--gold) 10%, var(--bg-card));
+}
+.pg-schedule .dash-timetable th.sp-today { box-shadow: inset 0 4px 0 var(--gold); }
+.pg-schedule .sp-today-label {
+  display: table;
+  margin: 4px auto 0;
+  padding: 1px 6px;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  color: var(--gold-ink);
+  background: var(--bg-card);
+  font: 700 0.7rem/1.5 var(--font-sans);
+}
+.pg-schedule .sp-today-label::before { content: ""; display: inline-block; width: 4px; height: 4px; margin-right: 4px; background: var(--gold); vertical-align: 2px; }
+.pg-schedule :is(.dash-chip, .sp-mobile-day .dash-card-head) .sp-today-label { display: inline-flex; align-items: center; flex: none; margin: 0; }
+.pg-schedule .sp-now-line {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--brand-red);
+  pointer-events: none;
+}
+.pg-schedule .sp-now-line::before { content: ""; position: absolute; left: -3px; top: -3px; width: 8px; height: 8px; background: var(--brand-red); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.pg-schedule .sp-now-label { position: absolute; left: 6px; bottom: 2px; padding: 0 3px; border-radius: 2px; background: var(--bg-card); color: var(--text-main); font: 700 0.65rem/1.5 var(--font-sans); white-space: nowrap; }
+
+.pg-schedule .dash-slot-card {
+  padding: 8px 7px;
+  border: 1.5px solid var(--border-soft);
+  border-left: 4px solid var(--sp-type);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+  box-shadow: var(--sp-shadow);
+  transition: transform 150ms ease, border-color 150ms ease;
+}
+.pg-schedule .dash-slot-card--conflict { outline: 1.5px solid var(--brand-red); outline-offset: 1px; }
+.pg-schedule .dash-slot-card:hover { transform: translateY(-2px); border-color: var(--gold); border-left-color: var(--sp-type); box-shadow: var(--sp-shadow); }
+.pg-schedule .dash-slot-code { align-items: flex-start; color: var(--text-main); font: 700 0.8rem/1.5 var(--font-mono); }
+.pg-schedule .dash-timetable .dash-slot-code { flex-wrap: wrap; }
+.pg-schedule .dash-slot-code > span:first-child { min-width: 0; }
+.pg-schedule .dash-slot-actions { flex: none; gap: 3px; margin-left: auto; }
+.pg-schedule .dash-slot-actions > span { color: var(--text-sub); }
+.pg-schedule .dash-mini-icon-btn { width: 24px; height: 24px; border-radius: 5px; box-shadow: none; }
+.pg-schedule .dash-slot-card > span,
+.pg-schedule .dash-next-meta { color: var(--text-sub); }
+.pg-schedule .sp-time { font: 600 0.8rem/1.5 var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.pg-schedule .sp-day-view { display: flex; flex-direction: column; gap: 16px; }
+.pg-schedule .dash-chip.dash-chip--active,
+.pg-schedule .dash-chip.dash-chip--active:is(:hover, :active) {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 10%, var(--bg-card));
+  color: var(--text-main);
+  box-shadow: var(--sp-shadow);
+}
+.pg-schedule .dash-chip.sp-today { box-shadow: inset 0 3px 0 var(--gold), var(--sp-shadow); }
+.pg-schedule .dash-badge {
+  flex: none;
+  border: 1px solid var(--border-soft);
+  border-radius: 5px;
+  background: var(--bg-sub);
+  color: var(--text-main);
+  font: 600 0.7rem/1.5 var(--font-sans);
+  white-space: nowrap;
+}
+.pg-schedule .dash-badge--crimson { border-color: var(--brand-red); background: var(--brand-red); color: var(--tag-noti-text); }
+.pg-schedule .dash-state-box strong { color: var(--text-main); }
+.pg-schedule .dash-state-box p { color: var(--text-sub); }
+.pg-schedule .sp-mobile-day.sp-today { border-top: 4px solid var(--gold); background: color-mix(in srgb, var(--gold) 10%, var(--bg-card)); }
+.pg-schedule .sp-empty-day { margin: 0; color: var(--text-sub); font-size: 0.82rem; }
+
+/* Date chips and compact status rows leave room for a readable event form. */
+.pg-schedule .sp-upcoming-list { display: flex; flex-direction: column; }
+.pg-schedule .dash-upcoming-item {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
+  align-items: center;
+  gap: 5px 10px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border-soft);
+  border-radius: 0;
+  background: var(--bg-card);
+  color: var(--text-main);
+}
+.pg-schedule .dash-upcoming-item:first-child { padding-top: 0; }
+.pg-schedule .dash-upcoming-item:last-child { padding-bottom: 0; border-bottom: 0; }
+.pg-schedule .dash-day-pill {
+  grid-row: span 2;
+  align-self: start;
+  min-width: 0;
+  padding: 6px 3px;
+  border: 1.5px solid var(--border-soft);
+  border-radius: 6px;
+  background: var(--bg-sub);
+  color: var(--text-main);
+  font: 700 0.75rem/1.6 var(--font-mono);
+}
+.pg-schedule .sp-date-hint { color: var(--text-sub); font-weight: 500; }
+.pg-schedule .sp-upcoming-body { min-width: 0; }
+.pg-schedule .sp-upcoming-body > strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.82rem; }
+.pg-schedule .sp-upcoming-meta { display: block; margin-top: 3px; color: var(--text-sub); font-size: 0.72rem; line-height: 1.7; }
+.pg-schedule .sp-upcoming-meta svg { display: inline; margin-right: 3px; vertical-align: -1px; }
+.pg-schedule .sp-status { grid-column: 2; justify-self: start; padding: 1px 6px; }
+.pg-schedule .sp-status.dash-badge--crimson-soft { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 10%, var(--bg-card)); color: var(--gold-ink); }
+
+.pg-schedule .sp-event-form { display: flex; flex-direction: column; gap: 12px; }
+.pg-schedule .dash-field { min-width: 0; }
+.pg-schedule .dash-label { color: var(--text-main); font-family: var(--font-sans); }
+.pg-schedule :is(.dash-input, .dash-select) {
+  min-width: 0;
+  min-height: 38px;
+  padding: 8px 9px;
+  border: 1.5px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  box-shadow: none;
+}
+.pg-schedule .sp-semester { width: auto; min-width: 220px; }
+.pg-schedule .dash-input::placeholder { color: var(--text-sub); opacity: 1; }
+.pg-schedule :is(.dash-input, .dash-select):hover:not(:disabled) { border-color: var(--gold); }
+.pg-schedule :is(.dash-input, .dash-select):is(:focus, :focus-visible) { border-color: var(--gold); outline: 2px solid var(--gold); outline-offset: 2px; box-shadow: none; }
+.pg-schedule .dash-select option { background: var(--bg-card); color: var(--text-main); }
+.pg-schedule .sp-repeat-field { display: inline-flex; align-items: center; gap: 8px; color: var(--text-main); font-size: 0.8rem; cursor: pointer; }
+.pg-schedule .dash-checkbox { accent-color: var(--brand-red); }
+.pg-schedule .sp-form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
+.pg-schedule :is(.dash-conflict-card, .sp-form-conflict) {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border: 1.5px solid var(--border-soft);
+  border-left: 4px solid var(--brand-red);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: 0.79rem;
+  line-height: 1.6;
+  box-shadow: var(--sp-shadow);
+}
+.pg-schedule .dash-conflict-card { flex-direction: column; }
+.pg-schedule .dash-conflict-card p { margin: 0; color: var(--text-sub); font-size: 0.82rem; }
+.pg-schedule .sp-conflict-heading { display: flex; align-items: center; gap: 8px; }
+.pg-schedule :is(.sp-conflict-heading, .sp-form-conflict) > svg { flex: none; color: var(--text-sub); }
+.pg-schedule :is(.kma-state-title, .kma-state-icon) { color: var(--text-main); }
+.pg-schedule .kma-state-desc { color: var(--text-sub); }
+.pg-schedule .kma-state-icon { background: var(--bg-sub); border-color: var(--border-soft); }
+.pg-schedule :is(.kma-skeleton-line, .kma-skeleton-block) { background: var(--bg-sub); animation: none; }
+
+@media (max-width: 1100px) {
+  .pg-schedule .dash-schedule-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .pg-schedule .sp-semester { min-width: 0; max-width: 100%; }
+  .pg-schedule .dash-schedule-controls > .dash-chip-group { gap: 6px; }
+  .pg-schedule .dash-schedule-controls .dash-btn { padding-inline: 8px; }
+  .pg-schedule .dash-slot-actions .dash-mini-icon-btn { width: 28px; height: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-schedule :is(.dash-card, .dash-btn, .dash-chip, .dash-slot-card, .dash-mini-icon-btn, .kma-seg-btn, .kma-state-btn, .dash-input, .dash-select) { transition: none; }
+  .pg-schedule :is(.dash-btn, .dash-chip, .dash-slot-card, .dash-mini-icon-btn, .kma-seg-btn, .kma-state-btn):is(:hover, :active) { transform: none; }
+}
+
+/* "Tuần này" summary rows */
+.pg-schedule .sp-week-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.pg-schedule .sp-week-row { display: grid; grid-template-columns: 34px 44px 1fr auto; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 4px 10px; border: 1.5px solid var(--border-soft); border-radius: 6px; background: var(--bg-card); color: var(--text-main); font: 600 0.8rem/1.2 var(--font-sans); text-align: left; cursor: pointer; }
+.pg-schedule .sp-week-row:hover { border-color: var(--border-strong); }
+.pg-schedule .sp-week-row:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 1px; }
+.pg-schedule .sp-week-row--today { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 10%, var(--bg-card)); }
+.pg-schedule .sp-week-date { color: var(--text-sub); font: 500 0.75rem/1 var(--font-mono); }
+.pg-schedule .sp-week-dots { display: flex; gap: 4px; }
+.pg-schedule .sp-week-count { color: var(--text-sub); font-size: 0.75rem; }

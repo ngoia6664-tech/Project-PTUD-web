@@ -29,11 +29,13 @@ import {
   X,
 } from "lucide-react";
 import { clearAuthToken } from "@/lib/api";
+import ThemeToggle from "./ThemeToggle";
 
 /**
  * Thanh điều hướng trên cùng (Top Navbar) khu sinh viên theo đặc tả Q4:
- * - 5 tab chính: Tổng quan, Tin tức, Lịch học, Học tập, Battle Royale.
- *   (Tab Học tập vẫn sáng khi ở /dashboard/gpa, /dashboard/curriculum, /dashboard/library)
+ * - 6 tab chính: Tổng quan, Tin tức, Lịch học, Học tập, Thư viện, Battle Royale.
+ *   (Tab Học tập vẫn sáng khi ở /dashboard/gpa, /dashboard/curriculum)
+ * - Giao diện pixel: style trong pixel-tokens.css (ghi đè các class dash-topbar*).
  * - Một pill đỏ duy nhất trượt giữa các tab bằng transform (--dash-indicator-ms: 600ms).
  * - Bên phải: chuông thông báo (dữ liệu mẫu) + menu avatar (dữ liệu thật từ GET /auth/me).
  */
@@ -72,12 +74,9 @@ const TOP_NAV_ITEMS: NavTabItem[] = [
     href: "/dashboard/study",
     label: "Học tập",
     icon: GraduationCap,
-    extraPrefixes: [
-      "/dashboard/gpa",
-      "/dashboard/curriculum",
-      "/dashboard/library",
-    ],
+    extraPrefixes: ["/dashboard/gpa", "/dashboard/curriculum"],
   },
+  { href: "/dashboard/library", label: "Thư viện", icon: FolderKanban },
   { href: "/battleground", label: "Battle Royale", icon: Swords },
 ];
 
@@ -293,7 +292,7 @@ export default function DashboardNavbar({
           <div className="dash-topbar-end">
             <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
               <span
-                className="dash-badge dash-badge--gold"
+                className="dash-badge dash-badge--gold dash-demo-chip"
                 style={{
                   fontSize: "0.68rem",
                   padding: "2px 7px",
@@ -317,6 +316,8 @@ export default function DashboardNavbar({
                 )}
               </Link>
             </div>
+
+            <ThemeToggle />
 
             <div className="dash-user-menu-wrap" ref={menuWrapRef}>
               <button
@@ -346,7 +347,7 @@ export default function DashboardNavbar({
                   <strong style={{ display: "block", fontSize: "0.9rem" }}>
                     {user?.fullName || "—"}
                   </strong>
-                  <span style={{ fontSize: "0.78rem", color: "#5c5249" }}>
+                  <span style={{ fontSize: "0.78rem" }}>
                     {user
                       ? [
                           user.studentCode,
@@ -430,13 +431,13 @@ export default function DashboardNavbar({
             alignItems: "center",
             justifyContent: "space-between",
             paddingBottom: 12,
-            borderBottom: "1px solid #e7dccb",
+            borderBottom: "1px solid var(--border-soft)",
           }}
         >
           <strong
             style={{ fontFamily: "var(--dash-display)", fontSize: "1.1rem" }}
           >
-            KMA <span style={{ color: "#8b1218" }}>Overall</span>
+            KMA <span style={{ color: "var(--brand-red)" }}>Overall</span>
           </strong>
           <button
             type="button"
@@ -470,7 +471,7 @@ export default function DashboardNavbar({
         <div
           style={{
             paddingTop: 8,
-            borderTop: "1px solid #e7dccb",
+            borderTop: "1px solid var(--border-soft)",
             display: "flex",
             flexDirection: "column",
             gap: 4,
@@ -480,7 +481,7 @@ export default function DashboardNavbar({
             style={{
               fontSize: "0.75rem",
               fontWeight: 700,
-              color: "#5c5249",
+              color: "var(--text-sub)",
               padding: "4px 12px",
               textTransform: "uppercase",
             }}
@@ -525,7 +526,7 @@ export default function DashboardNavbar({
           style={{
             marginTop: "auto",
             paddingTop: 12,
-            borderTop: "1px solid #e7dccb",
+            borderTop: "1px solid var(--border-soft)",
             display: "flex",
             flexDirection: "column",
             gap: 8,

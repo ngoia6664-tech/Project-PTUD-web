@@ -1,0 +1,847 @@
+/* Scoped to the study routes; shared dashboard and header styles stay independent. */
+.pg-study {
+  color: var(--text-main);
+  font-family: var(--font-sans);
+}
+
+.pg-study.dash-main {
+  padding-top: 20px;
+}
+
+.pg-study > .dash-stack {
+  gap: 18px;
+}
+
+.pg-study .dash-card,
+.pg-study.study-target-card {
+  min-width: 0;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-soft);
+  border-radius: 9px;
+  color: var(--text-main);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--border-strong) 20%, var(--bg-page));
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+
+.pg-study .dash-card-title,
+.pg-study .kma-state-title {
+  font-family: var(--font-serif);
+  color: var(--text-main);
+}
+
+.pg-study .dash-card-title > svg {
+  flex: none;
+  color: var(--text-sub);
+}
+
+.pg-study .dash-card--hover:not(.kma-tilt-card):hover {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--border-strong) 20%, var(--bg-page));
+}
+
+.pg-study .dash-card--hover:not(.kma-tilt-card)::after,
+.pg-study .kma-seal-frame::before,
+.pg-study .kma-seal-frame::after,
+.pg-study.study-target-card::before,
+.pg-study.study-target-card::after,
+.pg-study .dash-btn--primary::after {
+  display: none;
+}
+
+.pg-study .dash-btn,
+.pg-study .dash-chip,
+.pg-study .dash-mini-icon-btn,
+.pg-study .kma-state-btn {
+  border: 1.5px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--border-strong) 20%, var(--bg-page));
+  transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+
+.pg-study :is(.dash-btn, .dash-chip, .dash-mini-icon-btn, .kma-state-btn):hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+  background: var(--bg-sub);
+  color: var(--text-main);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--border-strong) 20%, var(--bg-page));
+}
+
+.pg-study :is(.dash-btn, .dash-chip, .dash-mini-icon-btn, .kma-state-btn):active:not(:disabled) {
+  transform: translateY(0);
+  border-color: var(--gold);
+  background: var(--bg-sub);
+  color: var(--text-main);
+}
+
+.pg-study .dash-btn--primary,
+.pg-study .dash-btn--primary:is(:hover, :active):not(:disabled) {
+  background: var(--brand-red);
+  color: var(--tag-noti-text);
+}
+
+.pg-study :is(.dash-btn, .dash-chip, .dash-mini-icon-btn, .kma-state-btn, .dash-input):focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.pg-study :is(.dash-btn, .dash-chip, .dash-mini-icon-btn, .dash-input):disabled,
+.pg-study :is(.dash-btn, .dash-chip, .dash-mini-icon-btn, .dash-input):disabled:is(:hover, :active) {
+  transform: none;
+  background: var(--bg-sub);
+  border-color: var(--border-soft);
+  color: var(--text-sub);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.pg-study .dash-badge {
+  border: 1px solid var(--border-soft);
+  border-radius: 5px;
+  background: var(--bg-sub);
+  color: var(--text-main);
+  font-size: 0.75rem;
+}
+
+.pg-study .dash-badge--jade {
+  border-color: color-mix(in srgb, var(--green-done) 65%, var(--border-soft));
+  background: color-mix(in srgb, var(--green-done) 9%, var(--bg-card));
+  color: var(--text-main);
+}
+
+.pg-study .dash-badge--gold {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 12%, var(--bg-card));
+  color: var(--text-main);
+}
+
+.pg-study .dash-badge--crimson-soft {
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--brand-red) 6%, var(--bg-card));
+  color: var(--text-main);
+}
+
+.pg-study .dash-num,
+.pg-study .study-metric-label,
+.pg-study .study-course-code,
+.pg-study .study-course-credits,
+.pg-study .study-course-grade,
+.pg-study .study-semester-credits {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.pg-study .study-metric-label {
+  display: block;
+  font-size: 0.76rem;
+  line-height: 1.6;
+  color: var(--text-sub);
+}
+
+/* Hub: two equal previews share the row; at 1100px, (1052px - 14px) / 2 = 519px. */
+.pg-study .dash-study-top-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.pg-study .study-summary-card {
+  display: grid;
+  grid-template-rows: auto minmax(46px, 1fr) 40px;
+  min-height: 168px;
+  gap: 6px;
+  padding: 16px 20px;
+  text-decoration: none;
+}
+
+.pg-study .study-summary-card:focus-visible {
+  border-color: var(--gold);
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.pg-study .study-summary-card .dash-card-head {
+  margin: 0;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.pg-study .study-summary-card .dash-card-title {
+  gap: 8px;
+  font-size: 1.125rem;
+}
+
+.pg-study .study-shortcut-arrow {
+  flex: none;
+  color: var(--text-sub);
+  transition: transform 160ms steps(2, end), color 160ms ease;
+}
+
+.pg-study .study-summary-card:is(:hover, :focus-visible) .study-shortcut-arrow {
+  color: var(--text-main);
+  transform: translateX(4px);
+}
+
+.pg-study .study-shortcut-reading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pg-study .study-shortcut-reading .dash-badge {
+  flex: none;
+  white-space: nowrap;
+}
+
+.pg-study .study-pixel-icon {
+  flex: none;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.pg-study .study-summary-value,
+.pg-study .dash-gpa-big {
+  font-family: var(--font-serif);
+  font-size: 2.45rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.pg-study .study-summary-value small {
+  margin-left: 4px;
+  font-size: 1.2rem;
+  letter-spacing: 0;
+  color: var(--text-sub);
+}
+
+.pg-study .study-summary-card .study-summary-value {
+  white-space: nowrap;
+}
+
+.pg-study .study-summary-card .study-summary-value small {
+  font: 500 0.95rem var(--font-mono);
+}
+
+.pg-study .study-summary-card .study-pixel-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.pg-study .study-summary-card .study-metric-label {
+  font-family: var(--font-sans);
+}
+
+.pg-study .study-summary-copy,
+.pg-study .study-section-copy {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.65;
+  color: var(--text-sub);
+}
+
+.pg-study .study-section-copy {
+  margin-top: 4px;
+}
+
+.pg-study .study-summary-copy {
+  min-height: 40px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.pg-study .study-credit-progress {
+  display: grid;
+  align-content: end;
+  gap: 6px;
+}
+
+.pg-study .study-progress-label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  color: var(--text-sub);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.pg-study .study-shortcut-semester {
+  font-family: var(--font-mono);
+}
+
+.pg-study .study-mock-note {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-sub);
+  white-space: nowrap;
+}
+
+.pg-study .study-mock-note::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text-sub);
+}
+
+.pg-study .dash-bar-track {
+  height: 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg-sub);
+}
+
+.pg-study .dash-bar-fill {
+  border-radius: 0;
+  background: var(--green-done);
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 10px,
+    color-mix(in srgb, var(--bg-card) 45%, transparent) 10px 12px
+  );
+  transition: width 240ms ease;
+}
+
+.pg-study .study-skeleton {
+  display: inline-block;
+  border-radius: 5px;
+  background: var(--bg-sub);
+  vertical-align: middle;
+}
+
+/* Tables keep the same columns and scrolling; all surfaces follow the theme. */
+.pg-study .dash-table-wrap {
+  max-width: 100%;
+  border: 1.5px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--bg-card);
+}
+
+.pg-study .dash-table {
+  color: var(--text-main);
+}
+
+.pg-study .dash-table th {
+  background: var(--bg-sub);
+  border-bottom: 1.5px solid var(--border);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.pg-study .dash-table td {
+  border-bottom-color: var(--border-soft);
+}
+
+.pg-study .dash-table tbody tr {
+  background: var(--bg-card);
+}
+
+.pg-study .study-course-code {
+  color: var(--text-main);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pg-study .study-code-chip {
+  display: inline-block;
+  padding: 4px 7px;
+  border: 1px solid var(--border-soft);
+  border-radius: 4px;
+  background: var(--bg-sub);
+  color: var(--text-main);
+  font: 600 0.78rem/1.4 var(--font-mono);
+  white-space: nowrap;
+}
+
+.pg-study .study-course-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.pg-study .study-active-courses {
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--border-strong);
+}
+
+.pg-study .study-active-courses > .dash-card-head {
+  margin: 0;
+  padding: 18px 20px;
+}
+
+.pg-study .study-active-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pg-study .study-active-courses .dash-table-wrap {
+  border: 0;
+  border-radius: 0;
+}
+
+.pg-study .study-active-courses .dash-table :is(th, td) {
+  padding: 14px 20px;
+}
+
+.pg-study .study-active-courses .dash-table th {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.pg-study .study-active-courses .dash-table th:last-child {
+  width: 25%;
+  min-width: 210px;
+}
+
+.pg-study .study-active-courses .dash-bar-fill {
+  background-color: var(--gold);
+}
+
+.pg-study .study-course-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pg-study .study-course-percent {
+  flex: none;
+  min-width: 4ch;
+  color: var(--text-main);
+  font: 700 0.8rem var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.pg-study :is(.study-course-credits, .study-course-grade) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.pg-study .study-active-courses .dash-table :is(th, td):nth-child(3) {
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+.pg-study .study-active-courses .dash-table {
+  min-width: 660px;
+}
+
+/* GPA: the result is the featured card, inputs remain familiar and precise. */
+.pg-study .study-gpa-result,
+.pg-study.study-target-card {
+  border: 2px solid var(--border-strong);
+}
+
+.pg-study .dash-gpa-box {
+  border: 1.5px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--bg-sub);
+  color: var(--text-main);
+}
+
+.pg-study .study-result-main {
+  display: flex;
+  flex: 1 1 500px;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+
+.pg-study .study-result-main > :last-child {
+  min-width: 0;
+}
+
+.pg-study .study-result-value {
+  font-size: 3rem;
+}
+
+.pg-study .dash-input {
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  box-shadow: none;
+}
+
+.pg-study .dash-input.dash-num {
+  font-family: var(--font-mono);
+}
+
+.pg-study .dash-input::placeholder {
+  color: var(--text-sub);
+  opacity: 1;
+}
+
+.pg-study .dash-input:hover:not(:disabled),
+.pg-study .dash-input:is(:focus, :focus-visible) {
+  border-color: var(--gold);
+  box-shadow: none;
+}
+
+.pg-study .dash-label {
+  color: var(--text-main);
+  line-height: 1.6;
+}
+
+.pg-study .study-letter-grade {
+  min-width: 34px;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.pg-study .study-grade-rule {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border: 1.5px solid var(--border-soft);
+  border-radius: 7px;
+  color: var(--text-sub);
+  font: 0.78rem var(--font-mono);
+}
+
+/* Curriculum: flat checklists, with earned credits kept beside each heading. */
+.pg-study .study-curriculum-progress {
+  padding: 14px 18px;
+}
+
+.pg-study .study-curriculum-progress .dash-card-title {
+  font-size: 1rem;
+}
+
+.pg-study .study-curriculum-progress .dash-bar-track {
+  height: 8px;
+}
+
+.pg-study .study-progress-total {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pg-study .study-progress-total > strong {
+  font: 700 1.4rem/1.3 var(--font-mono);
+  color: var(--text-main);
+}
+
+.pg-study .study-progress-total small {
+  font-size: 1rem;
+  color: var(--text-sub);
+}
+
+.pg-study .study-filters {
+  padding: 4px 0;
+}
+
+.pg-study .dash-chip.dash-chip--active,
+.pg-study .dash-chip.dash-chip--active:is(:hover, :active) {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 14%, var(--bg-card));
+  color: var(--text-main);
+  box-shadow: none;
+}
+
+.pg-study .study-semester-list {
+  list-style: none;
+  gap: 14px;
+  padding: 0;
+  margin: 0;
+}
+
+.pg-study .study-semester-list > li {
+  min-width: 0;
+}
+
+.pg-study .study-semester {
+  padding: 0;
+  overflow: hidden;
+}
+
+.pg-study .study-semester-head {
+  margin: 0;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--bg-sub);
+}
+
+.pg-study .study-semester-head .dash-card-title {
+  font-size: 1.05rem;
+}
+
+.pg-study .study-semester--current {
+  border: 2px solid var(--gold);
+}
+
+.pg-study .study-semester-progress {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pg-study .study-semester-progress .dash-bar-track {
+  width: 120px;
+  height: 7px;
+}
+
+.pg-study .study-semester-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pg-study .study-semester-credits {
+  font-size: 0.8rem;
+  color: var(--text-sub);
+}
+
+.pg-study .study-semester-credits strong {
+  color: var(--text-main);
+}
+
+.pg-study .study-semester .dash-table-wrap {
+  border: 0;
+  border-radius: 0;
+}
+
+.pg-study .study-semester .dash-table {
+  min-width: 580px;
+}
+
+.pg-study .study-semester .dash-table :is(th, td) {
+  padding: 10px 18px;
+}
+
+.pg-study .study-semester .dash-table th {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  background: var(--bg-card);
+  color: var(--text-sub);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.pg-study .study-semester .dash-table :is(th, td):first-child {
+  width: 120px;
+}
+
+.pg-study .study-semester .dash-table :is(th, td):nth-child(3) {
+  width: 90px;
+}
+
+.pg-study .study-semester .dash-table :is(th, td):last-child {
+  width: 140px;
+  text-align: right;
+}
+
+.pg-study .study-semester .dash-table th:nth-child(3),
+.pg-study .study-semester .dash-table th:last-child {
+  text-align: right;
+}
+
+.pg-study .study-course-detail {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-sub);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+
+.pg-study .study-course-status {
+  gap: 6px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+
+.pg-study .study-course-status--da-hoc {
+  border-color: var(--green-done);
+  background: var(--bg-card);
+  color: var(--green-done);
+}
+
+.pg-study .study-course-status--dang-hoc {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 12%, var(--bg-card));
+  color: var(--text-main);
+}
+
+.pg-study .study-course-status--dang-hoc::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: var(--gold);
+}
+
+.pg-study .study-course-status--chua-hoc {
+  color: var(--text-sub);
+}
+
+/* The search is an action supplied by this page, outside the shared header. */
+.dash-hero-search.study-search,
+.dash-hero-search.study-search:hover {
+  border: 1.5px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-card);
+  color: var(--text-sub);
+  box-shadow: none;
+}
+
+.dash-hero-search.study-search input {
+  color: var(--text-main);
+  font-family: var(--font-sans);
+}
+
+.dash-hero-search.study-search input::placeholder {
+  color: var(--text-sub);
+  opacity: 1;
+}
+
+.dash-hero-search.study-search:focus-within {
+  border-color: var(--gold);
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+.pg-study :is(.kma-state-box, .kma-skeleton-card, .dash-state-box) {
+  border: 1.5px solid var(--border-soft);
+  border-radius: 9px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  box-shadow: none;
+}
+
+.pg-study .kma-state-desc,
+.pg-study .kma-state-box .kma-state-icon {
+  background: transparent;
+  color: var(--text-sub);
+}
+
+.pg-study .kma-state-box .kma-state-icon,
+.pg-study .kma-skeleton-row {
+  border-color: var(--border-soft);
+}
+
+.pg-study :is(.kma-skeleton-line, .kma-skeleton-block) {
+  background: var(--bg-sub);
+  animation: none;
+}
+
+@media (max-width: 760px) {
+  .pg-study .study-result-main {
+    flex-wrap: wrap;
+  }
+
+  .pg-study .dash-study-top-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pg-study .study-summary-card {
+    grid-template-rows: auto minmax(46px, 1fr) auto;
+  }
+
+  .pg-study .study-active-courses > .dash-card-head {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-study *,
+  .pg-study *::before,
+  .pg-study *::after {
+    transition: none;
+    animation: none;
+  }
+
+  .pg-study .dash-card--hover:not(.kma-tilt-card):hover,
+  .pg-study .study-summary-card:is(:hover, :focus-visible) .study-shortcut-arrow,
+  .pg-study :is(.dash-btn, .dash-chip, .dash-mini-icon-btn, .kma-state-btn):hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* Hub only: keep the curriculum/GPA routes' existing styles independent. */
+.pg-study--hub.dash-main {
+  --study-hub-accent: var(--brand-red);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1240px;
+  padding: 12px 22px 56px;
+}
+html[data-theme="dark"] .pg-study--hub.dash-main {
+  --study-hub-accent: color-mix(in srgb, var(--brand-red-hover), var(--tag-noti-text));
+}
+.pg-study--hub > .dash-stack { gap: 14px; }
+.pg-study--hub .study-hub-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: 14px; }
+.pg-study--hub :is(.study-active-courses, .study-actions) { border: 1.5px solid var(--border-soft); }
+.pg-study--hub .study-active-courses > .dash-card-head { flex-wrap: nowrap; align-items: flex-start; gap: 8px; padding: 16px; }
+.pg-study--hub .study-active-heading { gap: 6px 8px; }
+.pg-study--hub .study-active-heading .dash-badge { font-size: 0.6875rem; white-space: nowrap; }
+.pg-study--hub .dash-card-title { font-size: 1.125rem; }
+.pg-study--hub .study-section-copy { margin-top: 6px; color: var(--text-sub); font-size: 0.75rem; }
+.pg-study--hub .study-hub-link { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 4px 0; border-radius: 3px; color: var(--study-hub-accent); font: 600 0.75rem / 1.5 var(--font-sans); text-decoration: none; }
+.pg-study--hub .study-hub-link:hover { text-decoration: underline; }
+.pg-study--hub :is(.study-hub-link, .study-action):focus-visible { outline: 3px solid var(--gold-ink); outline-offset: 3px; }
+.pg-study--hub .study-active-courses .dash-table { width: 100%; min-width: 0; table-layout: fixed; }
+.pg-study--hub .study-col-code { width: 84px; }
+.pg-study--hub .study-col-credits { width: 34px; }
+.pg-study--hub .study-col-format { width: 134px; }
+.pg-study--hub .study-col-progress { width: 146px; }
+.pg-study--hub .study-active-courses .dash-table :is(th, td) { padding: 13px 10px; overflow-wrap: anywhere; }
+.pg-study--hub .study-active-courses .dash-table th { padding-top: 9px; padding-bottom: 9px; border-bottom: 1px solid var(--border-soft); background: var(--bg-card); color: var(--text-sub); font-size: 0.75rem; }
+.pg-study--hub .study-active-courses .dash-table th:last-child { width: auto; min-width: 0; }
+.pg-study--hub .study-active-courses .study-code-chip { padding: 3px 0; border: 0; background: none; font-size: 0.75rem; }
+.pg-study--hub .study-active-courses td .dash-badge { display: inline; padding: 0; border: 0; background: none; color: var(--text-sub); font-size: 0.75rem; line-height: 1.5; white-space: normal; }
+.pg-study--hub .study-course-name { font-size: 0.8125rem; line-height: 1.5; }
+.pg-study--hub .study-course-progress { gap: 6px; }
+.pg-study--hub .study-course-percent { min-width: 4ch; font-size: 0.6875rem; }
+.pg-study--hub .study-course-progress .dash-bar-track { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); flex: 1; gap: 2px; min-width: 0; height: 10px; overflow: hidden; border: 0; border-radius: 0; background: none; }
+.pg-study--hub .study-course-progress .dash-bar-track > span { min-width: 0; overflow: hidden; border: 1px solid var(--border-strong); background: var(--bg-sub); }
+.pg-study--hub .study-course-progress .dash-bar-fill { display: block; height: 100%; background: var(--study-hub-accent); transition: none; }
+.pg-study--hub .study-actions { padding: 16px; }
+.pg-study--hub .study-action-list { margin: 12px 0 0; padding: 0; list-style: none; }
+.pg-study--hub .study-action-list li + li { border-top: 1px solid var(--border-soft); }
+.pg-study--hub .study-action { display: grid; grid-template-columns: 19px minmax(0, 1fr) 16px; align-items: center; gap: 10px; min-height: 75px; padding: 12px 7px; border: 1px solid transparent; border-radius: 6px; color: var(--text-main); text-decoration: none; transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease; }
+.pg-study--hub .study-action > svg { color: var(--text-sub); }
+.pg-study--hub .study-action strong { display: block; font: 600 0.8125rem / 1.5 var(--font-sans); }
+.pg-study--hub .study-action small { display: block; margin-top: 3px; color: var(--text-sub); font: 400 0.6875rem / 1.5 var(--font-sans); }
+.pg-study--hub .study-action:is(:hover, :focus-visible) { border-color: var(--gold); background: var(--bg-sub); transform: translateY(-2px); }
+
+@media (max-width: 1050px) {
+  .pg-study--hub .study-hub-body { grid-template-columns: minmax(0, 1fr); }
+  .pg-study--hub .study-action-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+  .pg-study--hub .study-action-list li:nth-child(2) { border-top: 0; }
+}
+@media (max-width: 720px) {
+  .pg-study--hub.dash-main { padding: 8px 12px 40px; }
+  .pg-study--hub .study-active-courses > .dash-card-head { flex-wrap: wrap; }
+  .pg-study--hub .study-action-list { grid-template-columns: minmax(0, 1fr); }
+  .pg-study--hub .study-action-list li:nth-child(2) { border-top: 1px solid var(--border-soft); }
+}
+@media (max-width: 640px) {
+  .pg-study--hub .study-active-courses .dash-table { min-width: 620px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-study--hub .study-action { transition: none; }
+  .pg-study--hub .study-action:is(:hover, :focus-visible) { transform: none; }
+}

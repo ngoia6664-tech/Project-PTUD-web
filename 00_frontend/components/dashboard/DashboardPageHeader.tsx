@@ -1,70 +1,90 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ArrowLeft, type LucideIcon } from "lucide-react";
+import "./page-header-pixel.css";
 
 /**
- * Page Header gọn cho tất cả trang con khu sinh viên (đặc tả Q1, cao ~110–140px):
- * Breadcrumb + tiêu đề Lora + mô tả một dòng + vùng nút hành động chính bên phải.
+ * Hero dùng chung cho GPA / Chương trình / Hồ sơ: cao đúng 220px,
+ * trái = icon khung + tiêu đề lớn + mô tả một dòng + hành động/số liệu,
+ * phải = cảnh pixel thuần CSS (không breadcrumb, không ảnh).
  */
 
-export interface BreadcrumbItem {
-  label: string;
-  href?: string;
-}
-
 interface DashboardPageHeaderProps {
-  breadcrumbs: BreadcrumbItem[];
+  icon: LucideIcon;
   title: string;
   titleHighlight?: string;
   description: string;
+  scene: "ledger" | "road" | "card";
   actions?: React.ReactNode;
   meta?: React.ReactNode;
+  /** Nút quay lại trang cha (trang con không có tab riêng trên thanh điều hướng). */
+  back?: { href: string; label: string };
 }
 
 export default function DashboardPageHeader({
-  breadcrumbs,
+  icon: Icon,
   title,
   titleHighlight,
   description,
+  scene,
   actions,
   meta,
+  back,
 }: DashboardPageHeaderProps) {
   return (
-    <header className="dash-page-header">
-      <div className="dash-page-header-inner">
-        <div className="dash-page-header-main">
-          <nav className="dash-breadcrumb" aria-label="Đường dẫn trang">
-            {breadcrumbs.map((crumb, idx) => (
-              <span
-                key={`${crumb.label}-${idx}`}
-                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-              >
-                {idx > 0 && <ChevronRight size={13} aria-hidden="true" />}
-                {crumb.href ? (
-                  <Link href={crumb.href}>{crumb.label}</Link>
-                ) : (
-                  <span aria-current="page" style={{ color: "#1e1916", fontWeight: 600 }}>
-                    {crumb.label}
-                  </span>
-                )}
-              </span>
-            ))}
-          </nav>
-
-          <h1 className="dash-page-header-title">
+    <header className="sub-hero">
+      {back && (
+        <Link href={back.href} className="sub-hero-back">
+          <ArrowLeft size={16} aria-hidden="true" />
+          {back.label}
+        </Link>
+      )}
+      <div className="sub-hero-copy">
+        <div className="sub-hero-titlebar">
+          <span className="sub-hero-logo" aria-hidden="true">
+            <Icon size={32} strokeWidth={2.2} />
+          </span>
+          <h1 className="sub-hero-title">
             {title}
-            {titleHighlight ? (
-              <>
-                {" "}
-                <span>{titleHighlight}</span>
-              </>
-            ) : null}
+            {titleHighlight && <> <span>{titleHighlight}</span></>}
           </h1>
-
-          <p className="dash-page-header-desc">{description}</p>
-          {meta && <div className="dash-page-header-meta">{meta}</div>}
         </div>
-
-        {actions && <div className="dash-page-header-actions">{actions}</div>}
+        <p className="sub-hero-desc" title={description}>{description}</p>
+        {(actions || meta) && (
+          <div className="sub-hero-tools">
+            {actions}
+            {meta && <div className="sub-hero-meta">{meta}</div>}
+          </div>
+        )}
+      </div>
+      <div className={`sub-hero-scene sub-hero-scene--${scene}`} aria-hidden="true">
+        {scene === "ledger" && (
+          <>
+            <span className="sh-page">
+              <i /><i /><i /><i /><i />
+            </span>
+            <span className="sh-coin" />
+            <span className="sh-coin sh-coin--b" />
+          </>
+        )}
+        {scene === "road" && (
+          <>
+            <span className="sh-road">
+              {[1, 2, 3, 4, 5].map((n) => <span key={n} className={`sh-seg sh-seg--${n}`} />)}
+              <span className="sh-node sh-node--done sh-node--1" />
+              <span className="sh-node sh-node--done sh-node--2" />
+              <span className="sh-node sh-node--now sh-node--3" />
+              <span className="sh-node sh-node--todo sh-node--4" />
+              <span className="sh-node sh-node--todo sh-node--5" />
+              <span className="sh-flag" />
+            </span>
+          </>
+        )}
+        {scene === "card" && (
+          <span className="sh-id">
+            <b className="sh-id-photo" />
+            <i /><i /><i />
+          </span>
+        )}
       </div>
     </header>
   );

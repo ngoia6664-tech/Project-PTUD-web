@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Newspaper, Pin } from "lucide-react";
+import { Newspaper } from "lucide-react";
 import {
   DataSkeleton,
   EmptyState,
   ErrorState,
 } from "@/components/ui/DataStates";
 import { NEWS_CATEGORY_LABELS, type NewsPost } from "@/lib/mock/dashboard";
+import "./overview-pixel.css";
 
 /**
  * Khối hiển thị 3 tin tức mới nhất từ Học viện trên trang Tổng quan (/dashboard).
@@ -25,20 +26,13 @@ export default function LatestNewsCard({
   onRetry,
 }: LatestNewsCardProps) {
   return (
-    <section className="dash-card">
-      <div className="dash-card-head">
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <h2 className="dash-card-title">
-            <Newspaper size={19} color="#8b1218" />
-            3 tin mới nhất
-          </h2>
-        </div>
-        <Link
-          href="/dashboard/news"
-          className="dash-btn dash-btn--outline-crimson dash-btn--sm"
-        >
-          Tất cả tin
-        </Link>
+    <section className="ov-box ov-panel" aria-labelledby="ov-news-title">
+      <div className="ov-panel-head">
+        <h2 className="ov-panel-title" id="ov-news-title">
+          <Newspaper size={17} aria-hidden="true" />
+          Tin tức &amp; thông báo
+        </h2>
+        <Link href="/dashboard/news" className="ov-link">Xem tất cả ›</Link>
       </div>
 
       {loading ? (
@@ -55,33 +49,19 @@ export default function LatestNewsCard({
           description="Hiện chưa có thông báo nào từ Học viện."
         />
       ) : (
-        <div className="dash-mini-news-list">
+        <div>
           {posts.slice(0, 3).map((post) => (
             <Link
               key={post.id}
               href={`/dashboard/news?post=${encodeURIComponent(post.id)}`}
-              className="dash-mini-news-item"
+              className="ov-news-row"
             >
-              <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                {post.isPinned && (
-                  <span className="dash-badge dash-badge--gold">
-                    <Pin size={11} />
-                    Ghim
-                  </span>
-                )}
-                {post.isNew && (
-                  <span className="dash-badge dash-badge--crimson">Mới</span>
-                )}
-                <span className="dash-badge">
-                  {NEWS_CATEGORY_LABELS[post.category]}
-                </span>
-              </div>
-              <strong style={{ fontSize: "0.9rem", color: "#1e1916" }}>
-                {post.title}
-              </strong>
-              <span style={{ fontSize: "0.76rem", color: "#6e6359" }}>
-                {post.sourceName} •{" "}
-                {new Date(post.publishedAt).toLocaleDateString("vi-VN")}
+              <span className={`ov-pill ov-pill--${post.category}`}>
+                {NEWS_CATEGORY_LABELS[post.category]}
+              </span>
+              <span className="ov-ell">{post.title}</span>
+              <span className="ov-date">
+                {new Date(post.publishedAt).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" })}
               </span>
             </Link>
           ))}

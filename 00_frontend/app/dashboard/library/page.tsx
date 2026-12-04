@@ -1,33 +1,36 @@
 "use client";
 
-import { useState } from "react";
-import {
-  ArrowRight,
-  BookOpen,
-  Download,
-  Heart,
-  Layers,
-  Search,
-  Upload,
-} from "lucide-react";
-import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
+import { Fragment, useRef, useState, useSyncExternalStore } from "react";
+import { Heart, Search, SlidersHorizontal, X } from "lucide-react";
 import LibraryCard from "@/components/dashboard/LibraryCard";
+import LibraryHero from "@/components/dashboard/LibraryHero";
 import {
   DataSkeleton,
   EmptyState,
   ErrorState,
 } from "@/components/ui/DataStates";
-import KmaTiltCard from "@/components/ui/KmaTiltCard";
 import { useDemoState } from "@/components/ui/useDemoState";
+import BottomSheet from "@/components/ui/BottomSheet";
+import KmaSelect from "@/components/ui/KmaSelect";
+import LoadMore, { usePagedSlice } from "@/components/ui/LoadMore";
+import ScrollTopButton from "@/components/ui/ScrollTopButton";
 import { MOCK_LIBRARY_RESPONSE, type DocumentItem } from "@/lib/mock/dashboard";
+import "@/components/dashboard/library-pixel.css";
+import "@/components/dashboard/library-mobile.css";
 
-/**
- * Trang Thư viện tài liệu (/dashboard/library) theo đặc tả A7:
- * - Page header gọn + 3 số liệu nhỏ + nút "Đóng góp tài liệu"
- * - Banner "Tài liệu nổi bật" mảnh (<= 120px)
- * - Thanh lọc dính khi cuộn (tìm, Môn, Loại, Yêu thích, sắp xếp)
- * - Lưới thẻ tài liệu + hỗ trợ ?demo=loading|empty|error.
- */
+const PAGE_SIZE = 8;
+// The old featured banner points to this AT1811 document (24.891 downloads).
+const FEATURED_DOCUMENT_ID = "doc_001";
+
+const MOBILE_VIEWPORT = "(max-width: 767px)";
+function subscribeToMobileViewport(onChange: () => void) {
+  const viewport = window.matchMedia(MOBILE_VIEWPORT);
+  viewport.addEventListener("change", onChange);
+  return () => viewport.removeEventListener("change", onChange);
+}
+const getMobileViewport = () => window.matchMedia(MOBILE_VIEWPORT).matches;
+const getServerViewport = () => false;
+
 export default function DashboardLibraryPage() {
   const { demoMode, retryDemo } = useDemoState();
   const [docs, setDocs] = useState<DocumentItem[]>(MOCK_LIBRARY_RESPONSE.data);
@@ -36,18 +39,40 @@ export default function DashboardLibraryPage() {
   const [selectedType, setSelectedType] = useState("all");
   const [sortBy, setSortBy] = useState<"downloads" | "newest">("downloads");
   const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [page, setPage] = useState(1);
   const [showContribute, setShowContribute] = useState(false);
   const [contribTitle, setContribTitle] = useState("");
   const [contribNotice, setContribNotice] = useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const isMobile = useSyncExternalStore(subscribeToMobileViewport, getMobileViewport, getServerViewport);
+  const documentListRef = useRef<HTMLDivElement>(null);
 
-  const courseOptions = Array.from(
-    new Map(docs.map((d) => [d.courseCode, d.courseName])).entries(),
+  const courses = new Map<string, { code: string; name: string; count: number }>();
+  for (const doc of docs) {
+    const code = doc.courseCode || doc.courseName;
+    const course = courses.get(code);
+    if (course) course.count += 1;
+    else courses.set(code, { code, name: doc.courseName || code, count: 1 });
+  }
+  const subjects = Array.from(courses.values()).sort(
+    (a, b) => b.count - a.count || a.code.localeCompare(b.code, "vi"),
   );
+
+  function selectCourse(code: string) {
+    setSelectedCourse(code);
+    setPage(1);
+  }
+
+  function handleQueryChange(value: string) {
+    setQuery(value);
+    setPage(1);
+  }
 
   function handleToggleFavorite(id: string) {
     setDocs((prev) =>
       prev.map((d) => (d.id === id ? { ...d, isFavorite: !d.isFavorite } : d)),
     );
+    if (onlyFavorites) setPage(1);
   }
 
   function handleSubmitContribute(e: React.FormEvent) {
@@ -64,7 +89,10 @@ export default function DashboardLibraryPage() {
   const keyword = query.trim().toLowerCase();
   const filteredDocs = docs
     .filter((doc) => {
-      if (selectedCourse !== "all" && doc.courseCode !== selectedCourse) {
+      if (
+        selectedCourse !== "all" &&
+        (doc.courseCode || doc.courseName) !== selectedCourse
+      ) {
         return false;
       }
       if (selectedType !== "all" && doc.fileType !== selectedType) {
@@ -79,61 +107,128 @@ export default function DashboardLibraryPage() {
         doc.uploadedBy.toLowerCase().includes(keyword)
       );
     })
-    .sort((a, b) =>
-      sortBy === "downloads"
+    .sort((a, b) => {
+      const pinned = Number(b.id === FEATURED_DOCUMENT_ID) - Number(a.id === FEATURED_DOCUMENT_ID);
+      return pinned || (sortBy === "downloads"
         ? b.downloads - a.downloads
-        : b.uploadedAt.localeCompare(a.uploadedAt),
-    );
+        : b.uploadedAt.localeCompare(a.uploadedAt));
+    });
+
+  const total = demoMode === "empty" ? 0 : filteredDocs.length;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const firstIndex = (currentPage - 1) * PAGE_SIZE;
+  const pageDocs = filteredDocs.slice(firstIndex, firstIndex + PAGE_SIZE);
+  const { visibleItems: mobileDocs, remaining, loadMore } = usePagedSlice(
+    filteredDocs,
+    10,
+    JSON.stringify([query, selectedCourse, selectedType, sortBy, onlyFavorites, isMobile]),
+  );
+  const activeFilterCount = Number(selectedCourse !== "all") + Number(selectedType !== "all")
+    + Number(sortBy !== "downloads") + Number(onlyFavorites);
+  const pageNumbers = Array.from({ length: pageCount }, (_, i) => i + 1).filter(
+    (number) =>
+      pageCount <= 7 ||
+      number === 1 ||
+      number === pageCount ||
+      Math.abs(number - currentPage) <= 1,
+  );
 
   function resetFilters() {
     setQuery("");
     setSelectedCourse("all");
     setSelectedType("all");
     setOnlyFavorites(false);
+    if (isMobile) setSortBy("downloads");
+    setPage(1);
     retryDemo();
   }
 
-  return (
-    <>
-      <DashboardPageHeader
-        breadcrumbs={[
-          { label: "Tổng quan", href: "/dashboard" },
-          { label: "Học tập", href: "/dashboard/study" },
-          { label: "Thư viện tài liệu" },
-        ]}
-        title="Thư viện"
-        titleHighlight="tài liệu"
-        description="Kho bài giảng, slide, đề thi các năm và tài liệu ôn tập chính thống dành cho sinh viên KMA."
-        meta={
-          <>
-            <span className="dash-header-stat">
-              <Layers size={14} color="#7d5616" />
-              <strong>5.428+</strong> tài liệu
-            </span>
-            <span className="dash-header-stat">
-              <BookOpen size={14} color="#7d5616" />
-              <strong>62</strong> môn học
-            </span>
-            <span className="dash-header-stat">
-              <Download size={14} color="#7d5616" />
-              <strong>186.320+</strong> lượt tải
-            </span>
-          </>
-        }
-        actions={
-          <button
-            type="button"
-            className="dash-btn dash-btn--primary dash-btn--sm"
-            onClick={() => setShowContribute((v) => !v)}
-          >
-            <Upload size={14} />
-            Đóng góp tài liệu
-          </button>
-        }
-      />
+  function handleLoadMore() {
+    const nextIndex = mobileDocs.length + 1;
+    loadMore();
+    window.requestAnimationFrame(() => {
+      documentListRef.current
+        ?.querySelector<HTMLButtonElement>(`.dash-doc-card:nth-child(${nextIndex}) button`)
+        ?.focus();
+    });
+  }
 
-      <main className="dash-main">
-        <div className="dash-stack">
+  const filterControls = (
+    <div className="library-filter-controls">
+      <div className="dash-field">
+        <span className="dash-label">Môn học</span>
+        <KmaSelect
+          value={selectedCourse}
+          onChange={selectCourse}
+          ariaLabel="Lọc theo môn học"
+          options={[{ value: "all", label: "Môn học: Tất cả" }, ...subjects.map(({ code, name }) => ({ value: code, label: `${code} — ${name}` }))]}
+        />
+      </div>
+
+      <div className="dash-field">
+        <span className="dash-label">Loại tài liệu</span>
+        <KmaSelect
+          value={selectedType}
+          onChange={(value) => {
+            setSelectedType(value);
+            setPage(1);
+          }}
+          ariaLabel="Lọc theo loại tài liệu"
+          options={[
+            { value: "all", label: "Loại: Tất cả" },
+            { value: "PDF", label: "PDF" },
+            { value: "SLIDE", label: "SLIDE" },
+            { value: "DE-THI", label: "Đề thi" },
+            { value: "DOC", label: "DOC" },
+          ]}
+        />
+      </div>
+
+      <div className="dash-field">
+        <span className="dash-label">Sắp xếp</span>
+        <KmaSelect<"downloads" | "newest">
+          value={sortBy}
+          onChange={(value) => {
+            setSortBy(value);
+            setPage(1);
+          }}
+          ariaLabel="Sắp xếp tài liệu"
+          options={[{ value: "downloads", label: "Tải nhiều nhất" }, { value: "newest", label: "Mới nhất" }]}
+        />
+      </div>
+
+      <button
+        type="button"
+        aria-pressed={onlyFavorites}
+        className={`dash-chip library-favorites ${onlyFavorites ? "dash-chip--active" : ""}`}
+        onClick={() => {
+          setOnlyFavorites((v) => !v);
+          setPage(1);
+        }}
+      >
+        <Heart size={14} fill={onlyFavorites ? "currentColor" : "none"} />
+        Yêu thích
+        <span className="library-favorite-count">
+          ({docs.filter((d) => d.isFavorite).length})
+        </span>
+        <span className="library-favorite-switch" aria-hidden="true" />
+      </button>
+    </div>
+  );
+
+  return (
+      <main className="dash-main pg-library library-mobile">
+        <div className="dash-stack library-stack">
+          <LibraryHero
+            documents={docs}
+            query={query}
+            onQueryChange={handleQueryChange}
+            onViewDocument={(doc) => window.alert(`Chi tiết tài liệu mẫu: ${doc.title}\nMôn: ${doc.courseName}`)}
+            showContribute={showContribute}
+            hasContributeNotice={contribNotice !== null}
+            onContribute={() => setShowContribute((value) => !value)}
+          />
           {contribNotice && (
             <div className="dash-toast" role="status">
               {contribNotice}
@@ -143,6 +238,7 @@ export default function DashboardLibraryPage() {
           {/* Form đóng góp tài liệu chờ duyệt (đặc tả A7) */}
           {showContribute && (
             <form
+              id="library-contribute"
               className="dash-card dash-stack"
               style={{ gap: 12 }}
               onSubmit={handleSubmitContribute}
@@ -185,123 +281,70 @@ export default function DashboardLibraryPage() {
             </form>
           )}
 
-          {/* Banner "Tài liệu nổi bật" mảnh với hiệu ứng nghiêng 3D tinh tế */}
-          <KmaTiltCard
-            as="section"
-            maxTilt={2.2}
-            className="dash-crimson-banner dash-crimson-banner--compact"
-          >
-            <div>
-              <span
-                style={{
-                  fontSize: "0.72rem",
-                  fontWeight: 700,
-                  letterSpacing: "0.08em",
-                  color: "#f5dfae",
-                  textTransform: "uppercase",
-                }}
-              >
-                Tài liệu nổi bật
+          <div className="library-workspace">
+          <div className="dash-card dash-library-sticky-bar library-toolbar">
+            {isMobile ? (
+              <div className="library-mobile-search-row">
+                <form className="library-mobile-search" role="search" onSubmit={(event) => event.preventDefault()}>
+                  <Search size={18} aria-hidden="true" />
+                  <input
+                    type="search"
+                    placeholder="Tìm tài liệu, môn học, tác giả..."
+                    value={query}
+                    onChange={(event) => handleQueryChange(event.target.value)}
+                    aria-label="Tìm kiếm tài liệu"
+                    aria-controls="library-documents"
+                  />
+                </form>
+                <button
+                  type="button"
+                  className="kma-mobile-control library-mobile-filter-button"
+                  aria-haspopup="dialog"
+                  aria-expanded={filtersOpen}
+                  aria-controls="library-mobile-filters"
+                  onClick={() => setFiltersOpen(true)}
+                >
+                  <SlidersHorizontal size={17} aria-hidden="true" />
+                  Bộ lọc <span className="library-mobile-filter-count">({activeFilterCount})</span>
+                </button>
+              </div>
+            ) : filterControls}
+
+              <span className="library-result-count" role="status" aria-live="polite">
+                {demoMode === "loading" ? "Đang tải tài liệu..." : demoMode === "error" ? "" : (
+                  <>Hiển thị <strong>{total ? (isMobile ? 1 : firstIndex + 1) : 0}–{isMobile ? Math.min(mobileDocs.length, total) : Math.min(firstIndex + PAGE_SIZE, total)}</strong> trên <strong>{total}</strong> tài liệu</>
+                )}
               </span>
-              <h3>Bộ bài giảng chuyên ngành An toàn thông tin</h3>
-              <p style={{ fontSize: "0.84rem" }}>
-                Khoa An toàn thông tin • PDF • 12 chương • 24.891 lượt tải
-              </p>
-            </div>
-
-            <button
-              type="button"
-              className="dash-btn dash-btn--cream dash-btn--sm"
-              onClick={() => setSelectedCourse("AT1811")}
-            >
-              Xem ngay
-              <ArrowRight size={14} className="dash-cta-arrow" />
-            </button>
-          </KmaTiltCard>
-
-          {/* Thanh lọc dính khi cuộn (đặc tả A7) */}
-          <div className="dash-card dash-library-sticky-bar">
-            <div style={{ position: "relative", flex: 1, minWidth: 210 }}>
-              <Search
-                size={16}
-                color="#5c5249"
-                style={{
-                  position: "absolute",
-                  left: 12,
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                }}
-              />
-              <input
-                type="search"
-                className="dash-input"
-                style={{ paddingLeft: 36 }}
-                placeholder="Tìm tài liệu, môn học, tác giả..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                aria-label="Tìm kiếm tài liệu"
-              />
-            </div>
-
-            <select
-              className="dash-select"
-              style={{ width: "auto", minWidth: 180 }}
-              value={selectedCourse}
-              onChange={(e) => setSelectedCourse(e.target.value)}
-              aria-label="Lọc theo môn học"
-            >
-              <option value="all">Môn học: Tất cả</option>
-              {courseOptions.map(([code, name]) => (
-                <option key={code} value={code}>
-                  {code} — {name}
-                </option>
-              ))}
-            </select>
-
-            <select
-              className="dash-select"
-              style={{ width: "auto", minWidth: 136 }}
-              value={selectedType}
-              onChange={(e) => setSelectedType(e.target.value)}
-              aria-label="Lọc theo loại tài liệu"
-            >
-              <option value="all">Loại: Tất cả</option>
-              <option value="PDF">PDF</option>
-              <option value="SLIDE">SLIDE</option>
-              <option value="DE-THI">Đề thi</option>
-              <option value="DOC">DOC</option>
-            </select>
-
-            <select
-              className="dash-select"
-              style={{ width: "auto", minWidth: 150 }}
-              value={sortBy}
-              onChange={(e) =>
-                setSortBy(e.target.value as "downloads" | "newest")
-              }
-              aria-label="Sắp xếp tài liệu"
-            >
-              <option value="downloads">Tải nhiều nhất</option>
-              <option value="newest">Mới nhất</option>
-            </select>
-
-            <button
-              type="button"
-              aria-pressed={onlyFavorites}
-              className={`dash-chip ${onlyFavorites ? "dash-chip--active" : ""}`}
-              onClick={() => setOnlyFavorites((v) => !v)}
-            >
-              <Heart size={14} />
-              Yêu thích ({docs.filter((d) => d.isFavorite).length})
-            </button>
+            {(selectedCourse !== "all" || selectedType !== "all" || keyword || onlyFavorites) && (
+              <div className="library-filter-chips" aria-label="Bộ lọc đang áp dụng">
+                <span>Đang lọc:</span>
+                {selectedCourse !== "all" && (
+                  <button type="button" onClick={() => selectCourse("all")} aria-label={`Bỏ lọc môn ${selectedCourse}`}>
+                    {selectedCourse}<X size={12} aria-hidden="true" />
+                  </button>
+                )}
+                {selectedType !== "all" && (
+                  <button type="button" onClick={() => { setSelectedType("all"); setPage(1); }} aria-label="Bỏ lọc loại tài liệu">
+                    {selectedType === "DE-THI" ? "Đề thi" : selectedType}<X size={12} aria-hidden="true" />
+                  </button>
+                )}
+                {keyword && (
+                  <button type="button" onClick={() => { setQuery(""); setPage(1); }} aria-label="Bỏ từ khóa tìm kiếm">
+                    <span>“{query.trim()}”</span><X size={12} aria-hidden="true" />
+                  </button>
+                )}
+                {onlyFavorites && (
+                  <button type="button" onClick={() => { setOnlyFavorites(false); setPage(1); }} aria-label="Bỏ lọc yêu thích">
+                    Yêu thích<X size={12} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
-          <section>
+          <section id="library-documents" className="library-document-scroll" aria-labelledby="library-results-title" tabIndex={0}>
             <div className="dash-section-head">
-              <h2 className="dash-section-title">Danh sách tài liệu</h2>
-              <span style={{ fontSize: "0.84rem", color: "#5c5249" }}>
-                Hiển thị <strong>{filteredDocs.length}</strong> tài liệu
-              </span>
+              <h2 className="dash-section-title" id="library-results-title">Danh sách tài liệu</h2>
             </div>
 
             {demoMode === "loading" ? (
@@ -320,19 +363,81 @@ export default function DashboardLibraryPage() {
                 onAction={resetFilters}
               />
             ) : (
-              <div className="dash-library-grid kma-stagger">
-                {filteredDocs.map((doc) => (
+              <div ref={documentListRef} id="library-document-list" className="dash-library-grid">
+                {(isMobile ? mobileDocs : pageDocs).map((doc) => (
                   <LibraryCard
                     key={doc.id}
                     doc={doc}
+                    featured={doc.id === FEATURED_DOCUMENT_ID}
                     onToggleFavorite={handleToggleFavorite}
                   />
                 ))}
               </div>
             )}
+
+            {isMobile && demoMode === "normal" && filteredDocs.length > 0 && (
+              <LoadMore remaining={remaining} onClick={handleLoadMore} controls="library-document-list" />
+            )}
+
+            {!isMobile && demoMode !== "loading" && demoMode !== "error" && pageCount > 1 && (
+              <nav className="library-pagination" aria-label="Phân trang tài liệu">
+                <button
+                  type="button"
+                  className="library-page-button"
+                  disabled={currentPage === 1}
+                  onClick={() => setPage(currentPage - 1)}
+                  aria-controls="library-documents"
+                >
+                  Trước
+                </button>
+                {pageNumbers.map((number, index) => (
+                  <Fragment key={number}>
+                    {index > 0 && number - pageNumbers[index - 1] > 1 && (
+                      <span className="library-page-ellipsis" aria-hidden="true">…</span>
+                    )}
+                    <button
+                      type="button"
+                      className="library-page-button"
+                      aria-label={`Trang ${number}`}
+                      aria-current={number === currentPage ? "page" : undefined}
+                      aria-controls="library-documents"
+                      onClick={() => setPage(number)}
+                    >
+                      {number}
+                    </button>
+                  </Fragment>
+                ))}
+                <button
+                  type="button"
+                  className="library-page-button"
+                  disabled={currentPage === pageCount}
+                  onClick={() => setPage(currentPage + 1)}
+                  aria-controls="library-documents"
+                >
+                  Sau
+                </button>
+              </nav>
+            )}
           </section>
+          </div>
         </div>
+        {isMobile && (
+          <>
+            <BottomSheet open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Bộ lọc tài liệu">
+              <div id="library-mobile-filters" className="library-mobile-filter-sheet">
+                {filterControls}
+                <p className="library-mobile-filter-summary" role="status">
+                  {activeFilterCount} bộ lọc đang bật · {total} tài liệu
+                </p>
+                <div className="library-mobile-filter-actions">
+                  <button type="button" className="kma-mobile-control" onClick={resetFilters}>Xóa lọc</button>
+                  <button type="button" className="kma-mobile-control library-mobile-apply" onClick={() => setFiltersOpen(false)}>Áp dụng</button>
+                </div>
+              </div>
+            </BottomSheet>
+            <ScrollTopButton />
+          </>
+        )}
       </main>
-    </>
   );
 }

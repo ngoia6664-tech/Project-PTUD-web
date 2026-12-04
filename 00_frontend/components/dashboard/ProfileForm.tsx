@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { foxyReact } from "@/lib/foxyReact";
+import { useEffect, useState } from "react";
 import { KeyRound, Link2, Save, UserCheck } from "lucide-react";
-import type { User } from "@/lib/mock/dashboard";
+import { semesterFromAdmissionYear, type User } from "@/lib/mock/dashboard";
 
 /**
  * Giao diện Hồ sơ cá nhân gồm 3 khối rõ ràng:
@@ -21,6 +22,25 @@ export default function ProfileForm({ initialUser }: ProfileFormProps) {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const fullName = user.fullName?.trim() ?? "";
+  const initials = fullName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(-2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+  // Khóa hiện có chứa năm bắt đầu; không lấy ngày tạo tài khoản làm năm nhập học.
+  const admissionYear = user.cohort?.match(/\b(?:19|20)\d{2}\b/)?.[0];
+  // Tính sau khi mount: new Date() khi prerender làm lệch HTML và bị Next chặn.
+  const [level, setLevel] = useState<number | null>(null);
+  useEffect(() => {
+    const t = window.setTimeout(
+      () => setLevel(admissionYear ? semesterFromAdmissionYear(Number(admissionYear)) : null),
+      0,
+    );
+    return () => window.clearTimeout(t);
+  }, [admissionYear]);
 
   function showNotice(message: string) {
     setNotice(message);
@@ -30,22 +50,26 @@ export default function ProfileForm({ initialUser }: ProfileFormProps) {
   function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
     showNotice("Đã cập nhật thông tin cá nhân (dữ liệu mẫu trên trình duyệt).");
+    foxyReact("saved", "Đã lưu hồ sơ!");
   }
 
   function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
     if (!currentPassword || !newPassword) {
       showNotice("Vui lòng nhập mật khẩu hiện tại và mật khẩu mới.");
+      foxyReact("error", "Thiếu mật khẩu rồi.");
       return;
     }
     if (newPassword !== confirmPassword) {
       showNotice("Xác nhận mật khẩu mới chưa khớp.");
+      foxyReact("error", "Mật khẩu chưa khớp.");
       return;
     }
     setCurrentPassword("");
     setNewPassword("");
     setConfirmPassword("");
     showNotice("Đã gửi yêu cầu đổi mật khẩu (giao diện mẫu).");
+    foxyReact("success", "Đã đổi mật khẩu!");
   }
 
   function handleToggleGoogle() {
@@ -70,14 +94,39 @@ export default function ProfileForm({ initialUser }: ProfileFormProps) {
       )}
 
       <div className="dash-profile-grid">
+        <section className="profile-id-card" aria-labelledby="profile-id-title">
+          <div className="profile-id-band">
+            <span className="profile-id-shield" aria-hidden="true">KMA</span>
+            <div>
+              <span className="profile-id-academy">Học viện Kỹ thuật Mật mã</span>
+              <h2 id="profile-id-title">Thẻ sinh viên</h2>
+            </div>
+          </div>
+          <div className="profile-id-body">
+            <div className="profile-id-portrait">
+              <div className="profile-id-avatar" aria-hidden="true">{initials || user.avatarInitials}</div>
+              <span className="profile-level-badge" aria-label={level ? `Học kỳ ${level}` : "Chưa có thông tin học kỳ"}>
+                Lv.{level ?? "?"}
+              </span>
+            </div>
+            {fullName && <p className="profile-id-name">{user.fullName}</p>}
+            {user.studentCode && <p className="profile-id-code">{user.studentCode}</p>}
+            <dl className="profile-id-facts">
+              {user.className && <div><dt>Lớp</dt><dd>{user.className}</dd></div>}
+              {user.majorName && <div><dt>Ngành đào tạo</dt><dd>{user.majorName}</dd></div>}
+              {admissionYear && <div><dt>Năm nhập học</dt><dd className="profile-id-year">{admissionYear}</dd></div>}
+            </dl>
+          </div>
+        </section>
+
         {/* Thông tin sinh viên */}
-        <form className="dash-card dash-stack" style={{ gap: 16 }} onSubmit={handleSaveProfile}>
+        <form className="dash-card dash-stack profile-details" onSubmit={handleSaveProfile}>
           <div className="dash-card-head" style={{ marginBottom: 0 }}>
             <h2 className="dash-card-title">
-              <UserCheck size={19} color="#8b1218" />
+              <UserCheck size={19} />
               Thông tin sinh viên
             </h2>
-            <span className="dash-badge dash-badge--crimson-soft">
+            <span className="dash-badge dash-badge--crimson-soft profile-student-code">
               {user.studentCode}
             </span>
           </div>
@@ -144,7 +193,7 @@ export default function ProfileForm({ initialUser }: ProfileFormProps) {
             </label>
           </div>
 
-          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+          <div className="profile-form-actions">
             <button type="submit" className="dash-btn dash-btn--primary">
               <Save size={16} />
               Lưu thay đổi
@@ -153,10 +202,10 @@ export default function ProfileForm({ initialUser }: ProfileFormProps) {
         </form>
 
         {/* Đổi mật khẩu & Liên kết Google */}
-        <div className="dash-stack" style={{ gap: 18 }}>
+        <div className="dash-stack profile-security">
           <form className="dash-card dash-stack" style={{ gap: 12 }} onSubmit={handleChangePassword}>
             <h2 className="dash-card-title">
-              <KeyRound size={19} color="#7d5616" />
+              <KeyRound size={19} />
               Đổi mật khẩu
             </h2>
 
@@ -193,7 +242,7 @@ export default function ProfileForm({ initialUser }: ProfileFormProps) {
               />
             </label>
 
-            <div style={{ display: "flex", justifyContent: "flex-end" }}>
+            <div className="profile-form-actions">
               <button
                 type="submit"
                 className="dash-btn dash-btn--outline-crimson dash-btn--sm"
@@ -205,7 +254,7 @@ export default function ProfileForm({ initialUser }: ProfileFormProps) {
 
           <section className="dash-card dash-stack" style={{ gap: 12 }}>
             <h2 className="dash-card-title">
-              <Link2 size={19} color="#8b1218" />
+              <Link2 size={19} />
               Tài khoản liên kết
             </h2>
 
@@ -215,7 +264,7 @@ export default function ProfileForm({ initialUser }: ProfileFormProps) {
             >
               <div>
                 <strong style={{ display: "block" }}>Google Account</strong>
-                <span style={{ fontSize: "0.8rem", color: "#6e6359" }}>
+                <span className="profile-linked-description">
                   {user.googleLinked
                     ? `Đã liên kết với ${user.googleEmail}`
                     : "Chưa liên kết (chỉ giao diện mẫu, chưa kết nối OAuth)"}

@@ -1,5 +1,6 @@
 "use client";
 
+import { foxyReact } from "@/lib/foxyReact";
 import { useEffect, useState } from "react";
 import {
   AlertCircle,
@@ -14,6 +15,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
+import ScrollTopButton from "@/components/ui/ScrollTopButton";
 import GpaTable, {
   GPA_REFERENCE_RULES,
   formatRowErrorReasons,
@@ -25,6 +27,7 @@ import GpaTable, {
   type GpaRowError,
 } from "@/components/dashboard/GpaTable";
 import { ApiError, apiFetch } from "@/lib/api";
+import "@/components/dashboard/study-pixel.css";
 
 /**
  * Trang Tính điểm GPA (/dashboard/gpa) nối trực tiếp với backend Express:
@@ -508,6 +511,7 @@ export default function DashboardGpaPage() {
       if (err instanceof ApiError) {
         const warnings = extractParseWarnings(err.data);
         setParseError(err.message);
+        foxyReact("error", "Chưa đọc được bảng điểm.");
         setParseWarnings(warnings);
         if (err.status === 400) {
           const soBiLoai = soDongDuLieu - warnings.length;
@@ -517,6 +521,7 @@ export default function DashboardGpaPage() {
         }
       } else {
         setParseError("Không thể phân tích bảng điểm. Vui lòng thử lại.");
+        foxyReact("error", "Chưa đọc được bảng điểm.");
         setParseWarnings([]);
         setExcludedRowCount(0);
       }
@@ -663,6 +668,7 @@ export default function DashboardGpaPage() {
       setRows((prev) => prev.map((row) => ({ ...row, isEditing: false })));
       setHighlightedRowId(null);
       setSaveNotice(data?.message || "Lưu bảng điểm lên hệ thống thành công.");
+      foxyReact("saved", "Đã lưu bảng điểm!");
 
       // Đồng bộ lại GPA tóm tắt từ server sau khi lưu thành công
       try {
@@ -690,6 +696,7 @@ export default function DashboardGpaPage() {
           ? err.message
           : "Không thể lưu bảng điểm. Vui lòng thử lại.";
       setSaveError(msg);
+      foxyReact("error", "Chưa lưu được bảng điểm.");
       const rowNum = extractErrorRowIndex(msg);
       if (rowNum !== null && rowNum <= rows.length) {
         setHighlightedRowId(rows[rowNum - 1].id);
@@ -752,17 +759,22 @@ export default function DashboardGpaPage() {
   return (
     <>
       <DashboardPageHeader
-        breadcrumbs={[
-          { label: "Tổng quan", href: "/dashboard" },
-          { label: "Học tập", href: "/dashboard/study" },
-          { label: "Tính GPA" },
-        ]}
+        icon={Calculator}
+        scene="ledger"
+        back={{ href: "/dashboard/study", label: "Học tập" }}
         title="Tính điểm"
         titleHighlight="GPA"
-        description="Dán nối tiếp nhiều trang bảng điểm từ cổng đào tạo để phân tích gộp, lưu bảng điểm hoặc nhập môn thủ công và tính GPA thang 4."
+        description="Dán bảng điểm từ cổng đào tạo, lưu bảng điểm và tính GPA thang 4."
+        meta={
+          <>
+            <span className="dash-header-stat">GPA <strong>{gpaResult ? gpaResult.gpa.toFixed(2) : "—"}</strong></span>
+            <span className="dash-header-stat"><strong>{gpaResult ? gpaResult.courseCount : rows.length}</strong> môn</span>
+            <span className="dash-header-stat"><strong>{gpaResult ? gpaResult.totalCredits : "—"}</strong> tín chỉ</span>
+          </>
+        }
       />
 
-      <main className="dash-main">
+      <main className="dash-main pg-study pg-study--gpa">
         <div className="dash-stack">
           {/* Khu vực dán bảng điểm nối tiếp gọi POST /grades/parse */}
           <form
@@ -772,7 +784,7 @@ export default function DashboardGpaPage() {
           >
             <div className="dash-card-head" style={{ marginBottom: 0 }}>
               <h2 className="dash-card-title">
-                <ClipboardPaste size={19} color="#8b1218" />
+                <ClipboardPaste size={19} />
                 Dán bảng điểm từ cổng đào tạo
               </h2>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -826,10 +838,10 @@ export default function DashboardGpaPage() {
                   alignItems: "center",
                   gap: 8,
                   padding: "10px 14px",
-                  borderRadius: 12,
-                  background: "#fdf0f0",
-                  border: "1px solid rgba(139, 18, 24, 0.35)",
-                  color: "#6b0c11",
+                  borderRadius: 8,
+                  background: "color-mix(in srgb, var(--tag-noti-bg) 6%, var(--bg-card))",
+                  border: "1.5px solid var(--tag-noti-bg)",
+                  color: "var(--text-main)",
                   fontSize: "0.85rem",
                   fontWeight: 500,
                 }}
@@ -847,10 +859,10 @@ export default function DashboardGpaPage() {
                   alignItems: "flex-start",
                   gap: 10,
                   padding: "10px 14px",
-                  borderRadius: 12,
-                  background: "#fef8e6",
-                  border: "1px solid rgba(184, 137, 58, 0.45)",
-                  color: "#7d5616",
+                  borderRadius: 8,
+                  background: "var(--bg-sub)",
+                  border: "1.5px solid var(--border)",
+                  color: "var(--text-sub)",
                   fontSize: "0.84rem",
                 }}
               >
@@ -894,10 +906,10 @@ export default function DashboardGpaPage() {
                   alignItems: "flex-start",
                   gap: 10,
                   padding: "10px 14px",
-                  borderRadius: 12,
-                  background: "#fef8e6",
-                  border: "1px solid rgba(184, 137, 58, 0.45)",
-                  color: "#7d5616",
+                  borderRadius: 8,
+                  background: "var(--bg-sub)",
+                  border: "1.5px solid var(--border)",
+                  color: "var(--text-sub)",
                   fontSize: "0.84rem",
                 }}
               >
@@ -939,10 +951,10 @@ export default function DashboardGpaPage() {
                   alignItems: "flex-start",
                   gap: 10,
                   padding: "10px 14px",
-                  borderRadius: 12,
-                  background: "#eef4fb",
-                  border: "1px solid rgba(37, 99, 168, 0.35)",
-                  color: "#1d4470",
+                  borderRadius: 8,
+                  background: "var(--bg-sub)",
+                  border: "1.5px solid var(--border)",
+                  color: "var(--text-main)",
                   fontSize: "0.84rem",
                 }}
               >
@@ -966,10 +978,10 @@ export default function DashboardGpaPage() {
                   alignItems: "center",
                   gap: 8,
                   padding: "10px 14px",
-                  borderRadius: 12,
-                  background: "#e7f6ee",
-                  border: "1px solid rgba(21, 104, 67, 0.35)",
-                  color: "#104e31",
+                  borderRadius: 8,
+                  background: "color-mix(in srgb, var(--green-done) 8%, var(--bg-card))",
+                  border: "1.5px solid var(--green-done)",
+                  color: "var(--text-main)",
                   fontSize: "0.85rem",
                   fontWeight: 500,
                 }}
@@ -1029,7 +1041,7 @@ export default function DashboardGpaPage() {
 
           {/* Card Kết quả GPA, nút Lưu bảng điểm & nút Tính GPA */}
           <section
-            className="dash-card kma-seal-frame"
+            className="dash-card kma-seal-frame study-gpa-result"
             style={{
               display: "flex",
               flexWrap: "wrap",
@@ -1038,17 +1050,17 @@ export default function DashboardGpaPage() {
               gap: 18,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+            <div className="study-result-main">
               <div
                 className="dash-gpa-box"
                 style={{ minWidth: 180, textAlign: "center", padding: "12px 20px" }}
               >
-                <div style={{ fontSize: "0.78rem", color: "#5c5249" }}>
+                <div style={{ fontSize: "0.78rem", color: "var(--text-sub)" }}>
                   GPA thang 4.00
                 </div>
                 <div
-                  className="dash-gpa-big dash-num"
-                  style={{ fontSize: "2.2rem", margin: "2px 0" }}
+                  className="dash-gpa-big dash-num study-result-value"
+                  style={{ margin: "2px 0" }}
                 >
                   {gpaResult ? gpaResult.gpa.toFixed(2) : "—"}
                 </div>
@@ -1056,12 +1068,12 @@ export default function DashboardGpaPage() {
 
               <div>
                 <h2 className="dash-card-title" style={{ marginBottom: 4 }}>
-                  <Calculator size={19} color="#8b1218" />
+                  <Calculator size={19} />
                   Kết quả GPA tổng kết
                 </h2>
                 <p
                   className="dash-num"
-                  style={{ margin: 0, fontSize: "0.86rem", color: "#5c5249" }}
+                  style={{ margin: 0, fontSize: "0.86rem", color: "var(--text-sub)" }}
                 >
                   {gpaResult
                     ? `Tính từ ${gpaResult.courseCount} môn học • Tổng ${gpaResult.totalCredits} tín chỉ`
@@ -1073,7 +1085,7 @@ export default function DashboardGpaPage() {
                     style={{
                       margin: "6px 0 0",
                       fontSize: "0.82rem",
-                      color: "#7d5616",
+                      color: "var(--text-sub)",
                       fontWeight: 600,
                     }}
                   >
@@ -1085,6 +1097,7 @@ export default function DashboardGpaPage() {
             </div>
 
             <div
+              className="gpa-action-row"
               style={{
                 display: "flex",
                 flexWrap: "wrap",
@@ -1127,9 +1140,9 @@ export default function DashboardGpaPage() {
                   gap: 8,
                   padding: "10px 14px",
                   borderRadius: 10,
-                  background: "#e7f6ee",
-                  border: "1px solid rgba(21, 104, 67, 0.35)",
-                  color: "#104e31",
+                  background: "color-mix(in srgb, var(--green-done) 8%, var(--bg-card))",
+                  border: "1.5px solid var(--green-done)",
+                  color: "var(--text-main)",
                   fontSize: "0.83rem",
                   fontWeight: 500,
                 }}
@@ -1155,9 +1168,9 @@ export default function DashboardGpaPage() {
                     gap: 8,
                     padding: "10px 14px",
                     borderRadius: 10,
-                    background: "#fdf0f0",
-                    border: "1px solid rgba(139, 18, 24, 0.35)",
-                    color: "#6b0c11",
+                    background: "color-mix(in srgb, var(--tag-noti-bg) 6%, var(--bg-card))",
+                    border: "1.5px solid var(--tag-noti-bg)",
+                    color: "var(--text-main)",
                     fontSize: "0.83rem",
                   }}
                 >
@@ -1194,15 +1207,16 @@ export default function DashboardGpaPage() {
             </h3>
             <div className="dash-chip-group">
               {GPA_REFERENCE_RULES.map((rule) => (
-                <span key={rule.letter} className="dash-badge dash-badge--gold">
-                  <strong>{rule.letter}</strong>: ≥ {rule.minScore10.toFixed(1)}{" "}
-                  → {rule.score4.toFixed(1)}
+                <span key={rule.letter} className="study-grade-rule">
+                  <strong className="dash-badge study-letter-grade">{rule.letter}</strong>
+                  <span>≥ {rule.minScore10.toFixed(1)} → {rule.score4.toFixed(1)}</span>
                 </span>
               ))}
             </div>
           </section>
         </div>
       </main>
+      <ScrollTopButton />
     </>
   );
 }

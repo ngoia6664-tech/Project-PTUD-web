@@ -12,6 +12,7 @@ import {
   KMA_SHIFT_ROWS,
   WEEK_DAYS,
   type ScheduleEvent,
+  type WeekDay,
 } from "@/lib/mock/dashboard";
 
 /**
@@ -22,6 +23,9 @@ import {
  */
 
 interface ScheduleWeekGridProps {
+  weekDays?: typeof WEEK_DAYS;
+  today?: WeekDay;
+  currentMinutes?: number;
   events: ScheduleEvent[];
   conflictIds: Set<string>;
   onEdit: (event: ScheduleEvent) => void;
@@ -29,6 +33,9 @@ interface ScheduleWeekGridProps {
 }
 
 export default function ScheduleWeekGrid({
+  weekDays = WEEK_DAYS,
+  today,
+  currentMinutes,
   events,
   conflictIds,
   onEdit,
@@ -38,41 +45,74 @@ export default function ScheduleWeekGrid({
     <>
       {/* Bảng lưới tuần cho màn hình máy tính & tablet */}
       <div className="dash-timetable-wrap">
-        <table className="dash-timetable">
+        <table className="dash-timetable" aria-label="Thời khóa biểu tuần">
           <thead>
             <tr>
-              <th>Thời gian</th>
-              {WEEK_DAYS.map((day) => (
-                <th key={day.day}>
+              <th scope="col">Thời gian</th>
+              {weekDays.map((day) => (
+                <th
+                  key={day.day}
+                  scope="col"
+                  className={day.day === today ? "sp-today" : undefined}
+                  aria-current={day.day === today ? "date" : undefined}
+                >
                   {day.label}
                   <small>{day.dateHint}</small>
+                  {day.day === today && <span className="sp-today-label">HÔM NAY</span>}
                 </th>
               ))}
             </tr>
           </thead>
 
           <tbody>
-            {KMA_SHIFT_ROWS.map((shift) => (
-              <tr key={shift.id}>
-                <td className="dash-time-col">
-                  <div>{shift.timeRange}</div>
-                  <div style={{ fontSize: "0.75rem", color: "#63594f", fontWeight: 500 }}>
-                    {shift.label}
-                  </div>
-                </td>
+            {KMA_SHIFT_ROWS.map((shift, index) => {
+              const [startHour, startMinute] = shift.start.split(":").map(Number);
+              const [endHour, endMinute] = shift.end.split(":").map(Number);
+              const start = startHour * 60 + startMinute;
+              const end = endHour * 60 + endMinute;
+              const nextShift = KMA_SHIFT_ROWS[index + 1];
+              const [nextHour, nextMinute] = (nextShift?.start ?? shift.end).split(":").map(Number);
+              // Breaks have no separate row: hold the marker at the previous shift's edge.
+              const nextStart = nextHour * 60 + nextMinute;
+              const nowPosition =
+                currentMinutes !== undefined && currentMinutes >= start && currentMinutes < nextStart
+                  ? Math.min(100, ((currentMinutes - start) / (end - start)) * 100)
+                  : null;
 
-                {WEEK_DAYS.map((day) => {
-                  const cellEvents = events.filter(
-                    (ev) =>
-                      ev.dayOfWeek === day.day &&
-                      ev.startPeriod <= shift.endPeriod &&
-                      ev.endPeriod >= shift.startPeriod,
+              return (
+                <tr key={shift.id}>
+                  <td className="dash-time-col">
+                    <div>{shift.timeRange}</div>
+                    <div className="sp-shift-label">
+                      {shift.label}
+                    </div>
+                  </td>
+
+                  {weekDays.map((day) => {
+                    const cellEvents = events.filter(
+                      (ev) =>
+                        ev.dayOfWeek === day.day &&
+                        ev.startPeriod <= shift.endPeriod &&
+                        ev.endPeriod >= shift.startPeriod,
                   );
 
                   return (
-                    <td key={`${shift.id}-${day.day}`}>
+                    <td
+                      key={`${shift.id}-${day.day}`}
+                      className={`${day.day === today ? "sp-today" : ""} ${cellEvents.length === 0 ? "sp-empty-cell" : ""}`}
+                    >
+                      {day.day === today && nowPosition !== null && currentMinutes !== undefined && (
+                        <span
+                          className="sp-now-line"
+                          style={{ top: `${nowPosition}%` }}
+                          role="img"
+                          aria-label={`Bây giờ: ${String(Math.floor(currentMinutes / 60)).padStart(2, "0")}:${String(currentMinutes % 60).padStart(2, "0")}`}
+                        >
+                          <span className="sp-now-label" aria-hidden="true">Bây giờ</span>
+                        </span>
+                      )}
                       {cellEvents.length === 0 ? (
-                        <div className="dash-empty-dash" aria-hidden="true">—</div>
+                        <div className="dash-empty-dash" aria-hidden="true" />
                       ) : (
                         cellEvents.map((ev) => {
                           const isConflict = conflictIds.has(ev.id);
@@ -131,6 +171,7 @@ export default function ScheduleWeekGrid({
                               </span>
 
                               <span
+                                className="sp-time"
                                 style={{
                                   display: "inline-flex",
                                   alignItems: "center",
@@ -149,29 +190,34 @@ export default function ScheduleWeekGrid({
                   );
                 })}
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>
 
       {/* Danh sách theo ngày khi mở trên điện thoại */}
       <div className="dash-week-mobile-list" aria-label="Lịch tuần dạng danh sách">
-        {WEEK_DAYS.map((day) => {
+        {weekDays.map((day) => {
           const dayEvents = events
             .filter((ev) => ev.dayOfWeek === day.day)
             .sort((a, b) => a.startPeriod - b.startPeriod);
 
           return (
-            <div key={day.day} className="dash-card" style={{ padding: 14 }}>
+            <div
+              key={day.day}
+              className={`dash-card sp-mobile-day ${day.day === today ? "sp-today" : ""}`}
+            >
               <div className="dash-card-head" style={{ marginBottom: 10 }}>
                 <strong style={{ fontSize: "0.95rem" }}>
                   {day.label} ({day.dateHint})
                 </strong>
+                {day.day === today && <span className="sp-today-label">HÔM NAY</span>}
                 <span className="dash-badge">{dayEvents.length} buổi</span>
               </div>
 
               {dayEvents.length === 0 ? (
-                <p style={{ margin: 0, fontSize: "0.82rem", color: "#63594f" }}>
+                <p className="sp-empty-day">
                   Không có buổi học.
                 </p>
               ) : (

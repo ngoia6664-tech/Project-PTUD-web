@@ -1,0 +1,39 @@
+/* Chi tiết pixel dùng chung — chỉ trang trí, không đổi kích thước; selector độ đặc hiệu thấp để trang tự ghi đè. */
+
+/* (1) Vạch chia tiêu đề card: nét đứt 2px + ô vuông 4px */
+:where(.dash-card-head) { position: relative; }
+:where(.dash-card-head)::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 2px; pointer-events: none;
+  background: repeating-linear-gradient(90deg, var(--border-soft, #dfc8a6) 0 6px, transparent 6px 10px);
+}
+:where(.dash-card-head)::before {
+  content: ""; position: absolute; left: 0; bottom: -9px; width: 4px; height: 4px; z-index: 1; pointer-events: none;
+  background: var(--gold, #d8a63c);
+}
+
+/* (2) Chip / tag: góc vuông bậc thang 2px, giữ màu */
+:where(.dash-tag, .ov-pill, .dash-badge, .dash-news-tag) {
+  border-radius: 0;
+  clip-path: polygon(0 2px, 2px 2px, 2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px));
+}
+
+/* (3) Thanh tiến độ dạng khối: lớp phủ vạch chia, không đổi kích thước */
+:where(.dash-bar-track, .sem-bar, .sh-progress) { position: relative; }
+:where(.dash-bar-track:not(:has(> span)), .sem-bar, .sh-progress)::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), var(--bg-card, #fffcf5) calc(10% - 2px) 10%);
+}
+
+/* (4) Nút: bóng 'nhấn' 2px, lún khi :active (trừ disabled) */
+:where(.dash-btn, .dash-ghost-action):not(:disabled, [aria-disabled="true"]) { box-shadow: 0 2px 0 var(--border-soft, #dfc8a6); }
+:where(.dash-btn, .dash-ghost-action):not(:disabled, [aria-disabled="true"]):active { transform: translateY(2px); box-shadow: none; }
+
+/* (5) Focus ring thống nhất */
+:where(.dash-root) :focus-visible { outline: 3px solid var(--gold, #d8a63c); outline-offset: 2px; }
+
+/* (6) Hàng tiêu đề bảng */
+:where(.dash-table) th { border-bottom: 2px solid var(--border-strong, #9c723f); }
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.dash-btn, .dash-ghost-action):active { transform: none; }
+}

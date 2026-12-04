@@ -1,0 +1,486 @@
+/* Responsive audit p22: leave the desktop artwork and shared styles untouched. */
+@media (max-width: 1180px) {
+  .dash-root .dash-topbar-inner { min-width: 0; padding-inline: 16px; gap: 10px; }
+  .dash-root .dash-topbar-inner > div:first-child,
+  .dash-root .dash-topbar-end,
+  .dash-root .dash-user-menu-wrap,
+  .dash-root .dash-brand-text { min-width: 0; }
+  .dash-root .dash-brand-sub,
+  .dash-root .dash-theme-btn span { display: none; }
+  .dash-root .dash-topnav { gap: 2px; }
+  .dash-root .dash-topnav-link { min-height: 40px; padding-inline: 7px; gap: 5px; }
+  .dash-root :is(.dash-mobile-toggle, .dash-icon-circle, .dash-theme-btn, .dash-avatar-btn) {
+    min-width: 40px;
+    min-height: 40px;
+    flex-shrink: 0;
+  }
+  .dash-root :is(.dash-mobile-toggle, .dash-icon-circle, .dash-theme-btn) { width: 40px; height: 40px; padding: 0; }
+  .dash-root :is(.dash-mobile-toggle, .dash-icon-circle, .dash-theme-btn, .dash-avatar-btn, .dash-topnav-link):focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .dash-root .dash-topnav { display: none; }
+  .dash-root .dash-mobile-toggle { display: inline-flex; }
+  .dash-root .pg-study--hub .study-nook,
+  .dash-root .pg-library .library-nook { display: none; pointer-events: none; }
+}
+
+/* Keep the 220px laptop hero rather than triggering the old stacked layout at 1050px. */
+@media (min-width: 1024px) and (max-width: 1100px) {
+  .dash-root .pg-news .news-hero { height: 220px; grid-template-columns: minmax(0, 36fr) minmax(0, 64fr); gap: 18px; padding: 14px 22px; }
+  .dash-root .pg-news .news-hero-papers { min-height: 0; }
+  .dash-root .pg-news .news-hero-titlebar { gap: 10px; }
+  .dash-root .pg-news .news-hero-logo { width: 40px; height: 40px; }
+  .dash-root .pg-news .news-hero h1 { font-size: 2rem; }
+  .dash-root .pg-library .library-hero { height: 220px; min-height: 220px; max-height: 220px; grid-template-columns: minmax(0, 1fr) 350px; gap: 20px; padding: 14px 22px; }
+  .dash-root .pg-library .library-hero-recommendations { max-width: none; }
+  .dash-root .ov-hero.ov-hero--room { height: 220px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); overflow: hidden; }
+  .dash-root .ov-hero--room .ov-room-scene { width: 100%; margin: 0; }
+  .dash-root .ov-hero.ov-hero--room .ov-hero-body { padding: 14px 20px; }
+}
+
+@media (max-width: 1023px) {
+  .dash-root :is(.dash-brand-sub, .dash-avatar-circle, .dash-bell-count,
+    .ov-eyebrow, .ov-ticket-label, .ov-lv, .ov-pill, .ov-badge, .ov-num, .ov-donut b,
+    .library-suggestion-code, .library-suggestion-subject, .library-suggestion-meta,
+    .library-hero-foxy-mode span, .library-contribute-count,
+    .profile-id-academy, .profile-level-badge, .profile-id-facts dt,
+    .sh-status, .sh-room, .sh-column-status small,
+    .study-course-percent, .study-note-status, .study-gpa-reading small) { font-size: max(12px, 0.75rem); }
+  /* The sample chip's font size is inline in DashboardNavbar. */
+  .dash-root .dash-demo-chip { font-size: max(12px, 0.75rem) !important; }
+  .dash-root .dash-bell-count { min-width: 18px; height: 18px; line-height: 16px; }
+  .dash-root .pg-library .dash-doc-cover .library-subject-code,
+  .dash-root .pg-library .dash-doc-card .library-featured-tag,
+  .dash-root .pg-study--hub .study-course-percent,
+  .dash-root .pg-study--hub .study-skill-group > span:not(.study-hero-sr-only) { font-size: max(12px, 0.75rem); }
+  .dash-root .pg-study--hub .study-note-status { height: auto; min-height: 15px; }
+
+  .dash-root .pg-library .library-suggestion-footer { height: auto; flex-wrap: wrap; }
+  .dash-root .pg-library .library-suggestion-meta { flex-basis: 100%; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+  .dash-root .pg-library .library-suggestion-details { grid-template-rows: auto auto; gap: 4px; }
+  .dash-root .pg-library .library-suggestion { height: auto; }
+  .dash-root .pg-library .library-hero-recommendations { grid-template-rows: auto 40px; }
+
+  .dash-root .ov-hero--room :is(.ov-room-hotspot--lamp, .ov-room-hotspot--cup)::after {
+    content: "";
+    position: absolute;
+    inset: auto auto 0 50%;
+    width: max(40px, 100%);
+    height: max(40px, 100%);
+    transform: translateX(-50%);
+  }
+  /* Expand away from each other so the lamp does not swallow the cup's centre. */
+  .dash-root .ov-hero--room .ov-room-hotspot--cup::after { top: 0; bottom: auto; }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .dash-root .pg-news .news-hero { height: 220px; grid-template-columns: minmax(0, 38fr) minmax(0, 62fr); gap: 16px; padding: 14px 18px; }
+  .dash-root .pg-news .news-hero-titlebar { gap: 8px; }
+  .dash-root .pg-news .news-hero-logo { width: 40px; height: 40px; }
+  .dash-root .pg-news .news-hero h1 { font-size: 2rem; white-space: normal; }
+  .dash-root .pg-news .news-hero-papers { min-height: 0; }
+  .dash-root .pg-study--hub .study-hero { height: 220px; min-height: 220px; max-height: 220px; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 1.1fr)); gap: 12px; padding: 14px 18px; }
+  .dash-root .pg-study--hub .study-hero-copy { grid-column: auto; }
+  .dash-root .pg-study--hub .study-hero-titlebar { gap: 8px; }
+  .dash-root .pg-study--hub .study-hero-logo { width: 40px; height: 40px; }
+  .dash-root .pg-study--hub .study-hero h1 { font-size: 1.9rem; }
+  .dash-root .pg-study--hub .study-hero-copy p { white-space: normal; }
+  .dash-root .ov-hero.ov-hero--room { height: 220px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); overflow: hidden; }
+  .dash-root .ov-hero--room .ov-room-scene { width: 100%; margin: 0; }
+  .dash-root .ov-hero.ov-hero--room .ov-hero-body { padding: 14px 18px; }
+  .dash-root .pg-library .library-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; padding: 18px; }
+  .dash-root .pg-library .library-hero-recommendations { max-width: none; }
+}
+
+@media (max-width: 767px) {
+  .dash-root { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .dash-root .dash-topbar-inner { padding-inline: 12px; gap: 6px; }
+  .dash-root .dash-topbar-end { gap: 4px; }
+  .dash-root :is(.dash-mobile-toggle, .dash-icon-circle, .dash-theme-btn, .dash-avatar-btn) { min-width: 44px; min-height: 44px; }
+  .dash-root :is(.dash-mobile-toggle, .dash-icon-circle, .dash-theme-btn) { width: 44px; height: 44px; }
+  .dash-root .dash-topnav-link { min-height: 44px; }
+  .dash-root .foxy-root { right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .dash-root .foxy-btn { min-width: 44px; min-height: 44px; }
+  .dash-root .foxy-btn canvas { width: 60px; height: 50px; pointer-events: none; }
+  .dash-root .foxy-panel { max-width: calc(100vw - 24px); max-height: calc(100dvh - 140px); overflow-y: auto; }
+  .dash-root .foxy-bubble { pointer-events: none; }
+
+  .dash-root .pg-news .news-hero,
+  .dash-root .pg-study--hub .study-hero,
+  .dash-root .pg-library .library-hero {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  /* Keep one readable pinned story and its action; the full feed follows below. */
+  .dash-root .pg-news .news-hero-copy { gap: 8px; padding: 0; }
+  .dash-root .pg-news .news-hero-titlebar { gap: 10px; }
+  .dash-root .pg-news .news-hero-logo { width: 40px; height: 40px; }
+  .dash-root .pg-news .news-hero h1 { font-size: clamp(1.75rem, 5.5vw, 2.25rem); white-space: normal; }
+  .dash-root .pg-news .news-hero .dash-hero-search { max-width: none; min-width: 0; min-height: 44px; margin-top: 0; }
+  .dash-root .pg-news .news-hero-papers { min-height: 0; max-height: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+  .dash-root .pg-news .news-hero-slot--0 { grid-column: 1; grid-row: 1; min-height: 0; }
+  .dash-root .pg-news :is(.news-hero-slot--1, .news-hero-slot--2) { display: none; }
+  .dash-root .pg-news .news-hero-paper--main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; height: auto; padding: 10px; }
+  .dash-root .pg-news .news-hero-paper--main .news-pixel-category { display: none; }
+  .dash-root .pg-news .news-hero-paper-title { grid-column: 1; font-size: 1rem; line-height: 1.25; }
+  .dash-root .pg-news .news-hero-paper-meta { grid-column: 1; gap: 4px; font-size: 12px; }
+  .dash-root .pg-news .news-hero-read { grid-column: 2; grid-row: 1 / 3; min-height: 44px; margin: 0; padding: 6px 8px; gap: 4px; font-size: 0.8rem; }
+  .dash-root .pg-news .news-hero-empty { position: static; padding: 8px; }
+  .dash-root .pg-news .news-folder-tab { min-height: 40px; }
+
+  /* The two study links become compact notes; their live readings remain visible. */
+  .dash-root .pg-study--hub .study-hero { gap: 8px; }
+  .dash-root .pg-study--hub .study-hero-titlebar { gap: 10px; }
+  .dash-root .pg-study--hub .study-hero-logo { width: 40px; height: 40px; }
+  .dash-root .pg-study--hub .study-hero h1 { font-size: 2rem; }
+  .dash-root .pg-study--hub .study-hero-copy p { margin-top: 8px; white-space: normal; }
+  .dash-root .pg-study--hub .study-hero-note { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; width: 100%; max-width: none; min-height: 64px; height: auto; padding: 8px 12px; }
+  .dash-root .pg-study--hub .study-hero-note h2 { padding: 0; font-size: 1rem; white-space: normal; }
+  .dash-root .pg-study--hub :is(.study-skill-tree, .study-paper-holes, .study-paperclip, .study-pushpin, .study-gpa-key, .study-gpa-gauge > svg:first-child) { display: none; }
+  .dash-root .pg-study--hub .study-hero-note--curriculum .study-note-footer { grid-column: 1 / -1; }
+  .dash-root .pg-study--hub .study-gpa-gauge { position: static; grid-column: 2; grid-row: 1 / 3; }
+  .dash-root .pg-study--hub .study-gpa-reading { position: static; flex-direction: row; }
+  .dash-root .pg-study--hub .study-gpa-reading strong { font-size: 1.25rem; }
+  .dash-root .pg-study--hub .study-note-status { grid-column: 1 / -1; white-space: normal; overflow-wrap: anywhere; }
+  .dash-root .pg-study--hub .study-note-status:empty { display: none; }
+
+  /* A compact recommendation keeps search, document viewing and contribution in reach. */
+  .dash-root .pg-library .library-hero { gap: 6px; padding: 12px; }
+  .dash-root .pg-library .library-hero-copy { grid-template-rows: 40px auto 44px; gap: 4px; }
+  .dash-root .pg-library .library-hero-titlebar { gap: 8px; }
+  .dash-root .pg-library .library-hero-logo { width: 36px; height: 36px; }
+  .dash-root .pg-library .library-hero-logo svg { width: 26px; height: 26px; }
+  .dash-root .pg-library .library-hero-title-slot { height: 40px; }
+  .dash-root .pg-library .library-hero h1 { font-size: clamp(1.6rem, 4.5vw, 2rem); }
+  .dash-root .pg-library .library-hero-subtitle { height: auto; white-space: normal; line-height: 16px; }
+  .dash-root .pg-library .library-hero-mode-row { display: none; }
+  .dash-root .pg-library .library-hero-recommendations { grid-template-rows: auto 36px; gap: 6px; max-width: none; }
+  .dash-root .pg-library .library-suggestion { grid-template-rows: 24px auto; gap: 4px; padding: 6px; }
+  .dash-root .pg-library .library-suggestion-header { height: 24px; }
+  .dash-root .pg-library .library-suggestion-body { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 4px 8px; height: auto; padding: 0; border: 0; background: transparent; }
+  .dash-root .pg-library .library-suggestion-cover { display: none; }
+  .dash-root .pg-library .library-suggestion-details,
+  .dash-root .pg-library .library-suggestion-footer { display: contents; }
+  .dash-root .pg-library .library-suggestion-title { grid-column: 1; font-size: 0.875rem; line-height: 16px; }
+  .dash-root .pg-library .library-suggestion-meta { grid-column: 1; grid-row: 2; line-height: 14px; }
+  .dash-root .pg-library .library-suggestion-view { grid-column: 2; grid-row: 1 / 3; align-self: center; min-height: 40px; height: auto; padding-inline: 8px; }
+  .dash-root .pg-library .library-contribute-tray { height: 36px; }
+
+  /* One room-backed card; reserve the upper half for Foxy and both desk controls. */
+  .dash-root .ov-hero.ov-hero--room {
+    --ov-room-art-width: max(100cqw, 480px);
+    --ov-room-art-height: calc(var(--ov-room-art-width) * 440 / 1040);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
+    height: 260px;
+    min-height: 0;
+    overflow: clip;
+    isolation: isolate;
+    /* Không dùng ảnh nền riêng: ảnh phòng có màn hình magenta (chroma) sẽ lộ ra ở mép nối. Cảnh canvas đã phủ cả bề ngang thẻ. */
+    background: var(--bg-card);
+  }
+  .dash-root .ov-hero--room .ov-room-scene {
+    position: absolute;
+    top: calc(170px - var(--ov-room-art-height) * 0.86);
+    left: 50%;
+    width: var(--ov-room-art-width);
+    height: var(--ov-room-art-height);
+    margin: 0;
+    aspect-ratio: auto;
+    transform: translateX(-50%);
+    clip-path: inset(0 0 16px 0); /* cắt hàng pixel magenta ở mép đáy ảnh */
+  }
+  .dash-root .ov-hero--room .ov-room-canvas { object-fit: cover; mask-image: none; -webkit-mask-image: none; }
+  .dash-root .ov-hero--room .ov-room-hotspot--lamp { left: calc(32.02% - 20px); top: calc(68.6% - 44px); width: 40px; height: 40px; }
+  .dash-root .ov-hero--room .ov-room-hotspot--cup { top: calc(77.75% - 20px); min-width: 40px; height: 40px; }
+  .dash-root .ov-hero--room :is(.ov-room-hotspot--lamp, .ov-room-hotspot--cup)::after { display: none; }
+  .dash-root .ov-hero.ov-hero--room .ov-hero-body {
+    grid-column: 1;
+    grid-row: 2;
+    max-width: none;
+    gap: 3px;
+    margin-top: -6px;
+    padding: 12px 10px 6px;
+    border: 0;
+    border-radius: 0;
+    /* Lớp phủ mờ: ảnh phòng vẫn là nền của cả thẻ, chữ vẫn đủ tương phản. */
+    /* Ảnh nền đáy (cốc, sushi) không được xuyên qua chữ: phủ đặc hơn + làm mờ nhẹ. */
+    background: linear-gradient(to bottom, transparent 0, color-mix(in srgb, var(--bg-card) 97%, transparent) 4px);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    color: var(--text-main);
+  }
+  .dash-root .ov-hero--room .ov-eyebrow { display: none; }
+  .dash-root .ov-hero.ov-hero--room .ov-title { font-size: 1rem; line-height: 20px; text-wrap: initial; }
+  .dash-root .ov-hero.ov-hero--room .ov-sub { font-size: 12px; line-height: 14px; }
+  .dash-root .ov-hero--room .ov-next.ov-class-ticket { width: 100%; min-height: 40px; margin-top: 0; padding: 3px 6px; gap: 6px; box-shadow: none; font-size: 12px; line-height: 16px; }
+  .dash-root .ov-hero--room .ov-ticket-details { display: block; flex: 1; }
+  .dash-root .ov-hero--room .ov-ticket-label { display: inline; margin-right: 6px; font-size: 12px; line-height: 16px; }
+  .dash-root .ov-hero--room .ov-ticket-line { display: inline; }
+  .dash-root .ov-hero--room .ov-ticket-meta { flex-shrink: 1; white-space: normal; }
+
+  /* Four existing readings stay in a compact, tappable 2 × 2 grid. */
+  .dash-root .ov-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 4px; border: 1.5px solid var(--border-soft); box-shadow: 0 2px 0 color-mix(in srgb, var(--border-strong) 18%, var(--bg-page)); }
+  .dash-root .ov-strip .ov-stat { min-width: 0; min-height: 60px; gap: 7px; padding: 7px; border: 1.5px solid transparent; border-radius: 8px; }
+  .dash-root .ov-strip .ov-stat:is(:hover, :focus-visible) { border-color: var(--gold); }
+  .dash-root .ov-strip .ov-lv { width: 32px; height: 36px; font-size: 12px; background: var(--brand-red-dark); color: var(--tag-noti-text); }
+  .dash-root .ov-strip :is(.ov-lbl, .ov-note, .ov-donut b) { font-size: 12px; line-height: 1.4; }
+  .dash-root .ov-strip .ov-val { font-family: var(--font-mono); font-size: 1.25rem; line-height: 1.3; }
+  .dash-root .ov-strip .ov-val small { font-size: 12px; }
+
+  .dash-root .pg-study--hub .study-hub-link { display: inline-flex; align-items: center; min-height: 40px; padding-block: 8px; }
+  .dash-root .pg-study--hub :is(.study-gpa-reading small, .study-active-heading .dash-badge) { font-size: 12px; }
+  .dash-root .pg-study--gpa .dash-btn.dash-btn--sm { min-height: 40px; }
+  .dash-root .pg-study.pg-study--gpa .gpa-mobile-score small { font-size: 12px; }
+  /* Keep the floating control clear of the expanded editor. */
+  .dash-root:has(.pg-study--gpa tr[data-mobile-expanded="true"]) .kma-scroll-top { display: none; }
+  .dash-root .pg-schedule .sh-week-range { font-size: 12px; }
+  .dash-root .pg-schedule .sp-day-view .dash-chip-group { scrollbar-width: none; }
+  .dash-root .pg-schedule .sp-day-view .dash-chip-group::-webkit-scrollbar { display: none; }
+  .dash-root .ov-ell { display: -webkit-box; min-width: 0; white-space: normal; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+
+  .dash-root .sub-hero { height: auto; min-height: 0; padding-block: 18px; grid-template-columns: minmax(0, 1fr); }
+  .dash-root .sub-hero-scene { display: none; }
+  .dash-root .sub-hero:has(.sub-hero-back) { padding-top: 62px; }
+  .dash-root .sub-hero-back { min-height: 40px; }
+  .dash-root .sub-hero-title { white-space: normal; }
+  .dash-root .sub-hero-tools { flex-wrap: wrap; }
+  .dash-root .pg-schedule .sh-room { overflow: visible; white-space: normal; text-overflow: clip; }
+}
+
+/* p30: readable labels and usable actions throughout the card/tablet layouts only. */
+@media (max-width: 1279px) {
+  .dash-root :is(.demo-tag, .player-emote, .dash-bell-count, .dash-badge, .dash-avatar-circle,
+    .ov-eyebrow, .ov-ticket-label, .ov-lv, .ov-pill, .ov-badge, .ov-num, .ov-donut b,
+    .journey-heading p, .hud-pill, .hud-pill kbd, .hud-btn,
+    .hero-note-label, .hero-note-date, .hero-note-cat,
+    .profile-id-academy, .profile-level-badge, .profile-id-facts dt,
+    .sh-status, .sh-room, .sh-column-status small, .sh-week-range,
+    .sp-upcoming-meta, .sp-now-label) { font-size: max(12px, 0.75rem); }
+  .dash-root .sem-node::after { font-size: max(12px, 0.75rem); }
+  .dash-root .pg-study--hub :is(.study-course-percent, .study-note-status, .study-gpa-reading small,
+    .study-skill-group small, .study-action small, .study-skill-sample,
+    .study-active-heading .dash-badge),
+  .dash-root .pg-study--hub .study-skill-group > span:not(.study-hero-sr-only) { font-size: max(12px, 0.75rem); }
+  .dash-root .pg-study--hub .study-note-status { height: auto; min-height: 15px; }
+  .dash-root .dash-demo-chip { font-size: max(12px, 0.75rem) !important; }
+  .dash-root .dash-bell-count { min-width: 20px; height: 20px; line-height: 18px; }
+  .dash-root .pg-study--gpa .dash-btn.dash-btn--sm { min-height: 40px; }
+  /* Inline small labels are emitted by several dashboard cards. */
+  .dash-root :is(span, small, p)[style*="font-size: 11px"],
+  .dash-root :is(span, small, p)[style*="font-size:11px"] { font-size: max(12px, 0.75rem) !important; }
+}
+
+@media (max-width: 767px) {
+  .dash-root .ov-panel .ov-link { min-height: 40px; padding-block: 8px; }
+}
+
+/* p26: share the existing current/next summary with portrait tablets; no landscape changes. */
+@media (max-width: 1023px) {
+  .dash-root .pg-schedule .sh-board { display: none; }
+  .dash-root .pg-schedule .sh-mobile-summary { display: grid; gap: 8px; min-width: 0; padding: 10px; border: 1.5px solid var(--border-soft); border-radius: 8px; background: var(--bg-card); color: var(--text-main); }
+  .dash-root .pg-schedule .sh-mobile-summary p { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: start; gap: 6px; min-width: 0; margin: 0; font: 400 12px / 18px var(--font-sans); }
+  .dash-root .pg-schedule .sh-mobile-summary strong { color: var(--text-main); white-space: nowrap; }
+  .dash-root .pg-schedule .sh-mobile-summary p > span { min-width: 0; white-space: normal; text-overflow: clip; }
+  .dash-root .pg-schedule .sh-mobile-summary .sh-mobile-line { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  .dash-root .pg-schedule .sh-mobile-line :is(.sh-mobile-course, .sh-mobile-room, .sh-mobile-date) { display: inline; max-width: none; overflow: visible; white-space: normal; text-overflow: clip; font-size: 12px; }
+  .dash-root .pg-schedule .sh-mobile-line time { font-family: var(--font-mono); white-space: nowrap; }
+  .dash-root .pg-schedule .sh-mobile-line [aria-hidden="true"] { margin-inline: 3px; }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .dash-root .pg-schedule .sh-hero { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 16px; height: auto; min-height: 200px; padding: 16px 18px; }
+  .dash-root .pg-schedule .sh-intro { gap: 12px; }
+  .dash-root .pg-schedule .sh-titlebar { gap: 10px; }
+  .dash-root .pg-schedule .sh-logo { width: 42px; height: 42px; }
+  .dash-root .pg-schedule .sh-intro h1 { font-size: 2rem; }
+  .dash-root .pg-schedule .sh-week-range { white-space: normal; }
+  .dash-root .pg-schedule .sh-hero .sh-week-controls .dash-btn { min-height: 40px; }
+}
+
+@media (max-width: 639px) {
+  .dash-root .sub-hero-desc { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+}
+
+@media (max-width: 599px) {
+  .dash-root :is(.sh-foxy, .study-foxy, .library-foxy) { display: none; pointer-events: none; }
+  .dash-root .pg-schedule .sh-status-cell { padding-right: 0; }
+  .dash-root:has(:is(.pg-news, .pg-library)) .foxy-btn canvas { width: 48px; height: 40px; }
+}
+
+@media (max-width: 520px) {
+  .dash-root .pg-schedule .sh-board-shift { font-size: max(12px, 0.6875rem); }
+}
+
+@media (max-width: 499px) {
+  .dash-root .pg-library .library-filter-controls { grid-template-columns: minmax(0, 1fr); }
+  .dash-root .pg-library .library-toolbar .dash-field,
+  .dash-root .pg-library .library-toolbar .dash-select { width: 100%; min-width: 0; max-width: 100%; }
+  .dash-root .pg-library .library-toolbar .dash-select { padding-right: 30px; }
+}
+
+@media (max-width: 479px) {
+  .dash-root .dash-topbar-inner > div:first-child { max-width: calc(100% - 146px); }
+  .dash-root .dash-brand { flex: 0 1 auto; min-width: 0; gap: 6px; padding-right: 0; border-right: 0; }
+  .dash-root .dash-brand-shield { width: 26px; height: 28px; }
+  .dash-root .dash-brand-name { overflow: hidden; font-size: clamp(1rem, 4.5vw, 1.12rem); white-space: nowrap; text-overflow: ellipsis; }
+  .dash-root .dash-brand-sub,
+  .dash-root .dash-demo-chip,
+  .dash-root .dash-avatar-btn .dash-chevron { display: none; }
+  .dash-root .dash-avatar-btn { justify-content: center; width: 44px; padding: 6px; }
+}
+
+/* p28: reserve a header slot for the assistant; no floating artwork over working content. */
+@media (max-width: 1279px) {
+  .dash-root .dash-topbar .dash-topbar-inner { padding-right: max(68px, calc(56px + env(safe-area-inset-right, 0px))); }
+  .dash-root .dash-topbar .dash-theme-btn span { display: none; }
+  .dash-root .dash-topbar :is(.dash-mobile-toggle, .dash-icon-circle, .dash-theme-btn, .dash-avatar-btn) { min-width: 40px; min-height: 40px; }
+  .dash-root .foxy-root { top: 7px; right: max(12px, env(safe-area-inset-right, 0px)); bottom: auto; gap: 0; }
+  .dash-root .foxy-root .foxy-btn { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 1.5px solid var(--border-soft); border-radius: 50%; background: var(--bg-card); box-shadow: 0 2px 0 color-mix(in srgb, var(--border-strong) 20%, var(--bg-page)); transition: transform 160ms ease, border-color 160ms ease; }
+  .dash-root .foxy-root .foxy-btn canvas { width: 42px; height: 35px; pointer-events: none; }
+  .dash-root .foxy-root .foxy-btn:is(:hover, [aria-expanded="true"]) { border-color: var(--gold); }
+  .dash-root .foxy-root .foxy-btn:hover { transform: translateY(-2px); }
+  .dash-root .foxy-root .foxy-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .dash-root .foxy-root .foxy-panel { position: absolute; top: 51px; right: 0; width: min(320px, calc(100vw - 24px)); max-width: calc(100vw - 24px); max-height: calc(100dvh - 80px); padding: 12px; overflow-y: auto; overscroll-behavior: contain; border: 2px solid var(--border-strong); border-radius: 8px; box-shadow: 0 2px 0 color-mix(in srgb, var(--border-strong) 24%, var(--bg-page)); font-family: var(--font-sans); }
+  .dash-root .foxy-root .foxy-action { display: flex; align-items: center; min-height: 44px; border: 1.5px solid var(--border-soft); border-radius: 6px; }
+  .dash-root .foxy-root .foxy-action:is(:hover, :focus-visible) { border-color: var(--gold); background: var(--bg-sub); color: var(--text-main); outline: 3px solid var(--gold); outline-offset: 2px; }
+  .dash-root .foxy-root .foxy-input { min-height: 44px; border: 1.5px solid var(--border-soft); border-radius: 6px; font-size: 16px; }
+  .dash-root .foxy-root .foxy-bubble { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .dash-root .foxy-root:has(.foxy-bubble) .foxy-btn { border-color: var(--gold); }
+}
+
+@media (max-width: 1279px) and (prefers-reduced-motion: reduce) {
+  .dash-root .foxy-root .foxy-btn { transition: none; }
+  .dash-root .foxy-root .foxy-btn:hover { transform: none; }
+}
+
+/* p33: keep the room at its full height; crop its quiet left edge on narrow tablets. */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .dash-root .ov-hero.ov-hero--room {
+    --ov-room-art-height: 216px;
+    --ov-room-art-width: calc(var(--ov-room-art-height) * 1040 / 440);
+    grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
+    height: 220px;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--bg-card);
+  }
+  .dash-root .ov-hero--room .ov-room-scene {
+    position: absolute;
+    inset: 0 auto 0 min(0px, calc(54cqw - var(--ov-room-art-width)));
+    width: var(--ov-room-art-width);
+    height: 100%;
+    margin: 0;
+    aspect-ratio: auto;
+  }
+  .dash-root .ov-hero--room .ov-room-canvas {
+    object-fit: cover;
+    mask-image: linear-gradient(to right, var(--text-main) 75%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, var(--text-main) 75%, transparent 100%);
+  }
+  .dash-root .ov-hero--room .ov-room-hotspot--lamp {
+    left: calc(32.02% - 20px);
+    top: calc(68.6% - 44px);
+    width: 40px;
+    height: 40px;
+  }
+  .dash-root .ov-hero--room .ov-room-hotspot--cup {
+    top: calc(77.75% - 20px);
+    min-width: 40px;
+    height: 40px;
+  }
+  .dash-root .ov-hero--room :is(.ov-room-hotspot--lamp, .ov-room-hotspot--cup)::after { display: none; }
+  .dash-root .ov-hero.ov-hero--room .ov-hero-body {
+    grid-column: 2;
+    max-width: none;
+    padding: 14px 18px;
+  }
+  .dash-root .ov-hero--room .hero-note { display: none; }
+}
+
+/* Vòng sửa responsive: chữ >= 12px, vùng chạm >= 40px, không xuống dòng nhãn, khoảng cách 360x640. Desktop (>=1280) không đổi. */
+@media (max-width: 1279px) {
+  .dash-root .pg-library .dash-doc-card .dash-badge,
+  .dash-root .pg-profile .profile-id-facts dt { font-size: max(12px, 0.75rem); }
+  .dash-root .dash-chip-group .dash-badge { white-space: nowrap; }
+  .dash-root .ov-link { min-height: 40px; padding-block: 8px; }
+
+  .dash-root .pg-library :is(.library-filter-chips button, .library-page-button, .dash-chip.library-favorites, .dash-doc-card .dash-btn--sm) { min-height: 40px; }
+  .dash-root .pg-schedule :is(.dash-btn--sm, .dash-chip, .sp-week-row button) { min-height: 40px; }
+}
+
+/* Thẻ gợi ý Thư viện (iPad): mũi tên/nút Xem mở rộng vùng chạm bằng ::after, ẩn dấu chấm (mũi tên đã đủ để duyệt). */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .dash-root .pg-library .library-suggestion-dots { display: none; }
+  .dash-root .pg-library .library-suggestion-controls { gap: 16px; }
+  .dash-root .pg-library :is(.library-suggestion-arrow, .library-suggestion-view) { position: relative; }
+  .dash-root .pg-library :is(.library-suggestion-arrow, .library-suggestion-view)::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 40px); height: 40px; transform: translate(-50%, -50%); }
+  .dash-root .pg-library .library-hero-recommendations { grid-template-rows: 142px 40px; }
+  .dash-root .pg-library .library-contribute-tray { height: 40px; }
+}
+
+@media (max-width: 479px) {
+  .dash-root .dash-brand-name { font-size: clamp(0.875rem, 4vw, 1.05rem); }
+}
+
+@media (max-width: 767px) {
+  .dash-root .gpa-action-row { margin-top: 12px; }
+}
+@media (max-width: 767px) and (max-height: 700px) {
+  .dash-root .pg-library .library-hero { margin-top: 8px; }
+}
+
+/* Fix2: brand không bị cắt ở 360-430; vùng chạm >=40px ở 768-1279; nhãn GPA một dòng. Desktop không đổi. */
+@media (max-width: 479px) {
+  .dash-root .dash-topbar .dash-topbar-inner { padding-right: 60px; }
+  .dash-root .dash-topbar-inner > div:first-child { max-width: none; }
+  .dash-root .dash-brand-name { overflow: visible; text-overflow: clip; }
+}
+@media (max-width: 399px) {
+  .dash-root .dash-brand-shield { display: none; }
+  .dash-root .dash-topbar-inner { padding-left: 8px; gap: 2px; }
+  .dash-root .dash-topbar-end { gap: 2px; }
+  .dash-root .dash-topbar :is(.dash-mobile-toggle, .dash-icon-circle, .dash-theme-btn, .dash-avatar-btn) { min-width: 40px; min-height: 40px; }
+  .dash-root .dash-topbar :is(.dash-mobile-toggle, .dash-icon-circle, .dash-theme-btn) { width: 40px; height: 40px; }
+  .dash-root .dash-topbar .dash-avatar-btn { width: 40px; padding: 4px; }
+}
+
+@media (max-width: 1279px) {
+  .dash-root :is(.ov-sched-row, .ov-news-row) { min-height: 40px; box-sizing: border-box; }
+  .dash-root .hud-btn,
+  .dash-root .sem-info-foot,
+  .dash-root .sub-hero-back,
+  .dash-root .pg-study--hub .study-hub-link { display: inline-flex; align-items: center; min-height: 40px; box-sizing: border-box; }
+  .dash-root .dash-brand { min-height: 40px; }
+  .dash-root .pg-schedule .kma-seg-btn { min-height: 40px; }
+  .dash-root .pg-schedule .dash-mini-icon-btn { position: relative; }
+  .dash-root .pg-schedule .dash-mini-icon-btn::after { content: ""; position: absolute; top: 50%; left: 50%; width: 40px; height: 40px; transform: translate(-50%, -50%); }
+  .dash-root .pg-schedule .sp-week-row { min-height: 40px; }
+  .dash-root .pg-schedule :is(.dash-input, .dash-select) { min-height: 40px; }
+  .dash-root .pg-library :is(.library-hero-search-mode, .library-hero-foxy-mode, .dash-ghost-action) { min-height: 40px; }
+  .dash-root .pg-curriculum .dash-chip, .dash-root .dash-chip-group .dash-chip { min-height: 40px; }
+  .dash-root .pg-profile .dash-btn--sm { min-height: 40px; }
+}
+@media (max-width: 767px) {
+  .dash-root .pg-profile .dash-btn--sm { min-height: 40px; }
+}
+
+/* GPA: nhãn thẻ điểm một dòng khi đủ chỗ (390), còn lại xuống dòng cân bằng, không mồ côi. */
+.dash-root .pg-study .gpa-mobile-score { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 6px; }
+.dash-root .pg-study .gpa-mobile-score-label { letter-spacing: -0.1px; text-wrap: balance; }
+@media (max-width: 1279px) { .dash-root .dash-dropdown-item { min-height: 40px; } }
+@media (max-width: 1279px) {
+  .dash-root .pg-news .dash-news-title-btn { position: relative; }
+  .dash-root .pg-news .dash-news-title-btn::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 40px; transform: translateY(-50%); }
+  .dash-root .pg-schedule .sp-repeat-field { min-height: 40px; }
+}

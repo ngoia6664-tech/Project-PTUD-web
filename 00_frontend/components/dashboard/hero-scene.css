@@ -1,0 +1,166 @@
+/* Scoped to the room hero so the other Overview blocks keep their styles. */
+.ov-hero.ov-hero--room {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 520px minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  height: 220px;
+  overflow: hidden;
+  container-type: inline-size;
+  background: var(--bg-hero-wall);
+  border: 2px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--border-strong) 22%, transparent);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+}
+
+.ov-hero--room .ov-room-scene {
+  position: relative;
+  width: 520px;
+  aspect-ratio: 1040 / 440;
+  align-self: center;
+  margin: -2px 0 -2px -2px;
+  isolation: isolate;
+}
+
+.ov-hero--room .ov-room-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  mask-image: linear-gradient(90deg, var(--text-main) 80%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, var(--text-main) 80%, transparent 100%);
+}
+
+.ov-hero--room .ov-room-hotspot {
+  position: absolute;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-main);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+
+.ov-hero--room .ov-room-hotspot--fox {
+  left: 54.3%;
+  top: 35.9%;
+  width: 20%;
+  height: 41.4%;
+}
+
+.ov-hero--room .ov-room-hotspot--lamp {
+  left: 29.9%;
+  top: 57.7%;
+  width: 4.24%;
+  height: 10.9%;
+  border-radius: 4px;
+}
+
+.ov-hero--room .ov-room-hotspot--cup {
+  left: 32.4%;
+  top: 68.9%;
+  width: 10.1%;
+  height: 17.7%;
+  border-radius: 6px;
+}
+
+.ov-hero--room .ov-room-hotspot--lamp::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: 24px; height: 24px; transform: translate(-50%, -50%); }
+.ov-hero--room .ov-room-hotspot:hover {
+  border-color: var(--gold);
+  transform: translateY(-2px);
+}
+
+.ov-hero--room :is(.ov-room-hotspot, .ov-class-ticket):focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.ov-hero.ov-hero--room .ov-hero-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 460px;
+  min-width: 0;
+  justify-self: start;
+  padding: 14px 22px 14px 0;
+}
+
+.ov-hero--room .ov-eyebrow {
+  color: var(--text-sub);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.ov-hero.ov-hero--room .ov-title {
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  line-height: 1.25;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.ov-hero--room .ov-title span { color: var(--text-main); }
+
+.ov-hero.ov-hero--room .ov-sub {
+  color: var(--text-sub);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ov-hero--room .ov-next.ov-class-ticket {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  margin-top: 5px;
+  padding: 7px 10px;
+  border: 1.5px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--bg-card);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--border-strong) 14%, transparent);
+  color: var(--text-main);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+
+.ov-hero--room .ov-class-ticket:is(:hover, :focus-visible) {
+  border-color: var(--gold);
+  transform: translateY(-2px);
+}
+
+.ov-hero--room .ov-class-ticket .ov-next-ico { width: 24px; height: 22px; }
+.ov-hero--room .ov-ticket-details { display: flex; flex: 0 1 auto; flex-direction: column; min-width: 0; }
+.ov-hero--room .ov-ticket-line { display: flex; flex-wrap: wrap; column-gap: 0; min-width: 0; }
+.ov-hero--room .ov-ticket-label { align-self: flex-start; font-size: 0.68rem; font-weight: 700; color: var(--text-sub); }
+.ov-hero--room .ov-ticket-label--live { padding: 1px 6px; margin-bottom: 2px; border-radius: 5px; background: color-mix(in srgb, var(--gold) 30%, var(--bg-card)); color: var(--text-main); }
+.ov-hero--room .ov-class-ticket .ov-next-name { min-width: 0; overflow-wrap: anywhere; font-size: inherit; }
+.ov-hero--room .ov-ticket-meta { flex: none; white-space: pre; color: var(--text-sub); }
+.ov-hero--room .ov-ticket-meta time { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.ov-hero--room .ov-ticket-sample { flex: none; margin-left: auto; width: 4px; height: 4px; border-radius: 50%; background: var(--text-sub); }
+
+@media (max-width: 1050px) {
+  .ov-hero.ov-hero--room { grid-template-columns: 1fr; height: auto; min-height: 220px; overflow: visible; }
+  .ov-hero--room .ov-room-scene { width: calc(100% + 4px); margin: -2px -2px 0; }
+  .ov-hero--room .ov-room-canvas { mask-image: none; -webkit-mask-image: none; }
+  .ov-hero.ov-hero--room .ov-hero-body { padding: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-hero--room :is(.ov-room-hotspot, .ov-class-ticket) { transition: none; }
+  .ov-hero--room :is(.ov-room-hotspot, .ov-class-ticket):is(:hover, :focus-visible) { transform: none; }
+}

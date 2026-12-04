@@ -2,58 +2,78 @@
 
 import { Clock, Lock, MapPin, Pencil, Repeat, Trash2, User } from "lucide-react";
 import { WEEK_DAYS, type ScheduleEvent, type WeekDay } from "@/lib/mock/dashboard";
+import KmaSelect from "@/components/ui/KmaSelect";
 
 /**
  * Chế độ xem Lịch học theo từng Ngày (Thứ Hai – Thứ Sáu).
  */
 
 interface ScheduleDayListProps {
+  weekDays?: typeof WEEK_DAYS;
+  today?: WeekDay;
   selectedDay: WeekDay;
   onSelectDay: (day: WeekDay) => void;
   events: ScheduleEvent[];
   conflictIds: Set<string>;
   onEdit: (event: ScheduleEvent) => void;
   onDelete: (id: string) => void;
+  mobileDayPicker?: boolean;
+  showDayPicker?: boolean;
 }
 
 export default function ScheduleDayList({
+  weekDays = WEEK_DAYS,
+  today,
   selectedDay,
   onSelectDay,
   events,
   conflictIds,
   onEdit,
   onDelete,
+  mobileDayPicker = false,
+  showDayPicker = true,
 }: ScheduleDayListProps) {
   const dayEvents = events
     .filter((ev) => ev.dayOfWeek === selectedDay)
     .sort((a, b) => a.startPeriod - b.startPeriod);
 
-  const activeDay = WEEK_DAYS.find((d) => d.day === selectedDay) ?? WEEK_DAYS[0];
+  const activeDay = weekDays.find((d) => d.day === selectedDay) ?? weekDays[0];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div className="dash-chip-group" role="tablist" aria-label="Chọn thứ trong tuần">
-        {WEEK_DAYS.map((item) => (
+    <div className="sp-day-view">
+      {showDayPicker && (mobileDayPicker ? (
+        <KmaSelect value={String(selectedDay)} ariaLabel="Chọn ngày học"
+          onChange={(value) => onSelectDay(Number(value) as WeekDay)}
+          options={weekDays.map((day) => ({
+            value: String(day.day),
+            label: `${day.label} (${day.dateHint})${day.day === today ? " · Hôm nay" : ""}`,
+            current: day.day === today,
+          }))} />
+      ) : <div className="dash-chip-group" role="tablist" aria-label="Chọn thứ trong tuần">
+        {weekDays.map((item) => (
           <button
             key={item.day}
             type="button"
             role="tab"
             aria-selected={selectedDay === item.day}
-            className={`dash-chip ${selectedDay === item.day ? "dash-chip--active" : ""}`}
+            className={`dash-chip ${selectedDay === item.day ? "dash-chip--active" : ""} ${item.day === today ? "sp-today" : ""}`}
+            aria-current={item.day === today ? "date" : undefined}
             onClick={() => onSelectDay(item.day)}
           >
             {item.label} ({item.dateHint})
+            {item.day === today && <span className="sp-today-label">HÔM NAY</span>}
           </button>
         ))}
-      </div>
+      </div>)}
 
       {dayEvents.length === 0 ? (
         <div className="dash-state-box">
-          <strong style={{ color: "#1e1916" }}>
+          <strong>
             {activeDay.label} chưa có buổi học nào
           </strong>
           <p style={{ margin: 0 }}>
-            Bạn có thể thêm buổi tự học hoặc sự kiện cá nhân ở khung bên phải.
+            <span className="sp-desktop-empty-hint">Bạn có thể thêm buổi tự học hoặc sự kiện cá nhân ở khung bên phải.</span>
+            <span className="sp-mobile-empty-hint">Bạn có thể dùng nút Thêm buổi học để thêm buổi tự học hoặc sự kiện cá nhân.</span>
           </p>
         </div>
       ) : (
@@ -95,22 +115,26 @@ export default function ScheduleDayList({
                   </div>
 
                   {ev.source === "personal" && (
-                    <div style={{ display: "flex", gap: 6 }}>
+                    <div className="sp-day-actions" style={{ display: "flex", gap: 6 }}>
                       <button
                         type="button"
                         className="dash-btn dash-btn--sm"
                         onClick={() => onEdit(ev)}
+                        aria-label={`Sửa ${ev.courseName}`}
+                        title="Sửa buổi học"
                       >
-                        <Pencil size={13} />
-                        Sửa
+                        <Pencil size={13} aria-hidden="true" />
+                        <span>Sửa</span>
                       </button>
                       <button
                         type="button"
                         className="dash-btn dash-btn--sm dash-btn--danger"
                         onClick={() => onDelete(ev.id)}
+                        aria-label={`Xóa ${ev.courseName}`}
+                        title="Xóa buổi học"
                       >
-                        <Trash2 size={13} />
-                        Xóa
+                        <Trash2 size={13} aria-hidden="true" />
+                        <span>Xóa</span>
                       </button>
                     </div>
                   )}
@@ -118,8 +142,8 @@ export default function ScheduleDayList({
 
                 <strong style={{ fontSize: "1rem" }}>{ev.courseName}</strong>
 
-                <div className="dash-next-meta" style={{ color: "inherit" }}>
-                  <span>
+                <div className="dash-next-meta">
+                  <span className="sp-time">
                     <Clock size={14} />
                     Tiết {ev.startPeriod}–{ev.endPeriod} ({ev.startTime} – {ev.endTime})
                   </span>
@@ -137,6 +161,21 @@ export default function ScheduleDayList({
           })}
         </div>
       )}
+      <style jsx>{`
+        .sp-mobile-empty-hint { display: none; }
+        @media (max-width: 767px) {
+          .sp-desktop-empty-hint { display: none; }
+          .sp-mobile-empty-hint { display: inline; }
+          :global(.pg-schedule) .sp-day-view .dash-slot-code { gap: 8px; }
+          :global(.pg-schedule) .sp-day-view .dash-slot-code > :first-child { min-width: 0; flex: 1; }
+          :global(.pg-schedule) .sp-day-view .dash-badge { font-size: 12px; }
+          :global(.pg-schedule) .sp-day-actions { flex: none; }
+          :global(.pg-schedule) .sp-day-actions .dash-btn { flex: 0 0 40px; width: 40px; height: 40px; min-height: 40px; padding: 0; }
+          :global(.pg-schedule) .sp-day-actions .dash-btn > span { display: none; }
+          :global(.pg-schedule) .sp-day-actions .dash-btn > :global(svg) { width: 16px; height: 16px; flex: none; }
+          :global(.pg-schedule) .sp-day-view .dash-next-meta { flex-wrap: wrap; }
+        }
+      `}</style>
     </div>
   );
 }

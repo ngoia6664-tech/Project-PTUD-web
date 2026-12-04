@@ -26,15 +26,24 @@ export default function CurriculumProgress({
     totalCredits > 0 ? Math.round((doneCredits / totalCredits) * 100) : 0;
 
   return (
-    <section className="dash-card dash-stack" style={{ gap: 14 }}>
+    <section className="dash-card dash-stack study-curriculum-progress" style={{ gap: 10 }}>
       <div className="dash-card-head" style={{ marginBottom: 0 }}>
         <h2 className="dash-card-title">Tiến độ hoàn thành khung chương trình</h2>
-        <span className="dash-badge dash-badge--crimson-soft">
-          {doneCredits} / {totalCredits} tín chỉ ({percent}%)
+        <span className="study-progress-total">
+          <strong>{doneCredits}<small> / {totalCredits}</small></strong>
+          <span className="study-metric-label">tín chỉ ({percent}%)</span>
         </span>
       </div>
 
-      <div className="dash-bar-track" style={{ height: 12 }}>
+      <div
+        className="dash-bar-track study-exp"
+        role="progressbar"
+        aria-label="Tiến độ hoàn thành khung chương trình"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-valuetext={`${doneCredits} trên ${totalCredits} tín chỉ`}
+      >
         <div className="dash-bar-fill" style={{ width: `${percent}%` }} />
       </div>
 

@@ -16,6 +16,7 @@ import {
  */
 
 interface ScheduleEventFormProps {
+  weekDays?: typeof WEEK_DAYS;
   initialEvent: ScheduleEvent | null;
   existingEvents: ScheduleEvent[];
   onSubmit: (event: ScheduleEvent) => void;
@@ -23,6 +24,7 @@ interface ScheduleEventFormProps {
 }
 
 export default function ScheduleEventForm({
+  weekDays = WEEK_DAYS,
   initialEvent,
   existingEvents,
   onSubmit,
@@ -96,9 +98,9 @@ export default function ScheduleEventForm({
   }
 
   return (
-    <form className="dash-card" style={{ display: "flex", flexDirection: "column", gap: 12 }} onSubmit={handleSubmit}>
-      <h3 className="dash-card-title" style={{ fontSize: "1.04rem" }}>
-        <PlusSquare size={18} color="#8b1218" />
+    <form className="dash-card sp-event-form" onSubmit={handleSubmit}>
+      <h3 className="dash-card-title">
+        <PlusSquare size={18} />
         {initialEvent
           ? "Chỉnh sửa sự kiện cá nhân"
           : "Thêm sự kiện học tập cá nhân"}
@@ -106,16 +108,7 @@ export default function ScheduleEventForm({
 
       {overlapping.length > 0 && (
         <div
-          style={{
-            display: "flex",
-            gap: 8,
-            padding: "9px 11px",
-            borderRadius: 11,
-            background: "#fdf0f0",
-            border: "1px solid #d86e75",
-            color: "#8b1218",
-            fontSize: "0.79rem",
-          }}
+          className="sp-form-conflict"
           role="alert"
         >
           <AlertTriangle size={16} style={{ flex: "none", marginTop: 1 }} />
@@ -146,7 +139,7 @@ export default function ScheduleEventForm({
             value={dayOfWeek}
             onChange={(e) => setDayOfWeek(Number(e.target.value) as WeekDay)}
           >
-            {WEEK_DAYS.map((d) => (
+            {weekDays.map((d) => (
               <option key={d.day} value={d.day}>
                 {d.label} ({d.dateHint})
               </option>
@@ -204,15 +197,7 @@ export default function ScheduleEventForm({
         />
       </label>
 
-      <label
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 8,
-          fontSize: "0.84rem",
-          cursor: "pointer",
-        }}
-      >
+      <label className="sp-repeat-field">
         <input
           type="checkbox"
           className="dash-checkbox"
@@ -222,7 +207,7 @@ export default function ScheduleEventForm({
         <span>Lặp lại buổi này hàng tuần</span>
       </label>
 
-      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 2 }}>
+      <div className="sp-form-actions">
         {initialEvent && (
           <button
             type="button"
