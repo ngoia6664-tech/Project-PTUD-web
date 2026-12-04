@@ -1,0 +1,12 @@
+{
+  "name": "KMA Overall Foxy Hero - Left facing",
+  "room": {"width": 1040, "height": 440, "day": "room-back-day.png", "night": "room-back-night.png", "screenChroma": "#FF00FF"},
+  "frame": {"width": 480, "height": 400, "anchorX": 240, "waistY": 330, "order": "row-major", "alpha": true},
+  "placementSuggestion": {"x": 525, "y": 144, "scale": 0.62},
+  "clips": {
+    "code": {"file": "sheet-code.png", "columns": 4, "rows": 3, "frames": 12, "loop": true, "frameMs": 125},
+    "sleep": {"file": "sheet-sleep.png", "columns": 4, "rows": 3, "frames": 12, "loop": true, "frameMs": 250},
+    "react": {"file": "sheet-react.png", "columns": 4, "rows": 2, "frames": 8, "loop": false, "frameMs": 125},
+    "sleep-in": {"file": "sheet-sleep-in.png", "columns": 3, "rows": 2, "frames": 6, "loop": false, "frameMs": 160}
+  }
+}

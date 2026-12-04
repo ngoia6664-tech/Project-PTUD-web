@@ -1,0 +1,46 @@
+/* Trạng thái dữ liệu kiểu pixel-RPG (Empty / Error / Loading) với Foxy. Token có fallback cho khu /admin. */
+.kma-sx.kma-sx.kma-state-box {
+  border: 2px solid var(--border-strong, #9c723f);
+  border-radius: 0;
+  background: var(--bg-card, #fffcf5);
+  color: var(--text-main, #291d19);
+  box-shadow: inset 0 0 0 2px var(--bg-card, #fffcf5), inset 0 0 0 3.5px var(--border-soft, #dfc8a6), 3px 3px 0 var(--border-soft, #dfc8a6);
+  gap: 10px;
+}
+.kma-sx.kma-sx.kma-state-box--error { border-color: var(--tag-noti-bg, #c81d38); }
+.kma-sx.kma-sx .kma-state-title { font-family: var(--font-serif, Georgia, serif); color: var(--text-main, #291d19); }
+.kma-sx.kma-sx .kma-state-desc { color: var(--text-sub, #6b594d); }
+.kma-sx.kma-sx .kma-state-btn {
+  border: 2px solid var(--border-strong, #9c723f);
+  border-radius: 0;
+  background: var(--brand-red, #8b0d26);
+  color: #fff7e8;
+  box-shadow: 0 2px 0 var(--brand-red-dark, #580b1c);
+  transform: none;
+}
+.kma-sx.kma-sx .kma-state-btn:hover { background: var(--brand-red-hover, #b91f3c); }
+.kma-sx.kma-sx .kma-state-btn:active { transform: translateY(2px); box-shadow: none; }
+.kma-sx.kma-sx .kma-state-btn:focus-visible { outline: 3px solid var(--gold, #d8a63c); outline-offset: 2px; }
+
+.kma-sx-art { position: relative; display: inline-block; line-height: 0; }
+.kma-sx-art img { width: 104px; height: auto; max-height: 120px; object-fit: contain; image-rendering: pixelated; }
+.kma-sx-art--sm img { width: 44px; max-height: 44px; }
+.kma-sx-bubble {
+  position: absolute; top: -4px; right: -12px; min-width: 22px; padding: 2px 6px;
+  font: 800 0.85rem/1.2 var(--font-mono, monospace); text-align: center;
+  background: var(--tag-noti-bg, #c81d38); color: var(--tag-noti-text, #fff9f2);
+  border: 2px solid var(--border-strong, #9c723f); box-shadow: 0 2px 0 var(--brand-red-dark, #580b1c);
+}
+
+/* Loading */
+.kma-sx-skel-note { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.82rem; font-weight: 600; color: var(--text-sub, #6b594d); }
+.kma-sx-skel :is(.kma-skeleton-line, .kma-skeleton-block) {
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, var(--bg-sub, #f5e8d3) 0 12px, var(--border-soft, #dfc8a6) 12px 24px) 0 0 / 48px 100%;
+  animation: kma-sx-step 1s steps(4) infinite;
+}
+.kma-sx-skel .kma-skeleton-card { border-radius: 0; }
+@keyframes kma-sx-step { to { background-position-x: 48px; } }
+@media (prefers-reduced-motion: reduce) {
+  .kma-sx-skel :is(.kma-skeleton-line, .kma-skeleton-block) { animation: none; }
+}

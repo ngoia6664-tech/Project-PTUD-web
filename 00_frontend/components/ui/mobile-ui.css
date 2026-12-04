@@ -1,0 +1,94 @@
+/* Shared mobile controls; each component imports this stylesheet for standalone reuse. */
+.kma-mobile-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--border-strong) 22%, var(--bg-page));
+  font: 600 0.875rem / 1.4 var(--font-sans);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 180ms ease, border-color 180ms ease;
+}
+
+.kma-mobile-control:hover {
+  border-color: var(--gold);
+  transform: translateY(-2px);
+}
+
+.kma-mobile-control:focus-visible,
+.kma-bottom-sheet :focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.kma-mobile-control:active { transform: translateY(0); }
+.kma-mobile-control > svg { flex: none; }
+.kma-load-more { width: 100%; margin-top: 12px; font-variant-numeric: tabular-nums; }
+
+.kma-bottom-sheet {
+  box-sizing: border-box;
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: calc(100dvh - 16px);
+  margin: 0;
+  padding: 10px 16px max(16px, env(safe-area-inset-bottom, 0px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 2px solid var(--border-strong);
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  background: var(--bg-card);
+  color: var(--text-main);
+  box-shadow: 0 -2px 0 color-mix(in srgb, var(--border-strong) 25%, var(--bg-page));
+  font: 400 0.9375rem / 1.6 var(--font-sans);
+}
+
+.kma-bottom-sheet[open] { animation: kma-bottom-sheet-open 180ms ease-out; }
+/* Mobile: đặt bảng ở GIỮA màn hình (không dính đáy) để thanh địa chỉ/điều hướng của trình duyệt không che mục nào. */
+@media (max-width: 767px) {
+  .kma-bottom-sheet { inset: 0; width: calc(100% - 24px); max-height: min(72dvh, 560px); margin: auto; padding-bottom: 16px; border-bottom: 2px solid var(--border-strong); border-radius: 10px; }
+  .kma-bottom-sheet > .kma-bottom-sheet-handle { display: none; }
+}
+.kma-bottom-sheet::backdrop { background: color-mix(in srgb, var(--brand-red-dark) 65%, transparent); }
+.kma-bottom-sheet-handle { display: block; width: 36px; height: 4px; margin: 0 auto 8px; border-radius: 2px; background: var(--border-strong); }
+.kma-bottom-sheet-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.kma-bottom-sheet-header h2 { margin: 0; color: var(--text-main); font: 700 1.25rem / 1.4 var(--font-serif); overflow-wrap: anywhere; }
+.kma-bottom-sheet-close { flex: none; width: 44px; height: 44px; padding: 0; }
+.kma-bottom-sheet-body { min-width: 0; overflow-wrap: anywhere; }
+
+.kma-scroll-top,
+.kma-floating-action { display: none; }
+
+@media (min-width: 768px) {
+  .kma-bottom-sheet { inset: 0; width: min(480px, calc(100% - 48px)); max-height: calc(100dvh - 48px); margin: auto; padding: 20px; border-bottom: 2px solid var(--border-strong); border-radius: 10px; }
+  .kma-bottom-sheet > .kma-bottom-sheet-handle { display: none; }
+}
+
+@media (max-width: 767px) {
+  .kma-bottom-sheet label:has(input[type="checkbox"]) { display: flex; align-items: center; gap: 10px; min-width: 40px; min-height: 44px; cursor: pointer; }
+  .kma-scroll-top,
+  .kma-floating-action { display: inline-flex; position: fixed; z-index: 60; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  .kma-scroll-top { left: max(16px, env(safe-area-inset-left, 0px)); }
+  .kma-floating-action { right: max(16px, env(safe-area-inset-right, 0px)); width: 52px; height: 52px; padding: 0; border: 2px solid var(--border-strong); border-radius: 50%; background: var(--brand-red); color: var(--tag-noti-text); }
+}
+
+@keyframes kma-bottom-sheet-open {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kma-mobile-control { transition: none; }
+  .kma-mobile-control:is(:hover, :active) { transform: none; }
+  .kma-bottom-sheet[open] { animation: none; }
+}

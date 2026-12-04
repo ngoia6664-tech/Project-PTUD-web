@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Be_Vietnam_Pro, Lora } from "next/font/google";
+import { Be_Vietnam_Pro, JetBrains_Mono, Lora } from "next/font/google";
 import "./globals.css";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -16,6 +16,14 @@ const lora = Lora({
   display: "swap",
 });
 
+// Font số liệu/mã của dashboard (trước đây rơi về monospace hệ thống nên chữ nhòe).
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin", "vietnamese"],
+  weight: ["500", "600", "700"],
+  variable: "--font-kma-mono",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "KMA Overall — Cổng sinh viên Học viện Kỹ thuật Mật mã",
   description:
@@ -26,9 +34,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="vi"
-      className={`${beVietnamPro.variable} ${lora.variable} h-full antialiased`}
+      suppressHydrationWarning
+      className={`${beVietnamPro.variable} ${lora.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {/* Chỉ áp theme tối cho /dashboard, chạy trước khi vẽ để không nháy khung sáng khi tải lại */}
+        <script
+          id="kma-theme-init"
+          dangerouslySetInnerHTML={{ __html: `try{if(location.pathname.indexOf("/dashboard")===0){var t=localStorage.getItem("kma-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.setAttribute("data-theme","dark")}}catch(e){}` }}
+        />
+        {children}
+      </body>
     </html>
   );
 }

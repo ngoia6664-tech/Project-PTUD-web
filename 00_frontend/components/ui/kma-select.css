@@ -1,0 +1,67 @@
+.kma-select { position: relative; min-width: 0; max-width: 100%; }
+.kma-select .kma-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1.5px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--border-strong) 20%, var(--bg-page));
+  font: 500 14px / 1.5 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+.kma-select-trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kma-select-trigger > svg { flex: none; }
+.kma-select .kma-select-trigger:is(:hover, [aria-expanded="true"]) { border-color: var(--gold); }
+.kma-select .kma-select-trigger:hover:not(:disabled) { transform: translateY(-2px); }
+.kma-select .kma-select-trigger:disabled { background: var(--bg-sub); color: var(--text-sub); cursor: default; }
+.kma-select .kma-select-trigger:focus-visible,
+.kma-select-list:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.kma-select-list {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border: 2px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--border-strong) 24%, var(--bg-page));
+  font: 400 14px / 1.5 var(--font-sans);
+}
+.kma-select-list[popover] { position: fixed; inset: auto; }
+.kma-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1.5px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.kma-select-option > svg { flex: none; }
+.kma-select-option[data-active="true"] { background: var(--bg-sub); border-color: var(--gold); }
+.kma-select-option[aria-selected="true"] { background: var(--nav-active-bg); color: var(--nav-active-text); border-color: var(--gold); font-weight: 600; }
+@media (max-width: 767px) {
+  .kma-select-list { max-height: min(55dvh, 420px); width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kma-select .kma-select-trigger { transition: none; }
+  .kma-select .kma-select-trigger:hover:not(:disabled) { transform: none; }
+}

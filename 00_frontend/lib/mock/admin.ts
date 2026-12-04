@@ -4,7 +4,7 @@
  * để sau này thay thế bằng fetch() mà không phải sửa giao diện.
  */
 
-import type { NewsCategory, WeekDay } from "./dashboard";
+import { weekDateISO, type NewsCategory, type WeekDay } from "./dashboard";
 
 export interface AdminApiResponse<T> {
   success: boolean;
@@ -403,7 +403,7 @@ export const MOCK_ADMIN_NOTICES_RESPONSE: AdminApiResponse<AdminMakeupNotice[]> 
       classCode: "AT18C",
       courseName: "Mật mã học ứng dụng",
       noticeType: "doi-phong",
-      effectiveDate: "2026-11-25",
+      effectiveDate: weekDateISO(2),
       content: "Chuyển phòng học từ TA2-304 sang Lab-B205 để thực hành chứng chỉ số.",
       createdAt: "2026-11-21T16:20:00+07:00",
     },
@@ -412,7 +412,7 @@ export const MOCK_ADMIN_NOTICES_RESPONSE: AdminApiResponse<AdminMakeupNotice[]> 
       classCode: "CT06B",
       courseName: "Cơ sở dữ liệu nâng cao",
       noticeType: "day-bu",
-      effectiveDate: "2026-11-27",
+      effectiveDate: weekDateISO(4),
       content: "Dạy bù ca 4 (15:00 – 16:50) tại phòng A201 do giảng viên đi công tác.",
       createdAt: "2026-11-20T09:15:00+07:00",
     },

@@ -1,0 +1,1642 @@
+{
+  "name": "Foxy KMA Overall",
+  "version": "2.0",
+  "canvas": {
+    "width": 480,
+    "height": 400,
+    "anchorX": 220,
+    "groundY": 369
+  },
+  "clips": {
+    "talk": {
+      "loop": true,
+      "durationMs": 1500,
+      "frames": [
+        {
+          "src": "/foxy/frames/talk/01.webp",
+          "bounds": [
+            5,
+            5,
+            179,
+            312
+          ],
+          "x": 141.926,
+          "y": 43.35,
+          "scale": 1.02729,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/talk/02.webp",
+          "bounds": [
+            5,
+            5,
+            187,
+            312
+          ],
+          "x": 133.708,
+          "y": 43.35,
+          "scale": 1.02729,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/talk/03.webp",
+          "bounds": [
+            5,
+            5,
+            199,
+            312
+          ],
+          "x": 121.38,
+          "y": 43.35,
+          "scale": 1.02729,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/talk/04.webp",
+          "bounds": [
+            5,
+            5,
+            222,
+            311
+          ],
+          "x": 97.753,
+          "y": 44.377,
+          "scale": 1.02729,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/talk/05.webp",
+          "bounds": [
+            5,
+            5,
+            235,
+            311
+          ],
+          "x": 84.398,
+          "y": 44.377,
+          "scale": 1.02729,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/talk/06.webp",
+          "bounds": [
+            5,
+            5,
+            221,
+            311
+          ],
+          "x": 98.78,
+          "y": 44.377,
+          "scale": 1.02729,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/talk/07.webp",
+          "bounds": [
+            5,
+            5,
+            215,
+            311
+          ],
+          "x": 104.944,
+          "y": 44.377,
+          "scale": 1.02729,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/talk/08.webp",
+          "bounds": [
+            5,
+            5,
+            208,
+            310
+          ],
+          "x": 112.135,
+          "y": 45.404,
+          "scale": 1.02729,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/talk/09.webp",
+          "bounds": [
+            5,
+            5,
+            203,
+            312
+          ],
+          "x": 118.299,
+          "y": 43.35,
+          "scale": 1.02729,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/talk/10.webp",
+          "bounds": [
+            5,
+            5,
+            192,
+            312
+          ],
+          "x": 129.599,
+          "y": 43.35,
+          "scale": 1.02729,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/talk/11.webp",
+          "bounds": [
+            5,
+            5,
+            184,
+            312
+          ],
+          "x": 137.817,
+          "y": 43.35,
+          "scale": 1.02729,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/talk/12.webp",
+          "bounds": [
+            5,
+            5,
+            181,
+            311
+          ],
+          "x": 139.872,
+          "y": 44.377,
+          "scale": 1.02729,
+          "durationMs": 125
+        }
+      ],
+      "sequence": [
+        {
+          "frame": 0,
+          "durationMs": 125
+        },
+        {
+          "frame": 1,
+          "durationMs": 125
+        },
+        {
+          "frame": 2,
+          "durationMs": 125
+        },
+        {
+          "frame": 3,
+          "durationMs": 125
+        },
+        {
+          "frame": 4,
+          "durationMs": 125
+        },
+        {
+          "frame": 5,
+          "durationMs": 125
+        },
+        {
+          "frame": 6,
+          "durationMs": 125
+        },
+        {
+          "frame": 7,
+          "durationMs": 125
+        },
+        {
+          "frame": 8,
+          "durationMs": 125
+        },
+        {
+          "frame": 9,
+          "durationMs": 125
+        },
+        {
+          "frame": 10,
+          "durationMs": 125
+        },
+        {
+          "frame": 11,
+          "durationMs": 125
+        }
+      ]
+    },
+    "code": {
+      "loop": true,
+      "durationMs": 3000,
+      "frames": [
+        {
+          "src": "/foxy/frames/code/01.webp",
+          "bounds": [
+            5,
+            5,
+            272,
+            301
+          ],
+          "x": 90.266,
+          "y": 89.432,
+          "scale": 0.91362,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/code/02.webp",
+          "bounds": [
+            5,
+            5,
+            272,
+            301
+          ],
+          "x": 90.266,
+          "y": 89.432,
+          "scale": 0.91362,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/code/03.webp",
+          "bounds": [
+            5,
+            5,
+            272,
+            301
+          ],
+          "x": 90.266,
+          "y": 89.432,
+          "scale": 0.91362,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/code/04.webp",
+          "bounds": [
+            5,
+            5,
+            272,
+            301
+          ],
+          "x": 90.266,
+          "y": 89.432,
+          "scale": 0.91362,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/code/05.webp",
+          "bounds": [
+            5,
+            5,
+            272,
+            300
+          ],
+          "x": 91.179,
+          "y": 90.346,
+          "scale": 0.91362,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/code/06.webp",
+          "bounds": [
+            5,
+            5,
+            272,
+            300
+          ],
+          "x": 91.179,
+          "y": 90.346,
+          "scale": 0.91362,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/code/07.webp",
+          "bounds": [
+            5,
+            5,
+            272,
+            300
+          ],
+          "x": 90.266,
+          "y": 90.346,
+          "scale": 0.91362,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/code/08.webp",
+          "bounds": [
+            5,
+            5,
+            272,
+            300
+          ],
+          "x": 91.179,
+          "y": 90.346,
+          "scale": 0.91362,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/code/09.webp",
+          "bounds": [
+            5,
+            5,
+            272,
+            301
+          ],
+          "x": 90.266,
+          "y": 89.432,
+          "scale": 0.91362,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/code/10.webp",
+          "bounds": [
+            5,
+            5,
+            272,
+            301
+          ],
+          "x": 90.266,
+          "y": 89.432,
+          "scale": 0.91362,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/code/11.webp",
+          "bounds": [
+            5,
+            5,
+            272,
+            301
+          ],
+          "x": 90.266,
+          "y": 89.432,
+          "scale": 0.91362,
+          "durationMs": 125
+        },
+        {
+          "src": "/foxy/frames/code/12.webp",
+          "bounds": [
+            5,
+            5,
+            272,
+            301
+          ],
+          "x": 90.266,
+          "y": 89.432,
+          "scale": 0.91362,
+          "durationMs": 125
+        }
+      ],
+      "sequence": [
+        {
+          "frame": 0,
+          "durationMs": 125
+        },
+        {
+          "frame": 1,
+          "durationMs": 125
+        },
+        {
+          "frame": 2,
+          "durationMs": 125
+        },
+        {
+          "frame": 3,
+          "durationMs": 125
+        },
+        {
+          "frame": 4,
+          "durationMs": 125
+        },
+        {
+          "frame": 5,
+          "durationMs": 125
+        },
+        {
+          "frame": 6,
+          "durationMs": 125
+        },
+        {
+          "frame": 7,
+          "durationMs": 125
+        },
+        {
+          "frame": 2,
+          "durationMs": 125
+        },
+        {
+          "frame": 3,
+          "durationMs": 125
+        },
+        {
+          "frame": 4,
+          "durationMs": 125
+        },
+        {
+          "frame": 5,
+          "durationMs": 125
+        },
+        {
+          "frame": 6,
+          "durationMs": 125
+        },
+        {
+          "frame": 7,
+          "durationMs": 125
+        },
+        {
+          "frame": 2,
+          "durationMs": 125
+        },
+        {
+          "frame": 3,
+          "durationMs": 125
+        },
+        {
+          "frame": 4,
+          "durationMs": 125
+        },
+        {
+          "frame": 5,
+          "durationMs": 125
+        },
+        {
+          "frame": 6,
+          "durationMs": 125
+        },
+        {
+          "frame": 7,
+          "durationMs": 125
+        },
+        {
+          "frame": 8,
+          "durationMs": 125
+        },
+        {
+          "frame": 9,
+          "durationMs": 125
+        },
+        {
+          "frame": 10,
+          "durationMs": 125
+        },
+        {
+          "frame": 11,
+          "durationMs": 125
+        }
+      ]
+    },
+    "read": {
+      "loop": true,
+      "durationMs": 4000,
+      "frames": [
+        {
+          "src": "/foxy/frames/read/01.webp",
+          "bounds": [
+            5,
+            5,
+            237,
+            292
+          ],
+          "x": 109.433,
+          "y": 88.33,
+          "scale": 0.94502,
+          "durationMs": 450
+        },
+        {
+          "src": "/foxy/frames/read/02.webp",
+          "bounds": [
+            5,
+            5,
+            237,
+            292
+          ],
+          "x": 110.378,
+          "y": 88.33,
+          "scale": 0.94502,
+          "durationMs": 450
+        },
+        {
+          "src": "/foxy/frames/read/03.webp",
+          "bounds": [
+            5,
+            5,
+            237,
+            292
+          ],
+          "x": 109.433,
+          "y": 88.33,
+          "scale": 0.94502,
+          "durationMs": 450
+        },
+        {
+          "src": "/foxy/frames/read/04.webp",
+          "bounds": [
+            5,
+            5,
+            237,
+            292
+          ],
+          "x": 109.433,
+          "y": 88.33,
+          "scale": 0.94502,
+          "durationMs": 450
+        },
+        {
+          "src": "/foxy/frames/read/05.webp",
+          "bounds": [
+            5,
+            5,
+            237,
+            291
+          ],
+          "x": 109.433,
+          "y": 89.275,
+          "scale": 0.94502,
+          "durationMs": 350
+        },
+        {
+          "src": "/foxy/frames/read/06.webp",
+          "bounds": [
+            5,
+            5,
+            237,
+            291
+          ],
+          "x": 110.378,
+          "y": 89.275,
+          "scale": 0.94502,
+          "durationMs": 120
+        },
+        {
+          "src": "/foxy/frames/read/07.webp",
+          "bounds": [
+            5,
+            5,
+            237,
+            291
+          ],
+          "x": 110.378,
+          "y": 89.275,
+          "scale": 0.94502,
+          "durationMs": 100
+        },
+        {
+          "src": "/foxy/frames/read/08.webp",
+          "bounds": [
+            5,
+            5,
+            237,
+            291
+          ],
+          "x": 110.378,
+          "y": 89.275,
+          "scale": 0.94502,
+          "durationMs": 100
+        },
+        {
+          "src": "/foxy/frames/read/09.webp",
+          "bounds": [
+            5,
+            5,
+            237,
+            291
+          ],
+          "x": 110.378,
+          "y": 89.275,
+          "scale": 0.94502,
+          "durationMs": 120
+        },
+        {
+          "src": "/foxy/frames/read/10.webp",
+          "bounds": [
+            5,
+            5,
+            238,
+            291
+          ],
+          "x": 110.378,
+          "y": 89.275,
+          "scale": 0.94502,
+          "durationMs": 300
+        },
+        {
+          "src": "/foxy/frames/read/11.webp",
+          "bounds": [
+            5,
+            5,
+            237,
+            291
+          ],
+          "x": 110.378,
+          "y": 89.275,
+          "scale": 0.94502,
+          "durationMs": 500
+        },
+        {
+          "src": "/foxy/frames/read/12.webp",
+          "bounds": [
+            5,
+            5,
+            237,
+            291
+          ],
+          "x": 110.378,
+          "y": 89.275,
+          "scale": 0.94502,
+          "durationMs": 610
+        }
+      ],
+      "sequence": [
+        {
+          "frame": 0,
+          "durationMs": 450
+        },
+        {
+          "frame": 1,
+          "durationMs": 450
+        },
+        {
+          "frame": 2,
+          "durationMs": 450
+        },
+        {
+          "frame": 3,
+          "durationMs": 450
+        },
+        {
+          "frame": 4,
+          "durationMs": 350
+        },
+        {
+          "frame": 5,
+          "durationMs": 120
+        },
+        {
+          "frame": 6,
+          "durationMs": 100
+        },
+        {
+          "frame": 7,
+          "durationMs": 100
+        },
+        {
+          "frame": 8,
+          "durationMs": 120
+        },
+        {
+          "frame": 9,
+          "durationMs": 300
+        },
+        {
+          "frame": 10,
+          "durationMs": 500
+        },
+        {
+          "frame": 11,
+          "durationMs": 610
+        }
+      ]
+    },
+    "sleep": {
+      "loop": true,
+      "durationMs": 4000,
+      "frames": [
+        {
+          "src": "/foxy/frames/sleep/01.webp",
+          "bounds": [
+            5,
+            5,
+            279,
+            283
+          ],
+          "x": 108.536,
+          "y": 146.843,
+          "scale": 0.77138,
+          "durationMs": 333
+        },
+        {
+          "src": "/foxy/frames/sleep/02.webp",
+          "bounds": [
+            5,
+            5,
+            280,
+            284
+          ],
+          "x": 108.15,
+          "y": 146.072,
+          "scale": 0.77138,
+          "durationMs": 333
+        },
+        {
+          "src": "/foxy/frames/sleep/03.webp",
+          "bounds": [
+            5,
+            5,
+            281,
+            286
+          ],
+          "x": 107.764,
+          "y": 144.529,
+          "scale": 0.77138,
+          "durationMs": 333
+        },
+        {
+          "src": "/foxy/frames/sleep/04.webp",
+          "bounds": [
+            5,
+            5,
+            280,
+            287
+          ],
+          "x": 108.15,
+          "y": 143.757,
+          "scale": 0.77138,
+          "durationMs": 333
+        },
+        {
+          "src": "/foxy/frames/sleep/05.webp",
+          "bounds": [
+            5,
+            5,
+            279,
+            288
+          ],
+          "x": 108.536,
+          "y": 142.986,
+          "scale": 0.77138,
+          "durationMs": 333
+        },
+        {
+          "src": "/foxy/frames/sleep/06.webp",
+          "bounds": [
+            5,
+            5,
+            281,
+            289
+          ],
+          "x": 107.764,
+          "y": 142.215,
+          "scale": 0.77138,
+          "durationMs": 333
+        },
+        {
+          "src": "/foxy/frames/sleep/07.webp",
+          "bounds": [
+            5,
+            5,
+            281,
+            292
+          ],
+          "x": 107.764,
+          "y": 139.901,
+          "scale": 0.77138,
+          "durationMs": 333
+        },
+        {
+          "src": "/foxy/frames/sleep/08.webp",
+          "bounds": [
+            5,
+            5,
+            281,
+            292
+          ],
+          "x": 107.764,
+          "y": 139.901,
+          "scale": 0.77138,
+          "durationMs": 333
+        },
+        {
+          "src": "/foxy/frames/sleep/09.webp",
+          "bounds": [
+            5,
+            5,
+            281,
+            289
+          ],
+          "x": 107.764,
+          "y": 142.215,
+          "scale": 0.77138,
+          "durationMs": 333
+        },
+        {
+          "src": "/foxy/frames/sleep/10.webp",
+          "bounds": [
+            5,
+            5,
+            281,
+            285
+          ],
+          "x": 107.764,
+          "y": 145.3,
+          "scale": 0.77138,
+          "durationMs": 333
+        },
+        {
+          "src": "/foxy/frames/sleep/11.webp",
+          "bounds": [
+            5,
+            5,
+            280,
+            283
+          ],
+          "x": 108.15,
+          "y": 146.843,
+          "scale": 0.77138,
+          "durationMs": 333
+        },
+        {
+          "src": "/foxy/frames/sleep/12.webp",
+          "bounds": [
+            5,
+            5,
+            280,
+            283
+          ],
+          "x": 108.15,
+          "y": 146.843,
+          "scale": 0.77138,
+          "durationMs": 337
+        }
+      ],
+      "sequence": [
+        {
+          "frame": 0,
+          "durationMs": 333
+        },
+        {
+          "frame": 1,
+          "durationMs": 333
+        },
+        {
+          "frame": 2,
+          "durationMs": 333
+        },
+        {
+          "frame": 3,
+          "durationMs": 333
+        },
+        {
+          "frame": 4,
+          "durationMs": 333
+        },
+        {
+          "frame": 5,
+          "durationMs": 333
+        },
+        {
+          "frame": 6,
+          "durationMs": 333
+        },
+        {
+          "frame": 7,
+          "durationMs": 333
+        },
+        {
+          "frame": 8,
+          "durationMs": 333
+        },
+        {
+          "frame": 9,
+          "durationMs": 333
+        },
+        {
+          "frame": 10,
+          "durationMs": 333
+        },
+        {
+          "frame": 11,
+          "durationMs": 337
+        }
+      ]
+    },
+    "stand-read": {
+      "loop": false,
+      "durationMs": 960,
+      "frames": [
+        {
+          "src": "/foxy/frames/stand-read/01.webp",
+          "bounds": [
+            5,
+            5,
+            216,
+            302
+          ],
+          "x": 106.81,
+          "y": 44.24,
+          "scale": 1.05785,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-read/02.webp",
+          "bounds": [
+            5,
+            5,
+            216,
+            303
+          ],
+          "x": 105.752,
+          "y": 43.182,
+          "scale": 1.05785,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-read/03.webp",
+          "bounds": [
+            5,
+            5,
+            220,
+            291
+          ],
+          "x": 107.868,
+          "y": 55.876,
+          "scale": 1.05785,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-read/04.webp",
+          "bounds": [
+            5,
+            5,
+            219,
+            278
+          ],
+          "x": 108.926,
+          "y": 69.628,
+          "scale": 1.05785,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-read/05.webp",
+          "bounds": [
+            5,
+            5,
+            217,
+            272
+          ],
+          "x": 111.041,
+          "y": 75.975,
+          "scale": 1.05785,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-read/06.webp",
+          "bounds": [
+            5,
+            5,
+            213,
+            272
+          ],
+          "x": 119.504,
+          "y": 75.975,
+          "scale": 1.05785,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-read/07.webp",
+          "bounds": [
+            5,
+            5,
+            216,
+            270
+          ],
+          "x": 120.562,
+          "y": 78.091,
+          "scale": 1.05785,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-read/08.webp",
+          "bounds": [
+            5,
+            5,
+            219,
+            267
+          ],
+          "x": 114.215,
+          "y": 81.264,
+          "scale": 1.05785,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-read/09.webp",
+          "bounds": [
+            5,
+            5,
+            224,
+            277
+          ],
+          "x": 114.215,
+          "y": 70.686,
+          "scale": 1.05785,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-read/10.webp",
+          "bounds": [
+            5,
+            5,
+            222,
+            277
+          ],
+          "x": 114.215,
+          "y": 70.686,
+          "scale": 1.05785,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-read/11.webp",
+          "bounds": [
+            5,
+            5,
+            230,
+            278
+          ],
+          "x": 107.868,
+          "y": 69.628,
+          "scale": 1.05785,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-read/12.webp",
+          "bounds": [
+            5,
+            5,
+            233,
+            279
+          ],
+          "x": 104.694,
+          "y": 68.57,
+          "scale": 1.05785,
+          "durationMs": 80
+        }
+      ],
+      "sequence": [
+        {
+          "frame": 0,
+          "durationMs": 80
+        },
+        {
+          "frame": 1,
+          "durationMs": 80
+        },
+        {
+          "frame": 2,
+          "durationMs": 80
+        },
+        {
+          "frame": 3,
+          "durationMs": 80
+        },
+        {
+          "frame": 4,
+          "durationMs": 80
+        },
+        {
+          "frame": 5,
+          "durationMs": 80
+        },
+        {
+          "frame": 6,
+          "durationMs": 80
+        },
+        {
+          "frame": 7,
+          "durationMs": 80
+        },
+        {
+          "frame": 8,
+          "durationMs": 80
+        },
+        {
+          "frame": 9,
+          "durationMs": 80
+        },
+        {
+          "frame": 10,
+          "durationMs": 80
+        },
+        {
+          "frame": 11,
+          "durationMs": 80
+        }
+      ]
+    },
+    "stand-sleep": {
+      "loop": false,
+      "durationMs": 960,
+      "frames": [
+        {
+          "src": "/foxy/frames/stand-sleep/01.webp",
+          "bounds": [
+            5,
+            5,
+            224,
+            313
+          ],
+          "x": 108.205,
+          "y": 42.846,
+          "scale": 1.02564,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-sleep/02.webp",
+          "bounds": [
+            5,
+            5,
+            227,
+            311
+          ],
+          "x": 104.103,
+          "y": 44.897,
+          "scale": 1.02564,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-sleep/03.webp",
+          "bounds": [
+            5,
+            5,
+            227,
+            306
+          ],
+          "x": 106.154,
+          "y": 50.026,
+          "scale": 1.02564,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-sleep/04.webp",
+          "bounds": [
+            5,
+            5,
+            218,
+            294
+          ],
+          "x": 116.41,
+          "y": 62.333,
+          "scale": 1.02564,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-sleep/05.webp",
+          "bounds": [
+            5,
+            5,
+            212,
+            281
+          ],
+          "x": 123.59,
+          "y": 75.667,
+          "scale": 1.02564,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-sleep/06.webp",
+          "bounds": [
+            5,
+            5,
+            213,
+            281
+          ],
+          "x": 123.59,
+          "y": 75.667,
+          "scale": 1.02564,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-sleep/07.webp",
+          "bounds": [
+            5,
+            5,
+            218,
+            284
+          ],
+          "x": 118.462,
+          "y": 72.59,
+          "scale": 1.02564,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-sleep/08.webp",
+          "bounds": [
+            5,
+            5,
+            223,
+            282
+          ],
+          "x": 115.214,
+          "y": 74.641,
+          "scale": 1.02564,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-sleep/09.webp",
+          "bounds": [
+            5,
+            5,
+            233,
+            270
+          ],
+          "x": 107.436,
+          "y": 86.949,
+          "scale": 1.02564,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-sleep/10.webp",
+          "bounds": [
+            5,
+            5,
+            244,
+            263
+          ],
+          "x": 95.556,
+          "y": 94.128,
+          "scale": 1.02564,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-sleep/11.webp",
+          "bounds": [
+            5,
+            5,
+            261,
+            260
+          ],
+          "x": 83.846,
+          "y": 97.205,
+          "scale": 1.02564,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-sleep/12.webp",
+          "bounds": [
+            5,
+            5,
+            276,
+            242
+          ],
+          "x": 73.333,
+          "y": 115.667,
+          "scale": 1.02564,
+          "durationMs": 80
+        }
+      ],
+      "sequence": [
+        {
+          "frame": 0,
+          "durationMs": 80
+        },
+        {
+          "frame": 1,
+          "durationMs": 80
+        },
+        {
+          "frame": 2,
+          "durationMs": 80
+        },
+        {
+          "frame": 3,
+          "durationMs": 80
+        },
+        {
+          "frame": 4,
+          "durationMs": 80
+        },
+        {
+          "frame": 5,
+          "durationMs": 80
+        },
+        {
+          "frame": 6,
+          "durationMs": 80
+        },
+        {
+          "frame": 7,
+          "durationMs": 80
+        },
+        {
+          "frame": 8,
+          "durationMs": 80
+        },
+        {
+          "frame": 9,
+          "durationMs": 80
+        },
+        {
+          "frame": 10,
+          "durationMs": 80
+        },
+        {
+          "frame": 11,
+          "durationMs": 80
+        }
+      ]
+    },
+    "stand-code": {
+      "loop": false,
+      "durationMs": 960,
+      "frames": [
+        {
+          "src": "/foxy/frames/stand-code/01.webp",
+          "bounds": [
+            5,
+            5,
+            219,
+            319
+          ],
+          "x": 111.987,
+          "y": 41.934,
+          "scale": 1.00946,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-code/02.webp",
+          "bounds": [
+            5,
+            5,
+            220,
+            315
+          ],
+          "x": 110.978,
+          "y": 45.972,
+          "scale": 1.00946,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-code/03.webp",
+          "bounds": [
+            5,
+            5,
+            215,
+            304
+          ],
+          "x": 116.025,
+          "y": 57.076,
+          "scale": 1.00946,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-code/04.webp",
+          "bounds": [
+            5,
+            5,
+            218,
+            293
+          ],
+          "x": 114.006,
+          "y": 68.18,
+          "scale": 1.00946,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-code/05.webp",
+          "bounds": [
+            5,
+            5,
+            217,
+            275
+          ],
+          "x": 116.025,
+          "y": 86.35,
+          "scale": 1.00946,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-code/06.webp",
+          "bounds": [
+            5,
+            5,
+            216,
+            275
+          ],
+          "x": 118.044,
+          "y": 86.35,
+          "scale": 1.00946,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-code/07.webp",
+          "bounds": [
+            5,
+            5,
+            219,
+            274
+          ],
+          "x": 117.035,
+          "y": 87.36,
+          "scale": 1.00946,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-code/08.webp",
+          "bounds": [
+            5,
+            5,
+            223,
+            274
+          ],
+          "x": 115.016,
+          "y": 87.36,
+          "scale": 1.00946,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-code/09.webp",
+          "bounds": [
+            5,
+            5,
+            237,
+            275
+          ],
+          "x": 99.874,
+          "y": 86.35,
+          "scale": 1.00946,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-code/10.webp",
+          "bounds": [
+            5,
+            5,
+            223,
+            275
+          ],
+          "x": 114.006,
+          "y": 86.35,
+          "scale": 1.00946,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-code/11.webp",
+          "bounds": [
+            5,
+            5,
+            237,
+            276
+          ],
+          "x": 98.864,
+          "y": 85.341,
+          "scale": 1.00946,
+          "durationMs": 80
+        },
+        {
+          "src": "/foxy/frames/stand-code/12.webp",
+          "bounds": [
+            5,
+            5,
+            240,
+            275
+          ],
+          "x": 95.836,
+          "y": 86.35,
+          "scale": 1.00946,
+          "durationMs": 80
+        }
+      ],
+      "sequence": [
+        {
+          "frame": 0,
+          "durationMs": 80
+        },
+        {
+          "frame": 1,
+          "durationMs": 80
+        },
+        {
+          "frame": 2,
+          "durationMs": 80
+        },
+        {
+          "frame": 3,
+          "durationMs": 80
+        },
+        {
+          "frame": 4,
+          "durationMs": 80
+        },
+        {
+          "frame": 5,
+          "durationMs": 80
+        },
+        {
+          "frame": 6,
+          "durationMs": 80
+        },
+        {
+          "frame": 7,
+          "durationMs": 80
+        },
+        {
+          "frame": 8,
+          "durationMs": 80
+        },
+        {
+          "frame": 9,
+          "durationMs": 80
+        },
+        {
+          "frame": 10,
+          "durationMs": 80
+        },
+        {
+          "frame": 11,
+          "durationMs": 80
+        }
+      ]
+    }
+  },
+  "transitions": {
+    "talk->code": [
+      {
+        "clip": "stand-code",
+        "reverse": false
+      }
+    ],
+    "talk->read": [
+      {
+        "clip": "stand-read",
+        "reverse": false
+      }
+    ],
+    "talk->sleep": [
+      {
+        "clip": "stand-sleep",
+        "reverse": false
+      }
+    ],
+    "code->talk": [
+      {
+        "clip": "stand-code",
+        "reverse": true
+      }
+    ],
+    "code->read": [
+      {
+        "clip": "stand-code",
+        "reverse": true
+      },
+      {
+        "clip": "stand-read",
+        "reverse": false
+      }
+    ],
+    "code->sleep": [
+      {
+        "clip": "stand-code",
+        "reverse": true
+      },
+      {
+        "clip": "stand-sleep",
+        "reverse": false
+      }
+    ],
+    "read->talk": [
+      {
+        "clip": "stand-read",
+        "reverse": true
+      }
+    ],
+    "read->code": [
+      {
+        "clip": "stand-read",
+        "reverse": true
+      },
+      {
+        "clip": "stand-code",
+        "reverse": false
+      }
+    ],
+    "read->sleep": [
+      {
+        "clip": "stand-read",
+        "reverse": true
+      },
+      {
+        "clip": "stand-sleep",
+        "reverse": false
+      }
+    ],
+    "sleep->talk": [
+      {
+        "clip": "stand-sleep",
+        "reverse": true
+      }
+    ],
+    "sleep->code": [
+      {
+        "clip": "stand-sleep",
+        "reverse": true
+      },
+      {
+        "clip": "stand-code",
+        "reverse": false
+      }
+    ],
+    "sleep->read": [
+      {
+        "clip": "stand-sleep",
+        "reverse": true
+      },
+      {
+        "clip": "stand-read",
+        "reverse": false
+      }
+    ]
+  }
+}

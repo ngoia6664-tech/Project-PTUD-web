@@ -206,12 +206,50 @@ export const KMA_PERIOD_SLOTS = [
   { period: 15, shift: "Ca 5", start: "18:15", end: "18:50" },
 ] as const;
 
+/* Mốc thời gian tương đối: tuần hiện tại (T2 theo giờ local) và độ lệch ngày so với mốc dữ liệu mẫu 21/11/2026. */
+const DAY_MS = 86_400_000;
+const TODAY = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+const MONDAY = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() - ((TODAY.getDay() + 6) % 7));
+const SAMPLE_ANCHOR = new Date(2026, 10, 21);
+const SHIFT_DAYS = Math.round((TODAY.getTime() - SAMPLE_ANCHOR.getTime()) / DAY_MS);
+/** Dời một mốc ISO mẫu theo số ngày để luôn "gần hôm nay" (giữ nguyên giờ trong ngày). */
+const rel = (iso: string) => {
+  const d = new Date(iso);
+  d.setDate(d.getDate() + SHIFT_DAYS);
+  return d.toISOString();
+};
+const dayHint = (offset: number) => {
+  const d = new Date(MONDAY.getFullYear(), MONDAY.getMonth(), MONDAY.getDate() + offset);
+  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+};
+
+/** Học kỳ hiện tại (1..9) từ năm nhập học; kỳ 1 từ tháng 9 đến tháng 1. Dùng chung Overview/Profile/Study. */
+export function semesterFromAdmissionYear(admissionYear?: number | null, now: Date = new Date()): number | null {
+  if (!admissionYear) return null;
+  const m = now.getMonth() + 1;
+  const academicYear = m >= 9 ? now.getFullYear() : now.getFullYear() - 1;
+  return Math.min(9, Math.max(1, (academicYear - admissionYear) * 2 + (m >= 9 || m === 1 ? 1 : 2)));
+}
+
+/** Ngày trong tuần hiện tại (offset 0 = T2) dạng ISO yyyy-mm-dd theo giờ local. */
+export const weekDateISO = (offset: number) => {
+  const d = new Date(MONDAY.getFullYear(), MONDAY.getMonth(), MONDAY.getDate() + offset);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+/** Mốc dd/mm/yyyy cách hôm nay `days` ngày (dùng cho hạn nộp trong tin mẫu). */
+const dmyAfterToday = (days: number) => {
+  const d = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() + days);
+  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+};
+/** Học kỳ hiện tại của sinh viên mẫu (Khóa AT18, nhập học 2022); dùng chung Journey/Curriculum/Overview. */
+const CURRENT_SEMESTER = semesterFromAdmissionYear(2022) ?? 1;
+
 export const WEEK_DAYS: { day: WeekDay; label: string; short: string; dateHint: string }[] = [
-  { day: 2, label: "Thứ Hai", short: "T2", dateHint: "23/11" },
-  { day: 3, label: "Thứ Ba", short: "T3", dateHint: "24/11" },
-  { day: 4, label: "Thứ Tư", short: "T4", dateHint: "25/11" },
-  { day: 5, label: "Thứ Năm", short: "T5", dateHint: "26/11" },
-  { day: 6, label: "Thứ Sáu", short: "T6", dateHint: "27/11" },
+  { day: 2, label: "Thứ Hai", short: "T2", dateHint: dayHint(0) },
+  { day: 3, label: "Thứ Ba", short: "T3", dateHint: dayHint(1) },
+  { day: 4, label: "Thứ Tư", short: "T4", dateHint: dayHint(2) },
+  { day: 5, label: "Thứ Năm", short: "T5", dateHint: dayHint(3) },
+  { day: 6, label: "Thứ Sáu", short: "T6", dateHint: dayHint(4) },
 ];
 
 export const NEWS_CATEGORY_LABELS: Record<NewsCategory, string> = {
@@ -246,7 +284,7 @@ export function getPeriodTimeRange(startPeriod: number, endPeriod: number): {
 
 export const MOCK_USER_RESPONSE: ApiResponse<User> = {
   success: true,
-  fetchedAt: "2026-11-21T08:00:00+07:00",
+  fetchedAt: rel("2026-11-21T08:00:00+07:00"),
   data: {
     id: "usr_kma_at180324",
     studentCode: "AT180324",
@@ -267,7 +305,7 @@ export const MOCK_USER_RESPONSE: ApiResponse<User> = {
 
 export const MOCK_NEWS_RESPONSE: ApiResponse<NewsPost[]> = {
   success: true,
-  fetchedAt: "2026-11-21T08:15:00+07:00",
+  fetchedAt: rel("2026-11-21T08:15:00+07:00"),
   meta: { total: 7, page: 1, limit: 20 },
   data: [
     {
@@ -278,7 +316,7 @@ export const MOCK_NEWS_RESPONSE: ApiResponse<NewsPost[]> = {
       category: "su-kien",
       sourceName: "Ban Truyền thông KMA",
       sourceUrl: "https://actvn.edu.vn/su-kien/le-khai-giang-2026",
-      publishedAt: "2026-11-21T07:30:00+07:00",
+      publishedAt: rel("2026-11-21T07:30:00+07:00"),
       isPinned: true,
       isNew: true,
       isRead: false,
@@ -289,11 +327,11 @@ export const MOCK_NEWS_RESPONSE: ApiResponse<NewsPost[]> = {
       id: "news_002",
       title: "Thông báo mở đơn đăng ký Học bổng Khuyến khích học tập kỳ I/2026",
       summary:
-        "Sinh viên có GPA từ 3.20 và điểm rèn luyện từ 80 trở lên nộp hồ sơ trực tuyến trước 17h00 ngày 30/11/2026. Quỹ học bổng bổ sung thêm 20 suất doanh nghiệp tài trợ.",
+        `Sinh viên có GPA từ 3.20 và điểm rèn luyện từ 80 trở lên nộp hồ sơ trực tuyến trước 17h00 ngày ${dmyAfterToday(7)}. Quỹ học bổng bổ sung thêm 20 suất doanh nghiệp tài trợ.`,
       category: "hoc-bong",
       sourceName: "Phòng Công tác Sinh viên",
       sourceUrl: "https://actvn.edu.vn/ctsv/hoc-bong-kkht-2026",
-      publishedAt: "2026-11-20T16:10:00+07:00",
+      publishedAt: rel("2026-11-20T16:10:00+07:00"),
       isPinned: false,
       isNew: true,
       isRead: false,
@@ -308,7 +346,7 @@ export const MOCK_NEWS_RESPONSE: ApiResponse<NewsPost[]> = {
       category: "hoc-vu",
       sourceName: "Phòng Đào tạo",
       sourceUrl: "https://actvn.edu.vn/dao-tao/dang-ky-hoc-phan-hk2",
-      publishedAt: "2026-11-20T09:45:00+07:00",
+      publishedAt: rel("2026-11-20T09:45:00+07:00"),
       isPinned: false,
       isNew: true,
       isRead: false,
@@ -323,7 +361,7 @@ export const MOCK_NEWS_RESPONSE: ApiResponse<NewsPost[]> = {
       category: "su-kien",
       sourceName: "Đoàn Thanh niên KMA",
       sourceUrl: "https://actvn.edu.vn/su-kien/ngay-hoi-clb-kma-2026",
-      publishedAt: "2026-11-18T14:20:00+07:00",
+      publishedAt: rel("2026-11-18T14:20:00+07:00"),
       isPinned: false,
       isNew: false,
       isRead: false,
@@ -338,7 +376,7 @@ export const MOCK_NEWS_RESPONSE: ApiResponse<NewsPost[]> = {
       category: "hoc-vu",
       sourceName: "Phòng Khảo thí & ĐBCL",
       sourceUrl: "https://actvn.edu.vn/khao-thi/lich-thi-dot-1",
-      publishedAt: "2026-11-17T10:00:00+07:00",
+      publishedAt: rel("2026-11-17T10:00:00+07:00"),
       isPinned: false,
       isNew: false,
       isRead: true,
@@ -353,7 +391,7 @@ export const MOCK_NEWS_RESPONSE: ApiResponse<NewsPost[]> = {
       category: "thong-bao",
       sourceName: "Trung tâm CNTT KMA",
       sourceUrl: "https://actvn.edu.vn/thong-bao/bao-tri-wifi-ta1-ta2",
-      publishedAt: "2026-11-15T15:30:00+07:00",
+      publishedAt: rel("2026-11-15T15:30:00+07:00"),
       isPinned: false,
       isNew: false,
       isRead: true,
@@ -368,7 +406,7 @@ export const MOCK_NEWS_RESPONSE: ApiResponse<NewsPost[]> = {
       category: "hoc-bong",
       sourceName: "Trung tâm Hợp tác Doanh nghiệp",
       sourceUrl: "https://actvn.edu.vn/hop-tac/hoc-bong-vcs-2027",
-      publishedAt: "2026-11-12T08:00:00+07:00",
+      publishedAt: rel("2026-11-12T08:00:00+07:00"),
       isPinned: false,
       isNew: false,
       isRead: true,
@@ -380,7 +418,7 @@ export const MOCK_NEWS_RESPONSE: ApiResponse<NewsPost[]> = {
 
 export const MOCK_SCHEDULE_RESPONSE: ApiResponse<ScheduleEvent[]> = {
   success: true,
-  fetchedAt: "2026-11-21T08:00:00+07:00",
+  fetchedAt: rel("2026-11-21T08:00:00+07:00"),
   meta: { total: 9 },
   data: [
     {
@@ -565,11 +603,33 @@ export const MOCK_SCHEDULE_RESPONSE: ApiResponse<ScheduleEvent[]> = {
   ],
 };
 
+/** Các học phần đã học ở kỳ 4..8 (để hành trình khớp với học kỳ hiện tại của sinh viên mẫu). */
+const FILLER_DONE: Course[] = [
+  [4, "CT401", "Lập trình hướng đối tượng", 8.3],
+  [4, "AT402", "Mật mã học cơ sở", 8.8],
+  [5, "CT502", "Công nghệ phần mềm", 7.8],
+  [5, "AT503", "An toàn hệ điều hành", 8.5],
+  [6, "AT601", "An toàn mạng không dây", 8.1],
+  [6, "CT603", "Trí tuệ nhân tạo cơ bản", 7.4],
+  [7, "AT701", "Lập trình an toàn", 8.9],
+  [7, "AT703", "Kiểm toán hệ thống thông tin", 8.0],
+  [8, "AT801", "Quản lý an toàn thông tin", 8.4],
+  [8, "AT803", "Thực tập chuyên ngành", 9.2],
+].map(([semester, code, name, score10]) => {
+  const r = convertScore10(score10 as number);
+  return {
+    id: `crs_${code}`, code: code as string, name: name as string, credits: 3, semester: semester as number,
+    category: "bat-buoc", status: "da-hoc", format: "Lý thuyết + Thực hành",
+    score10: score10 as number, letterGrade: r.letter, score4: r.score4,
+  } satisfies Course;
+});
+
 export const MOCK_CURRICULUM_RESPONSE: ApiResponse<Course[]> = {
   success: true,
-  fetchedAt: "2026-11-21T08:00:00+07:00",
-  meta: { total: 18 },
+  fetchedAt: rel("2026-11-21T08:00:00+07:00"),
+  meta: { total: 28 },
   data: [
+    ...FILLER_DONE.filter((c) => c.semester < CURRENT_SEMESTER),
     // Kỳ 1
     {
       id: "crs_101",
@@ -690,13 +750,13 @@ export const MOCK_CURRICULUM_RESPONSE: ApiResponse<Course[]> = {
       letterGrade: "B+",
       score4: 3.5,
     },
-    // Kỳ 4 (Đang học)
+    // Kỳ hiện tại (Đang học)
     {
       id: "crs_401",
       code: "AT1804",
       name: "Mật mã học ứng dụng",
       credits: 3,
-      semester: 4,
+      semester: CURRENT_SEMESTER,
       category: "bat-buoc",
       status: "dang-hoc",
       format: "Lý thuyết",
@@ -707,7 +767,7 @@ export const MOCK_CURRICULUM_RESPONSE: ApiResponse<Course[]> = {
       code: "CT0602",
       name: "Phát triển ứng dụng Web",
       credits: 3,
-      semester: 4,
+      semester: CURRENT_SEMESTER,
       category: "tu-chon",
       status: "dang-hoc",
       format: "Lý thuyết + Thực hành",
@@ -718,7 +778,7 @@ export const MOCK_CURRICULUM_RESPONSE: ApiResponse<Course[]> = {
       code: "AT1811",
       name: "An ninh mạng máy tính",
       credits: 3,
-      semester: 4,
+      semester: CURRENT_SEMESTER,
       category: "bat-buoc",
       status: "dang-hoc",
       format: "Lý thuyết + Thực hành",
@@ -729,7 +789,7 @@ export const MOCK_CURRICULUM_RESPONSE: ApiResponse<Course[]> = {
       code: "AT1815",
       name: "Phân tích mã độc cơ bản",
       credits: 3,
-      semester: 4,
+      semester: CURRENT_SEMESTER,
       category: "bat-buoc",
       status: "dang-hoc",
       format: "Thực hành",
@@ -740,7 +800,7 @@ export const MOCK_CURRICULUM_RESPONSE: ApiResponse<Course[]> = {
       code: "AT1819",
       name: "Kiểm thử xâm nhập Web",
       credits: 3,
-      semester: 4,
+      semester: CURRENT_SEMESTER,
       category: "tu-chon",
       status: "dang-hoc",
       format: "Thực hành",
@@ -752,7 +812,7 @@ export const MOCK_CURRICULUM_RESPONSE: ApiResponse<Course[]> = {
       code: "AT501",
       name: "Điều tra số (Digital Forensics)",
       credits: 3,
-      semester: 5,
+      semester: CURRENT_SEMESTER + 1,
       category: "bat-buoc",
       status: "chua-hoc",
       format: "Lý thuyết + Thực hành",
@@ -762,7 +822,7 @@ export const MOCK_CURRICULUM_RESPONSE: ApiResponse<Course[]> = {
       code: "AT504",
       name: "An toàn hệ thống đám mây",
       credits: 3,
-      semester: 5,
+      semester: CURRENT_SEMESTER + 1,
       category: "tu-chon",
       status: "chua-hoc",
       format: "Lý thuyết",
@@ -772,7 +832,7 @@ export const MOCK_CURRICULUM_RESPONSE: ApiResponse<Course[]> = {
       code: "AT509",
       name: "Quản trị rủi ro & Tiêu chuẩn ISO 27001",
       credits: 2,
-      semester: 5,
+      semester: CURRENT_SEMESTER + 1,
       category: "bat-buoc",
       status: "chua-hoc",
       format: "Lý thuyết",
@@ -782,7 +842,7 @@ export const MOCK_CURRICULUM_RESPONSE: ApiResponse<Course[]> = {
       code: "AT599",
       name: "Đồ án tốt nghiệp chuyên ngành ATTT",
       credits: 10,
-      semester: 6,
+      semester: CURRENT_SEMESTER + 1,
       category: "bat-buoc",
       status: "chua-hoc",
       format: "Thực hành",
@@ -790,15 +850,35 @@ export const MOCK_CURRICULUM_RESPONSE: ApiResponse<Course[]> = {
   ],
 };
 
+/* ---- Nguồn số liệu duy nhất cho sinh viên mẫu (suy ra từ MOCK_CURRICULUM_RESPONSE) ---- */
+export const TOTAL_PROGRAM_CREDITS = 150;
+
+const sumCredits = (list: Course[]) => list.reduce((s, c) => s + c.credits, 0);
+const MOCK_DONE = MOCK_CURRICULUM_RESPONSE.data.filter((c) => c.status === "da-hoc");
+const MOCK_ACTIVE = MOCK_CURRICULUM_RESPONSE.data.filter((c) => c.status === "dang-hoc");
+const MOCK_EARNED = sumCredits(MOCK_DONE);
+
+export const MOCK_STUDENT = {
+  totalProgramCredits: TOTAL_PROGRAM_CREDITS,
+  /** Tổng TC của các học phần có trong mock chương trình đào tạo (cây kỹ năng dựng từ số này). */
+  curriculumCredits: sumCredits(MOCK_CURRICULUM_RESPONSE.data),
+  earnedCredits: MOCK_EARNED,
+  inProgressCredits: sumCredits(MOCK_ACTIVE),
+  gpa4: Math.round((MOCK_DONE.reduce((s, c) => s + c.credits * (c.score4 ?? 0), 0) / MOCK_EARNED) * 100) / 100,
+  /** Lv = học kỳ hiện tại của Khóa AT18 (nhập học 2022), cùng quy ước Overview/Profile. */
+  level: CURRENT_SEMESTER,
+  graduationPct: Math.round((MOCK_EARNED / TOTAL_PROGRAM_CREDITS) * 100),
+};
+
 export const MOCK_GPA_BASE = {
-  previousCredits: 92,
-  previousGpa4: 3.44,
-  totalProgramCredits: 150,
+  previousCredits: MOCK_STUDENT.earnedCredits,
+  previousGpa4: MOCK_STUDENT.gpa4,
+  totalProgramCredits: TOTAL_PROGRAM_CREDITS,
 };
 
 export const MOCK_GPA_RECORDS_RESPONSE: ApiResponse<GpaRecord[]> = {
   success: true,
-  fetchedAt: "2026-11-21T08:00:00+07:00",
+  fetchedAt: rel("2026-11-21T08:00:00+07:00"),
   meta: { total: 5 },
   data: [
     {
@@ -846,7 +926,7 @@ export const MOCK_GPA_RECORDS_RESPONSE: ApiResponse<GpaRecord[]> = {
 
 export const MOCK_LIBRARY_RESPONSE: ApiResponse<DocumentItem[]> = {
   success: true,
-  fetchedAt: "2026-11-21T08:00:00+07:00",
+  fetchedAt: rel("2026-11-21T08:00:00+07:00"),
   meta: { total: 8 },
   data: [
     {
@@ -982,14 +1062,14 @@ export const MOCK_LIBRARY_RESPONSE: ApiResponse<DocumentItem[]> = {
 
 export const MOCK_OVERVIEW_RESPONSE: ApiResponse<DashboardOverview> = {
   success: true,
-  fetchedAt: "2026-11-21T08:15:00+07:00",
+  fetchedAt: rel("2026-11-21T08:15:00+07:00"),
   data: {
-    gpaCurrent: 3.48,
+    gpaCurrent: MOCK_STUDENT.gpa4,
     gpaScale: 4.0,
-    completedCredits: 107,
-    totalCredits: 150,
+    completedCredits: MOCK_STUDENT.earnedCredits,
+    totalCredits: TOTAL_PROGRAM_CREDITS,
     activeCoursesCount: 5,
-    currentSemester: "Học kỳ 1 (2026 – 2027)",
+    currentSemester: `Học kỳ ${(MOCK_STUDENT.level - 1) % 2 + 1} (${2022 + Math.floor((MOCK_STUDENT.level - 1) / 2)} – ${2023 + Math.floor((MOCK_STUDENT.level - 1) / 2)})`,
     nextClass: MOCK_SCHEDULE_RESPONSE.data[0],
     latestNews: MOCK_NEWS_RESPONSE.data.slice(0, 3),
   },
