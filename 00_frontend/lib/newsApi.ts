@@ -49,6 +49,14 @@ export interface NewsDetail {
   coverTheme: NewsPost["coverTheme"];
 }
 
+export type NewsStateProperty = "saved" | "marked";
+
+export interface NewsStateItem {
+  news_id: number;
+  saved: boolean;
+  marked: boolean;
+}
+
 interface NewsApiResponse {
   ok: boolean;
   message?: string;
@@ -59,6 +67,18 @@ interface NewsDetailApiResponse {
   ok: boolean;
   message?: string;
   news?: ApiNewsDetail;
+}
+
+interface NewsStateApiResponse {
+  ok: boolean;
+  message?: string;
+  newsState?: NewsStateItem[];
+}
+
+interface UpdateNewsStateApiResponse {
+  ok: boolean;
+  message?: string;
+  news?: NewsStateItem;
 }
 
 export interface FetchNewsParams {
@@ -167,4 +187,55 @@ export async function fetchNewsDetail(
     isNew: isWithinLast7Days(raw.published_at),
     coverTheme: COVER_THEME_BY_CATEGORY[category],
   };
+}
+
+export async function fetchNewsState(): Promise<NewsStateItem[]> {
+  const response = await apiFetch<NewsStateApiResponse>("/news/getNewsState", {
+    method: "GET",
+    redirectOn401: true,
+  });
+
+  if (
+    !response ||
+    response.ok === false ||
+    !Array.isArray(response.newsState)
+  ) {
+    throw new Error(
+      response?.message || "Không thể tải trạng thái tin tức từ máy chủ.",
+    );
+  }
+
+  return response.newsState;
+}
+
+export async function updateNewsState(
+  newsId: string | number,
+  property: NewsStateProperty,
+  value: boolean,
+): Promise<NewsStateItem> {
+  const numericId = Number(newsId);
+  if (!Number.isInteger(numericId)) {
+    throw new Error("Mã bài viết không hợp lệ.");
+  }
+
+  const response = await apiFetch<UpdateNewsStateApiResponse>(
+    "/news/savedMarkedNews",
+    {
+      method: "PUT",
+      body: {
+        news_id: numericId,
+        property,
+        value,
+      },
+      redirectOn401: true,
+    },
+  );
+
+  if (!response || response.ok === false || !response.news) {
+    throw new Error(
+      response?.message || "Không thể cập nhật trạng thái bài viết.",
+    );
+  }
+
+  return response.news;
 }
