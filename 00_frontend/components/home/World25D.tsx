@@ -100,6 +100,14 @@ const parsedSkies = allSection.map((s) => s.sky.map(hexToRgb));
 
 const DEPTH = 2000;
 const TONG = (allSection.length - 1) * DEPTH;
+
+// Quãng cuộn ổn định: bề cao track = N*100vh (vh = khung lớn nhất trên điện thoại) nên không đổi khi thanh
+// trình duyệt co/giãn. Dùng window.innerHeight thì mỗi lần thanh đổi, tiến độ nhảy một nhịp (giật khi lướt tới section).
+function scrollRange(track: HTMLElement | null) {
+  const n = allSection.length;
+  if (track && n > 1) return (track.offsetHeight * (n - 1)) / n;
+  return document.documentElement.scrollHeight - window.innerHeight;
+}
 const VUNG_TRUOC = 1500;
 const VUNG_SAU = 600;
 const INTRO_STORAGE_KEY = "kma-home-intro-seen";
@@ -192,8 +200,7 @@ export default function World25D() {
     }
 
     function xulicuon() {
-      const maxScroll =
-        document.documentElement.scrollHeight - window.innerHeight;
+      const maxScroll = scrollRange(trackRef.current);
       let progress = 0;
       if (maxScroll > 0)
         progress = Math.min(Math.max(window.scrollY / maxScroll, 0), 1);
@@ -288,8 +295,7 @@ export default function World25D() {
 
   const goToSection = useCallback((index: number) => {
     const clamped = Math.max(0, Math.min(allSection.length - 1, index));
-    const maxScroll =
-      document.documentElement.scrollHeight - window.innerHeight;
+    const maxScroll = scrollRange(trackRef.current);
     const progress = (clamped * DEPTH) / TONG;
     window.scrollTo({ top: progress * maxScroll, behavior: "smooth" });
   }, []);
