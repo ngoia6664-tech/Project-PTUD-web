@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import AuthFoxy from "./AuthFoxy";
+import AuthScene from "./AuthScene";
+import AuthPaperLife from "./AuthPaperLife";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -9,6 +12,7 @@ import {
   BookOpen,
   Check,
   ChevronDown,
+  CircleHelp,
   Eye,
   EyeOff,
   GraduationCap,
@@ -141,6 +145,8 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
   const [submittingReg, setSubmittingReg] = useState(false);
 
   // Visual interactive state
+  const [glanceKey, setGlanceKey] = useState(0);
+  const [snapKey, setSnapKey] = useState(0);
   const [shaking, setShaking] = useState(false);
   const [passFocused, setPassFocused] = useState(false);
   const [shieldTapped, setShieldTapped] = useState(false);
@@ -191,6 +197,8 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
   const sparksRef = useRef<Array<{ x: number; y: number; vx: number; vy: number; life: number; size: number }>>([]);
 
   const pwEval = mode === "register" ? evaluatePassword(regPassword) : { level: "" as PwLevel, text: "" };
+  const pwLit =
+    pwEval.level === "strong" ? 8 : Math.min(pwEval.level === "medium" ? 7 : 3, Math.max(regPassword.length, pwEval.level === "medium" ? 4 : 0));
   const anyPassRevealed = (mode === "login" && showLoginPass) || (mode === "register" && (showRegPass || showRegConfirm));
 
   useEffect(() => {
@@ -661,6 +669,7 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
 
   function switchMode(nextMode: "login" | "register") {
     if (nextMode === mode || unlockPhase !== "idle") return;
+    if (mode === "login" && nextMode === "register") setGlanceKey((k) => k + 1);
     setMode(nextMode);
     setLoginFeedback(null);
     setRegFeedback(null);
@@ -911,6 +920,7 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
       setLoginEmail(cleanEmail);
       setRegStep(1);
       setSubmittingReg(false);
+      setSnapKey((k) => k + 1);
       setMode("login");
       if (typeof window !== "undefined") {
         window.history.replaceState(null, "", "/login");
@@ -992,16 +1002,14 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
               <stop offset="52%" stopColor="#5d0b13" />
               <stop offset="100%" stopColor="#2c0409" />
             </radialGradient>
-            <linearGradient id="kpPaperSurface" x1="0.5" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#faf3e6" />
-              <stop offset="48%" stopColor="#fcf8f0" />
-              <stop offset="100%" stopColor="#efe2cc" />
-            </linearGradient>
-            <linearGradient id="kpSeamGold" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#e9c46a" stopOpacity="0.28" />
-              <stop offset="28%" stopColor="#f7e7bc" stopOpacity="0.95" />
-              <stop offset="68%" stopColor="#c69a47" stopOpacity="0.9" />
-              <stop offset="100%" stopColor="#e9c46a" stopOpacity="0.3" />
+            {/* Đường chân trời: đỏ → cam ấm → kem, chạy chéo (thay đường nối dọc) */}
+            <linearGradient id="kpHorizon" gradientUnits="userSpaceOnUse" x1="0" y1="350" x2="1440" y2="527">
+              <stop offset="0.3" stopColor="#7d121b" stopOpacity="0" />
+              <stop offset="0.46" stopColor="#b0343a" stopOpacity="0.9" />
+              <stop offset="0.6" stopColor="#e5a07f" />
+              <stop offset="0.72" stopColor="#f6dcb6" />
+              <stop offset="0.84" stopColor="#fbf1de" />
+              <stop offset="1" stopColor="#fcf8f0" />
             </linearGradient>
             <filter id="kpCurveShadow" x="-10%" y="-5%" width="120%" height="110%">
               <feDropShadow dx="-14" dy="0" stdDeviation="20" floodColor="#190205" floodOpacity="0.46" />
@@ -1023,34 +1031,15 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
             <path d="M 0,824 C 145,840 270,872 375,900" strokeWidth="0.7" opacity="0.52" />
           </g>
 
-          <path
-            d="M 824,0 C 900,220 756,430 838,665 C 874,770 864,845 834,900 L 1440,900 L 1440,0 Z"
-            fill="url(#kpPaperSurface)"
-            filter="url(#kpCurveShadow)"
-          />
-          <path
-            d="M 824,0 C 900,220 756,430 838,665 C 874,770 864,845 834,900"
-            fill="none"
-            stroke="url(#kpSeamGold)"
-            strokeWidth="2"
-          />
-          <path
-            ref={seamPulseRef}
-            className="kma-portal-seam-pulse"
-            d="M 824,0 C 900,220 756,430 838,665 C 874,770 864,845 834,900"
-            fill="none"
-            stroke="#fff6d6"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-          />
-
-          <g stroke="#c69a47" fill="none" opacity="0.32">
-            <path d="M 1440,26 C 1345,42 1280,104 1230,240" strokeWidth="1" />
-            <path d="M 1440,60 C 1362,76 1306,130 1266,240" strokeWidth="0.8" opacity="0.72" />
-            <path d="M 1110,900 C 1220,856 1324,840 1440,760" strokeWidth="1" />
-            <path d="M 1168,900 C 1260,866 1348,852 1440,792" strokeWidth="0.8" opacity="0.72" />
-          </g>
+          <rect width="1440" height="900" fill="url(#kpHorizon)" />
         </svg>
+
+        {/* Sương nhiều tầng: mỗi tầng chuyển đỏ → kem ở một chỗ khác nhau, làm vùng nối loang tự nhiên */}
+        {[1, 2, 3, 4].map((n) => (
+          <i key={n} className={`kma-portal-fog kma-portal-fog--${n}`} aria-hidden="true" />
+        ))}
+        <AuthScene />
+        <AuthPaperLife />
 
         {/* 2. VIGNETTE 4 MÉP TOÀN TRANG */}
         <div className="kma-portal-vignette" aria-hidden="true" />
@@ -1120,6 +1109,10 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
 
             <svg className="kma-portal-svg" viewBox="0 0 440 440" fill="none" aria-hidden="true">
               <defs>
+                <pattern id="kpDither" width="6" height="6" patternUnits="userSpaceOnUse">
+                  <rect width="3" height="3" fill="rgba(120, 70, 20, 0.14)" />
+                  <rect x="3" y="3" width="3" height="3" fill="rgba(120, 70, 20, 0.14)" />
+                </pattern>
                 <linearGradient id="kpShieldFace" x1="120" y1="95" x2="320" y2="345" gradientUnits="userSpaceOnUse">
                   <stop offset="0%" stopColor="#fffaf0" />
                   <stop offset="38%" stopColor="#f4e4be" />
@@ -1174,6 +1167,7 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
               >
                 <path d="M220 100 L318 142 C314 236 284 294 220 338 C156 294 126 236 122 142 L220 100 Z" fill="url(#kpShieldBevel)" />
                 <path d="M220 110 L308 148 C304 234 277 286 220 326 C163 286 136 234 132 148 L220 110 Z" fill="url(#kpShieldFace)" stroke="rgba(164, 120, 48, 0.34)" strokeWidth="1.2" />
+                <path d="M220 110 L308 148 C304 234 277 286 220 326 C163 286 136 234 132 148 L220 110 Z" fill="url(#kpDither)" />
                 <path d="M220 120 L298 154 C294 230 270 278 220 315 C170 278 146 230 142 154 L220 120 Z" fill="none" stroke="rgba(255, 252, 240, 0.58)" strokeWidth="1" />
                 <g className="kma-portal-lock">
                   <circle className="kma-portal-key-fill" cx="220" cy="196" r="24" />
@@ -1235,19 +1229,13 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
             NỬA PHẢI: FORM EDITORIAL TRỰC TIẾP TRÊN GIẤY DÓ
             ================================================================ */}
         <section className="kma-portal-form-col" aria-label="Biểu mẫu xác thực">
-          <svg className="kma-portal-watermark" viewBox="0 0 400 400" fill="none" aria-hidden="true">
-            <circle cx="200" cy="200" r="185" stroke="#8b1218" strokeWidth="1.2" strokeDasharray="6 10" />
-            <circle cx="200" cy="200" r="150" stroke="#8f6724" strokeWidth="1" />
-            <circle cx="200" cy="200" r="112" stroke="#8b1218" strokeWidth="1" strokeDasharray="28 14" />
-            <path d="M200 105L262 132C260 192 242 230 200 258C158 230 140 192 138 132L200 105Z" stroke="#8b1218" strokeWidth="1.5" />
-          </svg>
-
+          {/* Bản điện thoại: nút Trang chủ nằm ngay trong cột form (khối khiên đã ẩn) */}
+          <Link href="/" className="kma-portal-home-btn kma-portal-home-btn--mobile" aria-label="Quay về trang chủ">
+            <ArrowLeft size={14} aria-hidden="true" />
+            <span>Trang chủ</span>
+          </Link>
           <div className="kma-portal-form-center">
             <div className={`kma-portal-wrap ${shaking ? "is-shaking" : ""}`}>
-              <span className="kma-portal-corner kma-portal-corner--tl" aria-hidden="true" />
-              <span className="kma-portal-corner kma-portal-corner--tr" aria-hidden="true" />
-              <span className="kma-portal-corner kma-portal-corner--bl" aria-hidden="true" />
-              <span className="kma-portal-corner kma-portal-corner--br" aria-hidden="true" />
 
               {/* Brand căn giữa */}
               <div className="kma-portal-brand">
@@ -1281,6 +1269,8 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
               </div>
 
               {/* Segmented Pill Switcher */}
+              <div className="kma-portal-tabs-wrap">
+              <AuthFoxy glanceKey={glanceKey} snapKey={snapKey} />
               <div className="kma-portal-tabs" data-mode={mode} role="tablist">
                 <button
                   type="button"
@@ -1301,6 +1291,7 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                   Đăng ký
                 </button>
                 <span className="kma-portal-tab-rail" aria-hidden="true" />
+              </div>
               </div>
 
               {/* FORM ĐĂNG NHẬP */}
@@ -1532,6 +1523,11 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                             {showRegPass ? <EyeOff size={16} /> : <Eye size={16} />}
                           </button>
                         </div>
+                        <div className={`kma-portal-pwbar kma-portal-pwbar--${pwEval.level || "none"}`} aria-hidden="true">
+                          {Array.from({ length: 8 }, (_, i) => (
+                            <i key={i} className={i < pwLit ? "is-on" : ""} />
+                          ))}
+                        </div>
                         {capsLockOn && (
                           <span className="kma-portal-caps">
                             <AlertCircle size={13} /> Phím Caps Lock đang bật.
@@ -1748,17 +1744,9 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
           </div>
 
           <footer className="kma-portal-footer">
-            <span>© 2026 KMA Overall</span>
             <span className="kma-portal-footer-links">
-              <button type="button" className="kma-portal-footer-btn" onClick={() => setActiveModal("terms")}>
-                Điều khoản
-              </button>
-              <span>·</span>
-              <button type="button" className="kma-portal-footer-btn" onClick={() => setActiveModal("privacy")}>
-                Quyền riêng tư
-              </button>
-              <span>·</span>
               <button type="button" className="kma-portal-footer-btn" onClick={() => setActiveModal("help")}>
+                <CircleHelp size={14} aria-hidden="true" />
                 Trợ giúp
               </button>
             </span>

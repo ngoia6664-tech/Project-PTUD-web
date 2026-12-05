@@ -120,7 +120,7 @@
   align-items: center;
   gap: 7px;
   padding: 8px 16px;
-  border-radius: 999px;
+  border-radius: 7px;
   border: 1px solid rgba(139, 18, 24, 0.48);
   background: var(--auth-surface);
   color: var(--auth-crimson);
@@ -228,7 +228,7 @@
 .kma-auth-eyebrow-line {
   width: 28px;
   height: 1.8px;
-  border-radius: 999px;
+  border-radius: 7px;
   background: var(--auth-gold);
 }
 
@@ -292,7 +292,7 @@
   max-width: 484px;
   background: var(--auth-surface);
   border: 1px solid var(--auth-line);
-  border-radius: 22px;
+  border-radius: 8px;
   padding: 34px 34px 30px;
   box-shadow:
     0 4px 14px rgba(72, 42, 18, 0.05),
@@ -340,7 +340,7 @@
 .kma-auth-register-icon {
   width: 46px;
   height: 46px;
-  border-radius: 14px;
+  border-radius: 8px;
   background: var(--auth-surface-warm);
   border: 1px solid var(--auth-line);
   color: var(--auth-crimson);
@@ -417,7 +417,7 @@
   width: 100%;
   height: 44px;
   padding: 0 13px 0 40px;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px solid var(--auth-line-strong);
   background: #ffffff;
   color: var(--auth-ink);
@@ -467,7 +467,7 @@
   width: 32px;
   height: 32px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 7px;
   background: transparent;
   color: var(--auth-muted);
   display: grid;
@@ -525,7 +525,7 @@
 
 .kma-auth-strength-bar {
   height: 4px;
-  border-radius: 999px;
+  border-radius: 7px;
   background: var(--auth-line);
   transition: background-color 200ms ease;
 }
@@ -644,7 +644,7 @@
   height: 46px;
   margin-top: 4px;
   border: 1px solid var(--auth-crimson);
-  border-radius: 999px;
+  border-radius: 7px;
   background: linear-gradient(
     135deg,
     var(--auth-crimson-hi) 0%,
@@ -733,7 +733,7 @@
 .kma-auth-google {
   width: 100%;
   height: 45px;
-  border-radius: 999px;
+  border-radius: 7px;
   border: 1px solid var(--auth-line-strong);
   background: #ffffff;
   color: var(--auth-ink);
@@ -789,7 +789,7 @@
 /* Hộp thông báo trạng thái ngay trong form */
 .kma-auth-alert {
   padding: 10px 13px;
-  border-radius: 12px;
+  border-radius: 8px;
   font-size: 0.84rem;
   font-weight: 500;
   line-height: 1.45;
@@ -890,7 +890,7 @@
   flex-direction: column;
   gap: 18px;
   padding: 28px 28px 24px;
-  border-radius: 22px;
+  border-radius: 8px;
   background: var(--auth-surface);
   border: 1px solid var(--auth-line-strong);
   box-shadow: 0 24px 60px rgba(24, 12, 14, 0.28);
@@ -908,7 +908,7 @@
   width: 34px;
   height: 34px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 7px;
   background: transparent;
   color: var(--auth-muted);
   display: grid;
@@ -951,7 +951,7 @@
 .kma-auth-terms-badge {
   width: 54px;
   height: 54px;
-  border-radius: 16px;
+  border-radius: 8px;
   background: var(--auth-surface-warm);
   border: 1px solid var(--auth-line);
   color: var(--auth-gold-ink);
@@ -986,7 +986,7 @@
   min-height: 0;
   overflow-y: auto;
   padding: 18px 20px;
-  border-radius: 16px;
+  border-radius: 8px;
   background: #ffffff;
   border: 1px solid var(--auth-line);
 }
@@ -997,7 +997,7 @@
 
 .kma-auth-modal-scroll::-webkit-scrollbar-thumb {
   background: #cbbba6;
-  border-radius: 999px;
+  border-radius: 7px;
 }
 
 /* Nội dung Modal Quyền riêng tư (Ảnh 3) */
@@ -1023,7 +1023,7 @@
 .kma-auth-privacy-icon {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--auth-surface-warm);
   border: 1px solid var(--auth-line);
   color: var(--auth-gold-ink);
@@ -1079,7 +1079,7 @@
   align-items: flex-start;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: 14px;
+  border-radius: 8px;
   background: #e7f6ee;
   border: 1px solid rgba(21, 104, 67, 0.35);
   color: #104e31;
@@ -1109,7 +1109,7 @@
   min-width: 146px;
   height: 44px;
   padding: 0 22px;
-  border-radius: 999px;
+  border-radius: 7px;
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
@@ -1209,7 +1209,7 @@
   .kma-auth-card,
   .kma-auth-card--register {
     padding: 22px 18px;
-    border-radius: 18px;
+    border-radius: 8px;
   }
 
   .kma-auth-modal {
@@ -1241,3 +1241,4 @@
     transition-duration: 0.01ms !important;
   }
 }
+
