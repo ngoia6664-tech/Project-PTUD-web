@@ -15,6 +15,18 @@ const CLIPS = {
   react: { file: "sheet-react.webp", columns: 4, frames: 8, ms: 125 },
   "sleep-in": { file: "sheet-sleep-in.webp", columns: 3, frames: 6, ms: 160 },
 } as const;
+// Nháy mắt nhanh, giữ chữ V (khung 4-5) lâu để kịp đọc.
+const REACT_MS = [130, 130, 140, 150, 320, 320, 160, 140];
+const REACT_TOTAL_MS = REACT_MS.reduce((sum, ms) => sum + ms, 0);
+function reactFrameAt(time: number) {
+  let acc = 0;
+  for (let i = 0; i < REACT_MS.length; i++) {
+    acc += REACT_MS[i];
+    if (time < acc) return i;
+  }
+  return REACT_MS.length - 1;
+}
+type SeqClip = "coffee";
 const COFFEE_SEQ = ([
   { frame: 0, ms: 120, cupOnDesk: true },
   { frame: 1, ms: 160, cupOnDesk: true },
@@ -28,7 +40,7 @@ const COFFEE_SEQ = ([
   { frame: 9, ms: 150, cupOnDesk: false },
   { frame: 10, ms: 160, cupOnDesk: true },
   { frame: 11, ms: 150, cupOnDesk: true },
-] as const).map((step) => ({ ...step, ms: Math.round(step.ms * COFFEE_SLOW / 10) * 10 }));
+] as { clip?: SeqClip; frame: number; ms: number; cupOnDesk: boolean }[]).map((step) => ({ clip: "coffee" as SeqClip, ...step, ms: Math.round(step.ms * COFFEE_SLOW / 10) * 10 }));
 const COFFEE_TOTAL_MS = COFFEE_SEQ.reduce((sum, step) => sum + step.ms, 0);
 
 function coffeeStepAt(time: number) {
@@ -330,7 +342,7 @@ function drawSleepZ(context: CanvasRenderingContext2D, time: number) {
 async function loadImage(file: string): Promise<HTMLImageElement | null> {
   const image = new Image();
   image.decoding = "async";
-  image.src = `/foxy-hero/${file}`;
+  image.src = `/foxy-hero/${file}?v=cool3`; // đổi v khi vẽ lại ảnh (header cache 1 ngày)
   try {
     await image.decode();
     return image;
@@ -407,12 +419,14 @@ export default function HeroScene() {
         context.globalAlpha = 1;
       }
       const clip: Clip = currentPose === "wake" ? "sleep-in" : currentPose;
-      const definition = CLIPS[clip];
-      const sheet = sheets[clip];
+      const drawClip = coffeeStep?.clip ?? clip;
+      const definition = CLIPS[drawClip];
+      const sheet = sheets[drawClip];
       if (sheet) {
         let frame = reduced ? 0 : Math.floor(poseTime / definition.ms);
         if (clip === "code") frame = reduced ? 0 : (beats[beatIndex]?.frame ?? 0) % definition.frames;
         else if (clip === "coffee") frame = reduced ? 0 : (coffeeStep?.frame ?? 0);
+        else if (clip === "react") frame = reduced ? 0 : reactFrameAt(poseTime);
         else frame = clip === "sleep" ? frame % definition.frames : Math.min(frame, definition.frames - 1);
         if (currentPose === "wake") frame = definition.frames - 1 - frame;
         context.drawImage(sheet, (frame % definition.columns) * 480, Math.floor(frame / definition.columns) * 400,
@@ -443,7 +457,7 @@ export default function HeroScene() {
           }
         }
         const beat = beats[beatIndex];
-        if (!dark && sheets.coffee && beat.pause && beat.frame === 0 && elapsed >= nextCoffee && elapsed - lastClick >= 8000) {
+        if (!dark && coffeeReady() && beat.pause && beat.frame === 0 && elapsed >= nextCoffee && elapsed - lastClick >= 8000) {
           pose = "coffee";
           poseTime = 0;
           return;
@@ -453,7 +467,7 @@ export default function HeroScene() {
       if (!sheets[clip]) return;
       poseTime += delta;
       const definition = CLIPS[clip];
-      const clipDuration = clip === "coffee" ? COFFEE_TOTAL_MS : definition.frames * definition.ms;
+      const clipDuration = clip === "coffee" ? COFFEE_TOTAL_MS : clip === "react" ? REACT_TOTAL_MS : definition.frames * definition.ms;
       if (poseTime < clipDuration) return;
       if (pose === "react") {
         pose = returnPose;
@@ -519,6 +533,9 @@ export default function HeroScene() {
         refresh();
       });
     }
+    function coffeeReady() {
+      return !!sheets.coffee;
+    }
     function ensureClip(clip: Clip) {
       once(CLIPS[clip].file, (image) => { sheets[clip] = image; });
     }
@@ -574,7 +591,7 @@ export default function HeroScene() {
       if (reduced || dark) return;
       ensureNoCup("light");
       ensureClip("coffee");
-      if (!sheets.coffee || pose !== "code") return;
+      if (!coffeeReady() || pose !== "code") return;
       pose = "coffee";
       poseTime = 0;
       refresh();
@@ -640,14 +657,9 @@ export default function HeroScene() {
       <button
         type="button"
         className="ov-room-hotspot ov-room-hotspot--fox"
-        aria-label="Trò chuyện với Foxy"
-        aria-haspopup="dialog"
-        aria-controls="foxy-chat-panel"
-        title="Trò chuyện với Foxy"
-        onClick={(event) => {
-          reactRef.current();
-          window.dispatchEvent(new CustomEvent("kma:foxy-open", { detail: { trigger: event.currentTarget } }));
-        }}
+        aria-label="Chạm vào Foxy"
+        title="Chạm vào Foxy"
+        onClick={() => reactRef.current()}
       />
     </div>
   );

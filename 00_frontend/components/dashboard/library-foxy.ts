@@ -19,7 +19,7 @@ export function mountLibraryFoxy(hero: HTMLElement, sprite: HTMLElement) {
   let startedAt = 0;
   let timer: number | undefined;
 
-  function randomIdle() { return 3000 + Math.random() * 2000; }
+  function randomIdle() { return 4000 + Math.random() * 2500; }
 
   function paint(index: number) {
     frame = index;
@@ -54,17 +54,17 @@ export function mountLibraryFoxy(hero: HTMLElement, sprite: HTMLElement) {
       if (stampIn === 0) {
         phase = "stamp";
         stampIn = 14000;
-        frameIn = 140;
+        frameIn = 180;
         paint(5);
       } else {
         phase = "micro";
-        frameIn = 280;
+        frameIn = 380; // chớp mắt/liếc uể oải
         paint(1 + Math.floor(Math.random() * 3));
       }
     } else if (phase === "micro" || (phase === "stamp" && frame === 9) || (phase === "wave" && frame === 14)) {
       rest();
     } else {
-      frameIn = 140;
+      frameIn = 180;
       paint(frame + 1);
     }
     schedule();
@@ -100,7 +100,7 @@ export function mountLibraryFoxy(hero: HTMLElement, sprite: HTMLElement) {
     if (!loaded || motion.matches || holding || !desktop.matches || !inView || document.hidden) return;
     pause();
     phase = "wave";
-    frameIn = 140;
+    frameIn = 180;
     paint(10);
     schedule();
   }
@@ -141,7 +141,7 @@ export function mountLibraryFoxy(hero: HTMLElement, sprite: HTMLElement) {
     }
   };
   sheet.onerror = () => { loaded = false; pause(); };
-  sheet.src = "/foxy-library/sheet-librarian.webp";
+  sheet.src = "/foxy-library/sheet-librarian.webp?v=bored2"; // đổi v khi vẽ lại ảnh (header cache 1 ngày)
 
   return () => {
     disposed = true;
