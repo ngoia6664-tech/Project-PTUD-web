@@ -484,3 +484,18 @@
   .dash-root .pg-news .dash-news-title-btn::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 40px; transform: translateY(-50%); }
   .dash-root .pg-schedule .sp-repeat-field { min-height: 40px; }
 }
+
+/* Hero trang con (GPA/Chương trình/Hồ sơ) trên điện thoại: dải tiêu đề gọn, dữ liệu hiện ngay.
+   Nút quay lại nằm cùng hàng với tiêu đề thay vì chiếm một hàng riêng; mô tả ẩn (trang bên dưới đã tự giải thích). */
+@media (max-width: 639px) {
+  .dash-root .sub-hero { gap: 6px; padding: 10px 12px; }
+  .dash-root .sub-hero:has(.sub-hero-back) { padding-top: 10px; }
+  .dash-root .sub-hero-copy { gap: 8px; }
+  .dash-root .sub-hero-titlebar { gap: 10px; }
+  .dash-root .sub-hero:has(.sub-hero-back) .sub-hero-titlebar { padding-right: 112px; }
+  .dash-root .sub-hero-logo { width: 40px; height: 40px; }
+  .dash-root .sub-hero-logo svg { width: 24px; height: 24px; }
+  .dash-root .sub-hero-title { font-size: 1.5rem; }
+  .dash-root .sub-hero-desc { display: none; }
+  .dash-root .sub-hero-back { top: 10px; right: 12px; min-height: 40px; }
+}
