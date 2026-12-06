@@ -4,7 +4,7 @@ import {
   getListNewsControllers,
   getNewsStateController,
   savedMarkedNewsControllers,
-} from "../controllers/news.controllers";
+} from "../controllers/newsControllers";
 import { xacThuc } from "../middleware/VerifyControllers";
 const router = Router();
 router.get("/layBaiviet", getIdNewsControllers); //Không cần xác thực vì ai cũng có thể xem được
