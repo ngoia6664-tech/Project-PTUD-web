@@ -834,23 +834,6 @@
 .kma-portal-stage.is-shatter > * { opacity: 0; }
 .kma-portal-wrap { transition: opacity 280ms ease; }
 
-/* Nút mô phỏng chuỗi đăng nhập (chỉ có ở dev) */
-.kma-portal-sim-btn {
-  position: fixed;
-  left: 76px;
-  bottom: 14px;
-  z-index: 50;
-  padding: 6px 10px;
-  border: 2px dashed var(--np-ink);
-  background: var(--np-card);
-  color: var(--np-ink);
-  font: 800 0.74rem / 1 var(--np-body);
-  cursor: pointer;
-}
-
-.kma-portal-sim-btn:hover:not(:disabled) { background: var(--np-gold); }
-.kma-portal-sim-btn:disabled { opacity: 0.5; cursor: default; }
-
 /* --- Foxy ngồi trên mép thanh tab --- */
 .kma-foxy-auth {
   --foxy-size: 120px;

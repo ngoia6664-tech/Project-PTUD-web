@@ -1039,24 +1039,6 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
           </section>
         </main>
 
-        {process.env.NODE_ENV !== "production" && (
-          <button
-            type="button"
-            className="kma-portal-sim-btn"
-            disabled={phase !== "idle"}
-            onClick={() => {
-              setMode("login");
-              setPhase("verifying");
-              seqTimers.current.push(
-                window.setTimeout(() => {
-                  if (isActiveRef.current) runSuccessSequence(true);
-                }, 350),
-              );
-            }}
-          >
-            ▶ Mô phỏng đăng nhập (dev)
-          </button>
-        )}
       </div>
 
       <AuthLegalModals
