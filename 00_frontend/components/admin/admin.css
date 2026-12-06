@@ -641,18 +641,16 @@
   color: var(--admin-ink);
   margin: 0;
   line-height: 1.25;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .admin-header-sub {
   margin: 1px 0 0;
   font-size: 0.76rem;
   color: var(--admin-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  line-height: 1.35;
 }
 
 .admin-header-right {
@@ -782,23 +780,15 @@
   color: var(--admin-muted);
 }
 
-/* ---------------- Thẻ Card Neo-brutalism ---------------- */
+/* ---------------- Thẻ Card Neo-brutalism (cấp 2: viền 2px + bóng 2px, thẻ tĩnh không hover nhấc) ---------------- */
 .admin-card {
   position: relative;
   min-width: 0;
   background: var(--admin-surface);
-  border: var(--admin-bw) solid var(--admin-border);
+  border: 2px solid var(--admin-border);
   border-radius: var(--admin-radius-card);
   padding: 16px;
-  box-shadow: var(--admin-shadow);
-  transition:
-    transform 0.2s var(--admin-ease),
-    box-shadow 0.2s var(--admin-ease);
-}
-
-.admin-card:hover {
-  transform: translate(-3px, -3px);
-  box-shadow: var(--admin-shadow-hover);
+  box-shadow: 2px 2px 0 var(--admin-shadow-color);
 }
 
 .admin-card-head {
@@ -828,14 +818,14 @@
   content: "";
   width: 11px;
   height: 11px;
-  background: var(--admin-crimson);
+  background: var(--admin-gold);
   border: 2px solid var(--admin-border);
   transform: rotate(45deg);
   flex: none;
 }
 
 .admin-card-icon {
-  color: var(--admin-crimson);
+  color: var(--admin-ink);
   flex: none;
 }
 
@@ -843,7 +833,7 @@
   color: var(--admin-gold-light);
 }
 
-/* ---------------- Nút bấm cứng ---------------- */
+/* ---------------- Nút bấm cứng (cấp 3 mặc định: viền 2px, không bóng mặc định) ---------------- */
 .admin-btn {
   display: inline-flex;
   align-items: center;
@@ -851,14 +841,14 @@
   gap: 6px;
   padding: 8px 14px;
   border-radius: var(--admin-radius-ctrl);
-  border: var(--admin-bw) solid var(--admin-border);
+  border: 2px solid var(--admin-border);
   background: var(--admin-surface);
   color: var(--admin-ink);
   font-size: 0.82rem;
   font-weight: 800;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: var(--admin-shadow-sm);
+  box-shadow: none;
   transition:
     transform 0.12s ease,
     box-shadow 0.12s ease,
@@ -868,7 +858,7 @@
 
 .admin-btn:hover {
   transform: translate(-2px, -2px);
-  box-shadow: var(--admin-shadow);
+  box-shadow: 2px 2px 0 var(--admin-shadow-color);
 }
 
 .admin-btn:active {
@@ -884,13 +874,15 @@
 }
 
 .admin-btn--primary {
-  background: var(--admin-gold);
-  color: var(--admin-ink-fixed);
+  background: var(--admin-crimson);
+  color: var(--admin-cream);
+  border-color: var(--admin-border);
+  box-shadow: 2px 2px 0 var(--admin-shadow-color);
 }
 
 .admin-btn--primary:hover {
-  background: var(--admin-gold-light);
-  color: var(--admin-ink-fixed);
+  background: var(--admin-crimson-hi);
+  color: var(--admin-cream);
 }
 
 .admin-btn--crimson {
@@ -913,13 +905,15 @@
 }
 
 .admin-btn--danger {
-  background: var(--admin-c2);
-  color: var(--admin-ink-fixed);
+  background: var(--admin-surface);
+  color: var(--admin-crimson);
+  border-color: var(--admin-crimson);
 }
 
 .admin-btn--danger:hover {
-  background: var(--admin-crimson);
-  color: var(--admin-cream);
+  background: var(--admin-surface-warm);
+  color: var(--admin-crimson);
+  border-color: var(--admin-crimson);
 }
 
 .admin-btn--sm {
@@ -1129,15 +1123,7 @@
   background: var(--admin-c4);
 }
 
-.admin-stat-card:hover {
-  transform: translate(-5px, -6px) rotate(-1.2deg);
-  box-shadow: 6px 7px 0 var(--admin-shadow-color);
-}
-
-.admin-stat-card:active {
-  transform: translate(3px, 3px);
-  box-shadow: 1px 1px 0 var(--admin-shadow-color);
-}
+/* Thẻ KPI tĩnh không nhấc/xoay khi hover (F11) */
 
 .admin-stat-sticker {
   position: absolute;
@@ -1291,7 +1277,7 @@
 }
 
 .admin-bar-col.is-peak .admin-bar-rect {
-  background: var(--admin-crimson);
+  background: var(--admin-gold);
   animation:
     admin-grow 0.8s var(--admin-ease) both,
     admin-pulse-bar 2.4s 1.2s ease-in-out infinite;
@@ -1509,7 +1495,7 @@
   padding: 11px 12px;
   background: var(--admin-surface-warm);
   border: 2px solid var(--admin-border);
-  border-left: 5px solid var(--admin-crimson);
+  border-left: 4px solid var(--admin-gold);
   transition: transform 0.14s ease;
 }
 
@@ -1529,7 +1515,7 @@
 .admin-table-wrap {
   overflow-x: auto;
   border-radius: 0;
-  border: var(--admin-bw) solid var(--admin-border);
+  border: 2px solid var(--admin-border);
   background: var(--admin-surface);
 }
 
@@ -1819,6 +1805,45 @@
   .admin-header-sub,
   .admin-header-role-pill {
     display: none;
+  }
+}
+
+/* F12: Bảng tài liệu admin — cột tiêu đề tối thiểu 220px, dưới 768px chuyển thành thẻ xếp dọc */
+.admin-table--library th:first-child,
+.admin-table--library td:first-child {
+  min-width: 220px;
+}
+
+@media (max-width: 767px) {
+  .admin-table--library thead {
+    display: none;
+  }
+
+  .admin-table--library,
+  .admin-table--library tbody,
+  .admin-table--library tr,
+  .admin-table--library td {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+  }
+
+  .admin-table--library tr {
+    padding: 12px;
+    border-bottom: 2px solid var(--admin-border);
+  }
+
+  .admin-table--library tr:last-child {
+    border-bottom: 0;
+  }
+
+  .admin-table--library td {
+    padding: 4px 0;
+    border: 0;
+  }
+
+  .admin-table--library td:last-child {
+    padding-top: 8px;
   }
 }
 

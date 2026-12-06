@@ -158,7 +158,7 @@ export default function AdminLibraryManager({
       {/* Bảng tài liệu */}
       <section className="admin-card">
         <div className="admin-table-wrap">
-          <table className="admin-table">
+          <table className="admin-table admin-table--library">
             <thead>
               <tr>
                 <th>Tài liệu</th>
@@ -166,7 +166,7 @@ export default function AdminLibraryManager({
                 <th>Loại / Dung lượng</th>
                 <th>Người tải lên</th>
                 <th>Trạng thái</th>
-                <th style={{ width: 170 }}>Thao tác</th>
+                <th style={{ width: 132 }}>Thao tác</th>
               </tr>
             </thead>
             <tbody>
