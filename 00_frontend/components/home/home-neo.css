@@ -2,10 +2,10 @@
    token màu riêng của Home khai báo trên .home-root, không phụ thuộc data-theme của dashboard. */
 
 /* html/body: chỉ qua class html.home-page do HomePage thêm khi mount và gỡ khi unmount */
-html.home-page{scrollbar-gutter:auto;scroll-behavior:smooth;scroll-padding-top:80px;scrollbar-color:#291d19 #fff7e8}
+html.home-page{--home-sb-bg:#fff7e8;--home-sb-ink:#291d19;scrollbar-gutter:auto;scroll-behavior:smooth;scroll-padding-top:80px;scrollbar-color:var(--home-sb-ink) var(--home-sb-bg)}
 html.home-page::-webkit-scrollbar{width:11px;height:11px}
-html.home-page::-webkit-scrollbar-track{background:#fff7e8;border-left:2px solid #291d19}
-html.home-page::-webkit-scrollbar-thumb{background:#291d19;border:2px solid #fff7e8}
+html.home-page::-webkit-scrollbar-track{background:var(--home-sb-bg);border-left:2px solid var(--home-sb-ink)}
+html.home-page::-webkit-scrollbar-thumb{background:var(--home-sb-ink);border:2px solid var(--home-sb-bg)}
 :where(.home-root),
 :where(.home-root) *,
 :where(.home-root) *::before,
