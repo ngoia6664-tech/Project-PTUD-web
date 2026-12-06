@@ -13,6 +13,7 @@
 }
 
 .pg-study--gpa > .dash-stack {
+  container: gpa-page / inline-size;
   gap: 18px;
 }
 
@@ -82,7 +83,7 @@
   font-weight: 900;
 }
 
-/* Bố cục 2 cột (>=1280px): Trái = Bước 1 + Bước 2, Phải = Bước 3 (sticky) + Quy đổi điểm */
+/* Rail chỉ nằm bên phải khi vùng nội dung đủ rộng, kể cả lúc sidebar mở. */
 .gpa-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
@@ -1350,7 +1351,7 @@ html[data-theme="dark"] .gpa-grade-chip--d {
 
   .gpa-mobile-toggle {
     display: grid;
-    grid-template-columns: 56px minmax(0, 1fr) 210px 20px;
+    grid-template-columns: 56px minmax(160px, 1fr) 210px 20px;
     align-items: center;
     gap: 10px;
     width: 100%;
@@ -1385,7 +1386,7 @@ html[data-theme="dark"] .gpa-grade-chip--d {
   }
 
   .gpa-mobile-course {
-    min-width: 0;
+    min-width: 160px;
     overflow-wrap: anywhere;
   }
 
@@ -1447,6 +1448,20 @@ html[data-theme="dark"] .gpa-grade-chip--d {
   }
 }
 
+@container gpa-page (max-width: 1040px) {
+  .gpa-workspace.is-card-open {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "paste"
+      "table"
+      "rail";
+  }
+
+  .gpa-rail {
+    position: static;
+  }
+}
+
 /* ==========================================================================
    Điện thoại (< 768px): thanh đáy cố định "GPA 3.31 · [Tính] [Lưu]"
    Đặt ngay phía trên .dash-bottom-nav + chừa env(safe-area-inset-bottom)
@@ -1462,7 +1477,7 @@ html[data-theme="dark"] .gpa-grade-chip--d {
   }
 
   .gpa-mobile-toggle {
-    grid-template-columns: 52px minmax(0, 1fr) 20px;
+    grid-template-columns: 52px minmax(160px, 1fr) 20px;
   }
 
   .gpa-mobile-score {

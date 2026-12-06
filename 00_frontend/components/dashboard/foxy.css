@@ -6,7 +6,8 @@
 
 .foxy-root {
   position: fixed;
-  right: 12px;
+  --foxy-right: 12px;
+  right: var(--foxy-right);
   bottom: 10px;
   z-index: 46;
   display: flex;
@@ -23,26 +24,39 @@
 .foxy-dock {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   transition: transform 180ms ease;
 }
 
+/* Thu gọn: chỉ còn tab 12px sát mép phải màn hình (nằm trong lề trang, không đè nút nội dung) */
 .foxy-root.is-collapsed .foxy-dock {
-  transform: translateX(calc(100% - 28px));
+  transform: translateX(calc(100% - 12px + var(--foxy-right, 12px)));
 }
 
+.foxy-root.is-collapsed .foxy-collapse-tab {
+  width: 12px;
+  height: 36px;
+  border-right: 0;
+  font-size: 12px;
+}
+
+/* Nút thu/mở gọn: chỉ chevron, cấp 3 (viền 2px, không bóng) */
 .foxy-collapse-tab {
-  width: 28px;
+  width: 24px;
   height: 28px;
   display: grid;
   place-items: center;
   padding: 0;
   border: 2px solid var(--border-strong, #291d19);
-  border-radius: 2px;
+  border-radius: 0;
   background: var(--bg-card, #fffcf5);
   color: var(--text-main, #291d19);
   font: 900 16px/1 var(--font-mono, monospace);
   cursor: pointer;
+}
+
+.foxy-collapse-tab:hover {
+  background: var(--bg-sub, #f5e8d3);
 }
 
 .foxy-collapse-tab:focus-visible {
@@ -50,15 +64,16 @@
   outline-offset: 2px;
 }
 
+/* Không khung vuông quanh Foxy: chỉ hình, bóng đổ nhẹ để nổi trên mọi nền */
 .foxy-btn {
   display: grid;
   place-items: center;
-  padding: 2px;
-  border: 2px solid var(--border-strong, #291d19);
-  border-radius: 4px;
-  background: var(--bg-card, #fffcf5);
+  padding: 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
   line-height: 0;
+  filter: drop-shadow(0 2px 0 rgba(41, 29, 25, 0.45)) drop-shadow(0 0 1px rgba(255, 252, 245, 0.9));
 }
 
 .foxy-btn:focus-visible {
@@ -72,13 +87,8 @@
   image-rendering: pixelated;
 }
 
-/* Desktop: thu nhỏ còn ~72px, không thẻ nền để khỏi che bảng/nút phía sau */
+/* Desktop: thu nhỏ còn ~72px */
 @media (min-width: 1024px) {
-  .foxy-btn {
-    padding: 0;
-    background: transparent;
-  }
-
   .foxy-btn canvas {
     width: 72px;
     height: 60px;
@@ -503,14 +513,8 @@
 /* Dưới 1024px: nằm gọn góc dưới phải phía trên thanh nav đáy cố định và mọi thanh dính đáy */
 @media (max-width: 1023px) {
   .foxy-root {
-    right: 8px;
+    --foxy-right: 8px;
     bottom: calc(var(--kma-bottom-offset, 74px) + env(safe-area-inset-bottom, 0px));
-  }
-
-  .foxy-btn {
-    width: 52px;
-    height: 52px;
-    padding: 0;
   }
 
   .foxy-btn canvas {

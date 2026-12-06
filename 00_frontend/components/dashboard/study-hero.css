@@ -38,8 +38,8 @@
   align-items: center;
   gap: 6px;
   padding: 2px 9px;
-  background: var(--dash-cta-red);
-  color: var(--dash-cream);
+  background: var(--dash-ink-fixed);
+  color: var(--gold-bright);
   border: 2px solid var(--dash-ink-fixed);
   font-size: 0.7rem;
   font-weight: 900;
@@ -173,7 +173,7 @@
 }
 
 .study-banner-seg--crimson {
-  background: var(--brand-red);
+  background: var(--dash-c3);
 }
 
 .study-banner-seg--green {

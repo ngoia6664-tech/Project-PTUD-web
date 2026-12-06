@@ -550,8 +550,14 @@ html[data-theme="dark"] .ov-arena {
   .ov-stat-card {
     padding: 12px 10px 10px;
     min-height: 86px;
-    border-width: 2px;
-    box-shadow: 3px 3px 0 var(--shadow-color);
+    border-width: var(--bd-1);
+    box-shadow: var(--sh-1);
+  }
+
+  .ov-stat-head {
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
   }
 
   .ov-stat-val {

@@ -56,7 +56,7 @@ export default function OverviewStats({
         <span className="ov-stat-tag">HỌC KỲ</span>
         <span className="ov-stat-head">
           <GraduationCap size={15} strokeWidth={2.5} aria-hidden="true" />
-          Học kỳ hiện tại
+          Học kỳ
         </span>
         <div className="ov-stat-val">HK {sem ?? "—"}</div>
         <div className="ov-stat-foot">
@@ -108,7 +108,7 @@ export default function OverviewStats({
         <span className="ov-stat-tag">TÍN CHỈ</span>
         <span className="ov-stat-head">
           <BookOpenCheck size={15} strokeWidth={2.5} aria-hidden="true" />
-          Tín chỉ tích lũy
+          Tín chỉ
         </span>
         <div className="ov-stat-val">
           {loading ? (
@@ -133,7 +133,7 @@ export default function OverviewStats({
         <span className="ov-stat-tag ov-stat-tag--alt">LỘ TRÌNH</span>
         <span className="ov-stat-head">
           <TrendingUp size={15} strokeWidth={2.5} aria-hidden="true" />
-          Tiến độ tốt nghiệp
+          Tiến độ
         </span>
         <div className="ov-stat-val">{pct !== null ? `${pct}%` : "—"}</div>
         <div className="ov-stat-foot">

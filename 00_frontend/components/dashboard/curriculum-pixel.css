@@ -156,14 +156,14 @@
 }
 
 .curr-chip.is-active {
-  background: var(--dash-cta-red);
-  color: var(--dash-cream);
+  background: var(--dash-ink-fixed);
+  color: var(--gold-bright);
   border-color: var(--border-strong);
 }
 
 .curr-chip.is-active:hover {
-  background: var(--dash-cta-red-hover);
-  color: var(--dash-cream);
+  background: var(--dash-ink-fixed);
+  color: var(--gold-bright);
   transform: none;
 }
 
@@ -267,8 +267,8 @@ html[data-theme="dark"] .curr-sem--current {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  background: var(--brand-red);
-  color: var(--dash-cream);
+  background: var(--gold-bright);
+  color: var(--dash-ink-fixed);
   border: 2px solid var(--dash-ink-fixed);
   box-shadow: 2px 2px 0 rgba(41, 29, 25, 0.6);
   font-family: var(--font-head);
@@ -324,7 +324,7 @@ html[data-theme="dark"] .curr-sem--current {
 }
 
 .curr-sem--current .curr-sem-bar-fill {
-  background: var(--brand-red);
+  background: var(--gold);
 }
 
 .curr-sem-chevron {
@@ -492,8 +492,8 @@ html[data-theme="dark"] .curr-table tbody tr:hover {
 }
 
 .curr-grade-chip--d {
-  background: var(--brand-red);
-  color: var(--dash-cream);
+  background: var(--bg-card);
+  color: var(--brand-red);
 }
 
 html[data-theme="dark"] .curr-grade-chip--d {

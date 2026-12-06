@@ -277,8 +277,8 @@
 }
 
 .pg-library .kma-select-option[aria-selected="true"] {
-  background: var(--dash-cta-red);
-  color: var(--dash-cream);
+  background: var(--dash-ink-fixed);
+  color: var(--gold-bright);
 }
 
 .pg-library .kma-bottom-sheet {
@@ -409,8 +409,8 @@
 }
 
 .pg-library .dash-chip.library-favorites[aria-pressed="true"] {
-  background: var(--dash-cta-red);
-  color: var(--dash-cream);
+  background: var(--dash-ink-fixed);
+  color: var(--gold-bright);
   border-color: var(--border-strong);
 }
 
@@ -466,8 +466,8 @@
   padding: 3px 9px;
   border: 2px solid var(--border-strong);
   border-radius: 0;
-  background: var(--dash-cta-red);
-  color: var(--dash-cream);
+  background: var(--dash-ink-fixed);
+  color: var(--gold-bright);
   box-shadow: var(--dash-shadow-ctrl);
   font-family: var(--font-sans);
   font-size: 0.75rem;
@@ -648,8 +648,8 @@
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  background: var(--brand-red);
-  color: var(--dash-cream);
+  background: var(--gold-bright);
+  color: var(--dash-ink-fixed);
   border: 2px solid var(--dash-ink-fixed);
   box-shadow: 2px 2px 0 rgba(41, 29, 25, 0.55);
   font-family: var(--font-head);
@@ -910,8 +910,8 @@ html[data-theme="dark"] .pg-library .library-type-chip--exam {
 }
 
 .pg-library .library-page-button[aria-current="page"] {
-  background: var(--dash-cta-red);
-  color: var(--dash-cream);
+  background: var(--dash-ink-fixed);
+  color: var(--gold-bright);
   border-color: var(--border-strong);
 }
 

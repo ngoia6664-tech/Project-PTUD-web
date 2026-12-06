@@ -504,6 +504,21 @@ html[data-theme="dark"] .sp-day-tile.is-selected {
 }
 
 /* ---------------- Thẻ Lưới Thời khóa biểu & Ô buổi học ---------------- */
+.pg-schedule .dash-strip-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 10px;
+  align-content: center;
+}
+
+.pg-schedule .dash-strip-meta {
+  display: contents;
+}
+
+.pg-schedule .dash-strip-sub {
+  grid-column: 1 / -1;
+}
+
 .pg-schedule :is(.dash-card, .dash-state-box, .kma-state-box, .kma-skeleton-card) {
   min-width: 0;
   padding: 16px;

@@ -158,7 +158,7 @@ export function validateRow(row: GpaCourseRow): GpaRowError {
 function formatShortTerm(namHoc: string, hocKyInput: string): string {
   const shortYear = namHoc.trim().replace(/^(\d{4})\s*-\s*20(\d{2})$/, "$1-$2");
   const hk = hocKyInput.trim();
-  if (shortYear && hk) return `${shortYear} · HK${hk}`;
+  if (shortYear && hk) return `${shortYear}\u00A0·\u00A0HK${hk}`;
   if (shortYear) return shortYear;
   if (hk) return `HK${hk}`;
   return "—";

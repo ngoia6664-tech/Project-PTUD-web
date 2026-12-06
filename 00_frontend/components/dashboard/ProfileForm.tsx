@@ -245,7 +245,7 @@ export default function ProfileForm({ initialUser }: ProfileFormProps) {
             <div className="profile-form-actions">
               <button
                 type="submit"
-                className="dash-btn dash-btn--outline-crimson dash-btn--sm"
+                className="dash-btn dash-btn--sm"
               >
                 Cập nhật mật khẩu
               </button>
@@ -274,7 +274,7 @@ export default function ProfileForm({ initialUser }: ProfileFormProps) {
               <button
                 type="button"
                 className={`dash-btn dash-btn--sm ${
-                  user.googleLinked ? "dash-btn--danger" : "dash-btn--primary"
+                  user.googleLinked ? "dash-btn--danger" : ""
                 }`}
                 onClick={handleToggleGoogle}
               >

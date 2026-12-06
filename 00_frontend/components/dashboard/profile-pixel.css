@@ -1,4 +1,40 @@
 /* Student ID is the profile's one featured object; forms stay quiet. */
+.dash-root:has(.pg-profile) .sub-hero-title,
+.dash-root .pg-profile :is(.dash-card-title, .dash-section-title, .kma-state-title) {
+  font-family: var(--font-head);
+}
+
+.dash-root .pg-profile .dash-btn,
+.dash-root .pg-profile .dash-btn:is(:hover, :active) {
+  border: var(--bd-3) solid var(--border-strong);
+  border-radius: 0;
+  background: var(--bg-card);
+  color: var(--text-main);
+  box-shadow: none;
+}
+
+.dash-root .pg-profile .dash-btn--primary,
+.dash-root .pg-profile .dash-btn--primary:is(:hover, :active) {
+  border-width: var(--bd-1);
+  background: var(--brand-red);
+  color: var(--dash-cream);
+  box-shadow: var(--sh-1);
+}
+
+.dash-root .pg-profile .dash-btn--primary:hover {
+  transform: translate(-2px, -3px);
+  box-shadow: var(--sh-1-hover);
+}
+
+.dash-root .pg-profile .dash-btn:active {
+  transform: translate(1px, 1px);
+}
+
+.dash-root .pg-profile :focus-visible {
+  outline: 3px solid var(--border-strong);
+  outline-offset: 2px;
+}
+
 .pg-profile .dash-profile-grid {
   grid-template-columns: 320px minmax(0, 1fr);
   gap: 16px;
@@ -31,7 +67,7 @@
   background: var(--gold-bright);
   color: var(--dash-ink-fixed);
   clip-path: polygon(0 0, 100% 0, 100% 64%, 88% 64%, 88% 80%, 72% 80%, 72% 90%, 50% 100%, 28% 90%, 28% 80%, 12% 80%, 12% 64%, 0 64%);
-  font: 700 0.82rem/1 var(--font-serif);
+  font: 700 0.82rem/1 var(--font-mono);
 }
 .pg-profile .profile-id-academy { display: block; font-size: 0.72rem; line-height: 1.6; }
 .pg-profile .profile-id-band h2 { margin: 3px 0 0; color: var(--dash-cream); font: 900 1.05rem/1.25 var(--font-head); text-transform: uppercase; }

@@ -884,7 +884,7 @@ html[data-theme="dark"] .dash-sidebar {
     justify-content: center;
     gap: 2px;
     min-height: 52px;
-    padding: 4px 1px;
+    padding: 4px 0;
     color: var(--dash-sidebar-ink);
     font-size: 0.625rem;
     font-weight: 800;
@@ -904,6 +904,12 @@ html[data-theme="dark"] .dash-sidebar {
     color: var(--dash-nav-act-ink);
     border-color: var(--dash-nav-act-bd);
     box-shadow: 2px 2px 0 var(--dash-nav-act-sh);
+  }
+}
+
+@media (max-width: 379px) {
+  .dash-bottom-link {
+    font-size: 9px;
   }
 }
 

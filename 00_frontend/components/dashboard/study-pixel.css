@@ -996,7 +996,7 @@
 }
 
 .pg-study--hub .dash-card-title > svg {
-  color: var(--brand-red);
+  color: var(--text-main);
 }
 
 .pg-study--hub .study-sample-tag {
@@ -1501,7 +1501,7 @@ html[data-theme="dark"]
   .pg-study--hub .study-mobile-progress i {
     display: block;
     height: 100%;
-    background: var(--brand-red);
+    background: var(--gold);
   }
 
   .pg-study--hub .study-action-list {
