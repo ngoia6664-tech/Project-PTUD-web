@@ -46,10 +46,10 @@ export default function AdminNewsTable({
             {items.map((item) => (
               <tr key={item.id}>
                 <td>
-                  <strong style={{ display: "block", fontSize: "0.88rem" }}>
+                  <strong style={{ display: "block", fontSize: "0.86rem" }}>
                     {item.title}
                   </strong>
-                  <span style={{ fontSize: "0.76rem", color: "#5c5249" }}>
+                  <span className="admin-subtext">
                     Nguồn: {item.sourceName}
                   </span>
                 </td>
@@ -61,8 +61,7 @@ export default function AdminNewsTable({
                 </td>
                 <td>
                   <select
-                    className="admin-select"
-                    style={{ padding: "6px 10px", fontSize: "0.82rem" }}
+                    className="admin-select admin-select--compact"
                     value={item.category}
                     onChange={(e) =>
                       onChangeCategory(item.id, e.target.value as NewsCategory)

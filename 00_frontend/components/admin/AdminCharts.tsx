@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, PieChart } from "lucide-react";
+import { useState } from "react";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import { useInViewOnce } from "@/components/ui/useInViewOnce";
 import type {
@@ -9,9 +9,9 @@ import type {
 } from "@/lib/mock/admin";
 
 /**
- * 2 biểu đồ SVG thuần (không thư viện ngoài) vẽ dần ĐÚNG MỘT LẦN khi cuộn tới (IntersectionObserver):
- * 1. "Người dùng mới 6 tháng": cột mọc từ đáy so le 60ms + đường xu hướng stroke-dashoffset + vùng tô + điểm nảy.
- * 2. "Tài liệu theo khối ngành": donut vẽ từng cung theo stroke-dashoffset; số giữa donut tính trực tiếp từ dữ liệu.
+ * 2 biểu đồ thống kê thuần (không thư viện ngoài) theo phong cách Neo-brutalism:
+ * 1. "Người dùng mới 6 tháng gần đây": chuyển đổi hiển thị Cột / Đường, cột đỉnh nhấn đỏ rượu.
+ * 2. "Tài liệu theo khối ngành": donut viền dày 3px + thanh phân bổ góc vuông.
  */
 
 interface AdminChartsProps {
@@ -19,42 +19,42 @@ interface AdminChartsProps {
   distribution: CategoryDistributionPoint[];
 }
 
+const NEO_PALETTE = [
+  "var(--admin-crimson)",
+  "var(--admin-c1)",
+  "var(--admin-c3)",
+  "var(--admin-c4)",
+];
+
 export default function AdminCharts({
   growth,
   distribution,
 }: AdminChartsProps) {
-  const { ref: sectionRef, inView } = useInViewOnce<HTMLElement>(0.18);
+  const { ref: sectionRef, inView } = useInViewOnce<HTMLElement>(0.15);
+  const [chartView, setChartView] = useState<"bar" | "line">("bar");
 
   const maxNewUsers = Math.max(...growth.map((g) => g.newUsers), 1);
   const totalDocs = distribution.reduce((sum, d) => sum + d.count, 0);
   const safeTotalDocs = totalDocs || 1;
 
-  // Tọa độ cột và đường xu hướng cho Biểu đồ 1
-  const points = growth.map((point, index) => {
-    const barWidth = 36;
-    const gap = 72;
-    const x = 44 + index * gap;
-    const barHeight = Math.round((point.newUsers / maxNewUsers) * 132);
-    const y = 180 - barHeight;
-    return {
-      ...point,
-      x,
-      barWidth,
-      barHeight,
-      y,
-      cx: x + barWidth / 2,
-    };
+  // Tọa độ biểu đồ đường cho 6 tháng
+  const svgW = 480;
+  const padL = 32;
+  const padR = 32;
+  const padT = 26;
+  const baseY = 148;
+  const stepX = growth.length > 1 ? (svgW - padL - padR) / (growth.length - 1) : 0;
+
+  const linePoints = growth.map((point, idx) => {
+    const x = padL + idx * stepX;
+    const y = baseY - (point.newUsers / maxNewUsers) * (baseY - padT);
+    const isPeak = point.newUsers === maxNewUsers;
+    return { ...point, x, y, isPeak };
   });
 
-  const linePath = points
-    .map((p, idx) => `${idx === 0 ? "M" : "L"}${p.cx} ${p.y}`)
-    .join(" ");
-  const areaPath =
-    points.length > 0
-      ? `${linePath} L${points[points.length - 1].cx} 180 L${points[0].cx} 180 Z`
-      : "";
+  const polylineStr = linePoints.map((p) => `${p.x},${p.y}`).join(" ");
 
-  // Tính từng cung tròn donut từ dữ liệu thật (không gắn chữ "100%" cứng)
+  // Tính từng cung tròn donut từ dữ liệu
   const segments = distribution.reduce<
     {
       label: string;
@@ -63,11 +63,18 @@ export default function AdminCharts({
       percent: number;
       offset: number;
     }[]
-  >((acc, item) => {
+  >((acc, item, index) => {
     const prevEnd =
-      acc.length > 0 ? acc[acc.length - 1].offset + acc[acc.length - 1].percent : 0;
+      acc.length > 0
+        ? acc[acc.length - 1].offset + acc[acc.length - 1].percent
+        : 0;
     const percent = (item.count / safeTotalDocs) * 100;
-    acc.push({ ...item, percent, offset: prevEnd });
+    acc.push({
+      ...item,
+      color: NEO_PALETTE[index % NEO_PALETTE.length],
+      percent,
+      offset: prevEnd,
+    });
     return acc;
   }, []);
 
@@ -77,206 +84,163 @@ export default function AdminCharts({
       className="admin-charts-grid"
       aria-label="Biểu đồ thống kê hệ thống"
     >
-      {/* Biểu đồ 1: Cột mọc so le 60ms + đường xu hướng vẽ dần */}
+      {/* Biểu đồ 1: Người dùng mới 6 tháng (Cột / Đường) */}
       <article className="admin-card">
         <div className="admin-card-head">
-          <h2 className="admin-card-title">
-            <BarChart3 size={19} color="#8b1218" strokeWidth={1.75} />
-            Người dùng mới 6 tháng gần đây
-          </h2>
-          <span className="admin-badge admin-badge--gold">Xu hướng tăng</span>
+          <h2 className="admin-card-title">Người dùng mới 6 tháng gần đây</h2>
+
+          <div className="admin-chart-toggle" role="group" aria-label="Chế độ biểu đồ">
+            <button
+              type="button"
+              className={`admin-chart-toggle-btn ${chartView === "bar" ? "is-active" : ""}`}
+              onClick={() => setChartView("bar")}
+              aria-pressed={chartView === "bar"}
+            >
+              Cột
+            </button>
+            <button
+              type="button"
+              className={`admin-chart-toggle-btn ${chartView === "line" ? "is-active" : ""}`}
+              onClick={() => setChartView("line")}
+              aria-pressed={chartView === "line"}
+            >
+              Đường
+            </button>
+          </div>
         </div>
 
-        <svg
-          viewBox="0 0 480 220"
-          width="100%"
-          height="220"
-          role="img"
-          aria-label="Biểu đồ cột và đường xu hướng người dùng mới 6 tháng gần đây"
-        >
-          <defs>
-            <linearGradient id="adminGrowthArea" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#8b1218" stopOpacity="0.16" />
-              <stop offset="100%" stopColor="#8b1218" stopOpacity="0.01" />
-            </linearGradient>
-          </defs>
-
-          {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
-            const y = 180 - ratio * 136;
-            return (
-              <line
-                key={ratio}
-                x1="28"
-                y1={y}
-                x2="462"
-                y2={y}
-                stroke="#e7dccb"
-                strokeDasharray="4 4"
-              />
-            );
-          })}
-
-          {areaPath && (
-            <path
-              d={areaPath}
-              fill="url(#adminGrowthArea)"
-              className={`kma-svg-area ${inView ? "kma-svg-area--visible" : ""}`}
-            />
-          )}
-
-          {points.map((point, index) => {
-            const isLatest = index === points.length - 1;
-            return (
-              <g key={point.month}>
-                <rect
-                  x={point.x}
-                  y={point.y}
-                  width={point.barWidth}
-                  height={point.barHeight}
-                  rx="7"
-                  fill={isLatest ? "#8b1218" : "#d8b46d"}
-                  className={`kma-svg-bar ${inView ? "kma-svg-bar--visible" : ""}`}
-                  style={{ animationDelay: `${index * 60}ms` }}
-                />
-                <text
-                  x={point.cx}
-                  y="204"
-                  textAnchor="middle"
-                  fontSize="12"
-                  fontWeight="600"
-                  fill="#5c5249"
+        {chartView === "bar" ? (
+          <div
+            className="admin-bar-chart"
+            role="img"
+            aria-label="Biểu đồ cột người dùng mới 6 tháng gần đây"
+          >
+            {growth.map((point, index) => {
+              const barHeightPx = Math.max(
+                14,
+                Math.round((point.newUsers / maxNewUsers) * 114),
+              );
+              const isPeak = point.newUsers === maxNewUsers;
+              return (
+                <div
+                  key={point.month}
+                  className={`admin-bar-col ${isPeak ? "is-peak" : ""}`}
+                  title={`${point.month}: ${point.newUsers} người dùng mới`}
                 >
-                  {point.month}
+                  <div className="admin-bar-plot">
+                    <em className="admin-bar-val admin-num">{point.newUsers}</em>
+                    <div
+                      className="admin-bar-rect"
+                      style={{
+                        height: inView ? `${barHeightPx}px` : "0px",
+                        animationDelay: `${index * 70}ms`,
+                      }}
+                    />
+                  </div>
+                  <div className="admin-bar-label">{point.month}</div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <svg
+            viewBox={`0 0 ${svgW} 184`}
+            className="admin-line-svg"
+            role="img"
+            aria-label="Biểu đồ đường xu hướng người dùng mới 6 tháng gần đây"
+          >
+            {[0, 0.33, 0.66, 1].map((ratio) => {
+              const y = baseY - ratio * (baseY - padT);
+              return (
+                <line
+                  key={ratio}
+                  x1="0"
+                  x2={svgW}
+                  y1={y}
+                  y2={y}
+                  className="admin-line-grid"
+                />
+              );
+            })}
+
+            <line x1="0" x2={svgW} y1={baseY} y2={baseY} className="admin-line-base" />
+
+            {polylineStr && (
+              <polyline points={polylineStr} className="admin-line-path" />
+            )}
+
+            {linePoints.map((pt) => (
+              <g key={pt.month}>
+                <rect
+                  x={pt.x - 6}
+                  y={pt.y - 6}
+                  width="12"
+                  height="12"
+                  className={`admin-line-pt ${pt.isPeak ? "admin-line-pt--peak" : ""}`}
+                />
+                <text x={pt.x} y={pt.y - 13} textAnchor="middle" className="admin-line-val admin-num">
+                  {pt.newUsers}
+                </text>
+                <text x={pt.x} y={baseY + 22} textAnchor="middle" className="admin-line-axis">
+                  {pt.month}
                 </text>
               </g>
-            );
-          })}
-
-          {linePath && (
-            <path
-              d={linePath}
-              fill="none"
-              stroke="#6b0c11"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              pathLength={1}
-              className={`kma-svg-line ${inView ? "kma-svg-line--visible" : ""}`}
-            />
-          )}
-
-          {points.map((point, index) => (
-            <g key={`dot-${point.month}`}>
-              <circle
-                cx={point.cx}
-                cy={point.y}
-                r="4.5"
-                fill="#fffdf9"
-                stroke="#8b1218"
-                strokeWidth="2.4"
-                className={`kma-svg-dot ${inView ? "kma-svg-dot--visible" : ""}`}
-                style={{ animationDelay: `${340 + index * 70}ms` }}
-              />
-              <text
-                x={point.cx}
-                y={point.y - 10}
-                textAnchor="middle"
-                fontSize="11.5"
-                fontWeight="700"
-                fill="#1e1916"
-              >
-                {point.newUsers}
-              </text>
-            </g>
-          ))}
-        </svg>
+            ))}
+          </svg>
+        )}
       </article>
 
-      {/* Biểu đồ 2: Donut vẽ từng cung bằng stroke-dashoffset; số giữa tính từ dữ liệu */}
+      {/* Biểu đồ 2: Donut phân bổ tài liệu theo khối ngành */}
       <article className="admin-card">
         <div className="admin-card-head">
-          <h2 className="admin-card-title">
-            <PieChart size={19} color="#8b1218" strokeWidth={1.75} />
-            Tài liệu theo khối ngành
-          </h2>
-          <span className="admin-badge admin-badge--crimson-soft admin-num">
+          <h2 className="admin-card-title">Tài liệu theo khối ngành</h2>
+          <span className="admin-badge admin-badge--gold admin-num">
             {totalDocs.toLocaleString("vi-VN")} tài liệu
           </span>
         </div>
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "144px 1fr",
-            gap: 18,
-            alignItems: "center",
-          }}
-        >
-          <div
-            style={{
-              position: "relative",
-              width: 140,
-              height: 140,
-              display: "grid",
-              placeItems: "center",
-            }}
-          >
-            <svg viewBox="0 0 120 120" width="140" height="140" aria-hidden="true">
-              <circle
-                cx="60"
-                cy="60"
-                r="46"
-                fill="none"
-                stroke="#ede3d3"
-                strokeWidth="14"
-              />
+        <div className="admin-donut-layout">
+          <div className="admin-donut-wrap">
+            <svg viewBox="0 0 120 120" width="130" height="130" aria-hidden="true">
               {segments.map((seg, idx) => (
                 <circle
                   key={seg.label}
                   cx="60"
                   cy="60"
-                  r="46"
+                  r="45"
                   fill="none"
                   stroke={seg.color}
-                  strokeWidth="14"
+                  strokeWidth="26"
                   pathLength={100}
                   strokeDasharray={`${seg.percent} 100`}
                   strokeDashoffset={inView ? -seg.offset : 100}
                   transform="rotate(-90 60 60)"
                   className="kma-svg-arc"
-                  style={{ transitionDelay: `${idx * 120}ms` }}
+                  style={{ transitionDelay: `${idx * 100}ms` }}
                 />
               ))}
             </svg>
-            <div style={{ position: "absolute", textAlign: "center", lineHeight: 1.2 }}>
-              <strong className="admin-num" style={{ fontSize: "1.1rem", color: "#1e1916" }}>
+            <div className="admin-donut-center">
+              <strong className="admin-donut-total admin-num">
                 <AnimatedNumber value={totalDocs} locale />
               </strong>
-              <span
-                style={{
-                  display: "block",
-                  fontSize: "0.72rem",
-                  color: "#5c5249",
-                }}
-              >
-                tài liệu
-              </span>
+              <span className="admin-donut-sub">tài liệu</span>
             </div>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div className="admin-donut-legend">
             {segments.map((seg) => (
               <div key={seg.label}>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    fontSize: "0.82rem",
-                    marginBottom: 4,
-                  }}
-                >
-                  <span style={{ fontWeight: 600 }}>{seg.label}</span>
-                  <span className="admin-num" style={{ color: "#5c5249" }}>
+                <div className="admin-donut-row">
+                  <span className="admin-donut-name">
+                    <span
+                      className="admin-donut-swatch"
+                      style={{ backgroundColor: seg.color }}
+                      aria-hidden="true"
+                    />
+                    {seg.label}
+                  </span>
+                  <span className="admin-subtext admin-num">
                     {seg.count.toLocaleString("vi-VN")} ({Math.round(seg.percent)}%)
                   </span>
                 </div>

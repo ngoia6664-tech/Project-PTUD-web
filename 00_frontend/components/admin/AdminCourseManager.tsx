@@ -71,7 +71,7 @@ export default function AdminCourseManager({
       <section className="admin-card">
         <div className="admin-card-head">
           <h3 className="admin-card-title">
-            <BookOpen size={18} color="#8b1218" />
+            <BookOpen size={16} className="admin-card-icon" />
             Danh sách học phần trong chương trình
           </h3>
           <span className="admin-badge admin-badge--gold admin-num">
@@ -94,12 +94,10 @@ export default function AdminCourseManager({
             <tbody>
               {courses.map((course) => (
                 <tr key={course.id}>
-                  <td className="admin-num" style={{ fontWeight: 700, color: "#8b1218" }}>
-                    {course.code}
-                  </td>
+                  <td className="admin-num admin-code-cell">{course.code}</td>
                   <td>
                     <strong style={{ display: "block" }}>{course.name}</strong>
-                    <span style={{ fontSize: "0.75rem", color: "#5c5249" }}>
+                    <span className="admin-subtext">
                       {course.category === "bat-buoc" ? "Bắt buộc" : "Tự chọn"}
                     </span>
                   </td>
@@ -111,7 +109,7 @@ export default function AdminCourseManager({
                     </span>
                   </td>
                   <td>
-                    <div style={{ display: "flex", gap: 6 }}>
+                    <div className="admin-actions">
                       <button
                         type="button"
                         className="admin-btn admin-btn--sm"

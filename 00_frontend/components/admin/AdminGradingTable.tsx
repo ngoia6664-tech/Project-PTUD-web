@@ -78,8 +78,8 @@ export default function AdminGradingTable({
                 <td>
                   <input
                     type="text"
-                    className="admin-input"
-                    style={{ fontWeight: 700, padding: "6px 10px" }}
+                    className="admin-input admin-input--compact"
+                    style={{ fontWeight: 800 }}
                     value={rule.letter}
                     onChange={(e) =>
                       onChangeRule(rule.id, "letter", e.target.value)
@@ -93,8 +93,7 @@ export default function AdminGradingTable({
                     min={0}
                     max={10}
                     step={0.1}
-                    className="admin-input admin-num"
-                    style={{ padding: "6px 10px" }}
+                    className="admin-input admin-input--compact admin-num"
                     value={rule.minScore10}
                     onChange={(e) =>
                       onChangeRule(rule.id, "minScore10", Number(e.target.value))
@@ -108,8 +107,7 @@ export default function AdminGradingTable({
                     min={0}
                     max={10}
                     step={0.1}
-                    className="admin-input admin-num"
-                    style={{ padding: "6px 10px" }}
+                    className="admin-input admin-input--compact admin-num"
                     value={rule.maxScore10}
                     onChange={(e) =>
                       onChangeRule(rule.id, "maxScore10", Number(e.target.value))
@@ -123,8 +121,8 @@ export default function AdminGradingTable({
                     min={0}
                     max={4}
                     step={0.1}
-                    className="admin-input admin-num"
-                    style={{ padding: "6px 10px", fontWeight: 700 }}
+                    className="admin-input admin-input--compact admin-num"
+                    style={{ fontWeight: 800 }}
                     value={rule.score4}
                     onChange={(e) =>
                       onChangeRule(rule.id, "score4", Number(e.target.value))
@@ -135,8 +133,7 @@ export default function AdminGradingTable({
                 <td>
                   <input
                     type="text"
-                    className="admin-input"
-                    style={{ padding: "6px 10px" }}
+                    className="admin-input admin-input--compact"
                     value={rule.classification}
                     onChange={(e) =>
                       onChangeRule(rule.id, "classification", e.target.value)

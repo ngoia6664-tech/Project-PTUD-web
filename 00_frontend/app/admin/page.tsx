@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  AlertCircle,
   ArrowRight,
   CalendarDays,
   FolderKanban,
@@ -18,7 +17,7 @@ import {
 
 /**
  * Trang Tổng quan Quản trị (/admin) theo đặc tả B1:
- * 4 KPI đếm số, 2 biểu đồ vẽ dần (Người dùng mới 6 tháng & Tài liệu theo khối ngành),
+ * 4 KPI đếm số, 2 biểu đồ thống kê (Người dùng mới 6 tháng & Tài liệu theo khối ngành),
  * và khối "Cần xử lý" kèm lối tắt sang duyệt tài liệu & quản lý tin.
  */
 export default function AdminOverviewPage() {
@@ -64,61 +63,39 @@ export default function AdminOverviewPage() {
       {/* 4 thẻ KPI đếm từ 0 */}
       <AdminOverviewStats stats={stats} />
 
-      {/* 2 biểu đồ SVG vẽ dần 1 lần khi cuộn tới */}
+      {/* 2 biểu đồ thống kê hệ thống */}
       <AdminCharts growth={growth} distribution={distribution} />
 
       {/* Card Cần xử lý + Tin kéo về gần nhất */}
-      <div className="admin-two-col kma-stagger">
+      <div className="admin-two-col">
         <section className="admin-card">
           <div className="admin-card-head">
-            <h3 className="admin-card-title">
-              <AlertCircle size={18} color="#8b1218" />
-              Cần xử lý
-            </h3>
+            <h3 className="admin-card-title">Cần xử lý</h3>
             <Link href="/admin/library" className="admin-btn admin-btn--sm">
               Duyệt tài liệu
               <ArrowRight size={14} />
             </Link>
           </div>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-              gap: 10,
-              marginBottom: 14,
-            }}
-          >
+          <div className="admin-todo-grid">
             <Link
               href="/admin/library"
-              style={{
-                padding: "12px 14px",
-                borderRadius: 10,
-                background: "#fdf0f0",
-                border: "1px solid rgba(139, 18, 24, 0.25)",
-              }}
+              className="admin-todo-box admin-todo-box--crimson"
             >
-              <strong className="admin-num" style={{ fontSize: "1.2rem", color: "#8b1218", display: "block" }}>
+              <strong className="admin-todo-num admin-num">
                 {stats.pendingDocumentsCount}
               </strong>
-              <span style={{ fontSize: "0.8rem", color: "#3a312b" }}>
-                Tài liệu chờ duyệt
-              </span>
+              <span className="admin-todo-label">Tài liệu chờ duyệt</span>
             </Link>
 
             <Link
               href="/admin/news"
-              style={{
-                padding: "12px 14px",
-                borderRadius: 10,
-                background: "#faf1df",
-                border: "1px solid rgba(125, 86, 22, 0.28)",
-              }}
+              className="admin-todo-box admin-todo-box--gold"
             >
-              <strong className="admin-num" style={{ fontSize: "1.2rem", color: "#7d5616", display: "block" }}>
+              <strong className="admin-todo-num admin-num">
                 {hiddenNewsCount}
               </strong>
-              <span style={{ fontSize: "0.8rem", color: "#3a312b" }}>
+              <span className="admin-todo-label">
                 Tin đang ẩn / chờ rà soát
               </span>
             </Link>
@@ -129,7 +106,10 @@ export default function AdminOverviewPage() {
               <thead>
                 <tr>
                   <th>
-                    <FolderKanban size={13} style={{ display: "inline", marginRight: 5 }} />
+                    <FolderKanban
+                      size={13}
+                      style={{ display: "inline", marginRight: 5, verticalAlign: -2 }}
+                    />
                     Tài liệu chờ duyệt mới nhất
                   </th>
                   <th>Môn</th>
@@ -139,7 +119,7 @@ export default function AdminOverviewPage() {
               <tbody>
                 {pendingDocs.map((doc) => (
                   <tr key={doc.id}>
-                    <td style={{ fontWeight: 600 }}>{doc.title}</td>
+                    <td style={{ fontWeight: 700 }}>{doc.title}</td>
                     <td>
                       <span className="admin-badge admin-badge--gold">
                         {doc.courseCode}
@@ -155,31 +135,18 @@ export default function AdminOverviewPage() {
 
         <section className="admin-card">
           <div className="admin-card-head">
-            <h3 className="admin-card-title">
-              <Newspaper size={18} color="#8b1218" />
-              Tin kéo về mới nhất
-            </h3>
+            <h3 className="admin-card-title">Tin kéo về mới nhất</h3>
             <Link href="/admin/news" className="admin-btn admin-btn--sm">
               Xem tất cả
               <ArrowRight size={14} />
             </Link>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div className="admin-feed-list">
             {latestNews.map((item) => (
-              <div
-                key={item.id}
-                style={{
-                  padding: "10px 12px",
-                  borderRadius: 10,
-                  background: "#fbf6ec",
-                  border: "1px solid #e7dccb",
-                }}
-              >
-                <strong style={{ display: "block", fontSize: "0.86rem" }}>
-                  {item.title}
-                </strong>
-                <span style={{ fontSize: "0.76rem", color: "#5c5249" }}>
+              <div key={item.id} className="admin-feed-item">
+                <strong className="admin-feed-title">{item.title}</strong>
+                <span className="admin-subtext">
                   {item.sourceName} •{" "}
                   <span className="admin-num">
                     {new Date(item.fetchedAt).toLocaleString("vi-VN")}

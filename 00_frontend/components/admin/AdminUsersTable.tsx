@@ -39,21 +39,11 @@ export default function AdminUsersTable({
     <section className="admin-card admin-stack" style={{ gap: 16 }}>
       {/* Thanh tìm kiếm và lọc vai trò */}
       <div className="admin-toolbar">
-        <div style={{ position: "relative", flex: 1, minWidth: 230 }}>
-          <Search
-            size={16}
-            color="#5c5249"
-            style={{
-              position: "absolute",
-              left: 12,
-              top: "50%",
-              transform: "translateY(-50%)",
-            }}
-          />
+        <div className="admin-search-wrap">
+          <Search size={16} className="admin-search-icon" />
           <input
             type="search"
-            className="admin-input"
-            style={{ paddingLeft: 36 }}
+            className="admin-input admin-search-input"
             placeholder="Tìm theo mã, họ tên hoặc email..."
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
@@ -85,27 +75,22 @@ export default function AdminUsersTable({
           <tbody>
             {users.length === 0 ? (
               <tr>
-                <td colSpan={6} style={{ textAlign: "center", padding: 24, color: "#5c5249" }}>
+                <td colSpan={6} className="admin-empty-cell">
                   Không tìm thấy người dùng phù hợp.
                 </td>
               </tr>
             ) : (
               users.map((user) => (
                 <tr key={user.id}>
-                  <td className="admin-num" style={{ fontWeight: 700, color: "#8b1218" }}>
-                    {user.code}
-                  </td>
+                  <td className="admin-num admin-code-cell">{user.code}</td>
                   <td>
                     <strong style={{ display: "block" }}>{user.fullName}</strong>
-                    <span style={{ fontSize: "0.78rem", color: "#5c5249" }}>
-                      {user.email}
-                    </span>
+                    <span className="admin-subtext">{user.email}</span>
                   </td>
                   <td>{user.classOrDept}</td>
                   <td>
                     <select
-                      className="admin-select"
-                      style={{ padding: "6px 10px", fontSize: "0.82rem" }}
+                      className="admin-select admin-select--compact"
                       value={user.role}
                       onChange={(e) =>
                         onChangeRole(user.id, e.target.value as UserRole)

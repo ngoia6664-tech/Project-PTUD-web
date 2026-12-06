@@ -51,7 +51,7 @@ export default function AdminMakeupNoticeForm({
   return (
     <section className="admin-card admin-stack" style={{ gap: 14 }}>
       <h3 className="admin-card-title">
-        <Megaphone size={18} color="#8b1218" />
+        <Megaphone size={16} className="admin-card-icon" />
         Soạn thông báo nghỉ / dạy bù
       </h3>
 
@@ -109,10 +109,10 @@ export default function AdminMakeupNoticeForm({
           />
         </label>
 
-        <div style={{ display: "flex", justifyContent: "flex-end" }}>
+        <div className="admin-actions admin-actions--end">
           <button
             type="submit"
-            className="admin-btn admin-btn--primary admin-btn--sm"
+            className="admin-btn admin-btn--crimson admin-btn--sm"
           >
             <Send size={14} />
             Đăng thông báo cho lớp {selectedClass}
@@ -121,27 +121,11 @@ export default function AdminMakeupNoticeForm({
       </form>
 
       {/* Danh sách thông báo gần đây */}
-      <div
-        style={{
-          paddingTop: 12,
-          borderTop: "1px solid #e5d9c6",
-          display: "flex",
-          flexDirection: "column",
-          gap: 8,
-        }}
-      >
+      <div className="admin-divider-section">
         <strong style={{ fontSize: "0.84rem" }}>Thông báo đã gửi gần đây</strong>
         {notices.map((item) => (
-          <div
-            key={item.id}
-            style={{
-              padding: "10px 12px",
-              borderRadius: 12,
-              background: "#fbf6ec",
-              border: "1px solid #e5d9c6",
-            }}
-          >
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 4 }}>
+          <div key={item.id} className="admin-subcard">
+            <div className="admin-notice-badges">
               <span className="admin-badge admin-badge--crimson-soft">
                 {item.classCode}
               </span>
@@ -153,9 +137,7 @@ export default function AdminMakeupNoticeForm({
             <strong style={{ display: "block", fontSize: "0.84rem" }}>
               {item.courseName}
             </strong>
-            <p style={{ margin: "2px 0 0", fontSize: "0.8rem", color: "#5c5249" }}>
-              {item.content}
-            </p>
+            <p className="admin-notice-body">{item.content}</p>
           </div>
         ))}
       </div>
