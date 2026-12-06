@@ -93,7 +93,7 @@ export default function AdminNewsTable({
                   <button
                     type="button"
                     className={`admin-btn admin-btn--sm ${
-                      item.isPinned ? "admin-btn--primary" : ""
+                      item.isPinned ? "admin-btn--gold" : ""
                     }`}
                     onClick={() => onTogglePinned(item.id)}
                   >

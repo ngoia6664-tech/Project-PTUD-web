@@ -76,7 +76,7 @@ export default function AdminLibraryManager({
 
         <button
           type="button"
-          className="admin-btn admin-btn--primary"
+          className={`admin-btn ${showUpload ? "" : "admin-btn--primary"}`}
           onClick={() => setShowUpload((v) => !v)}
         >
           <Upload size={15} />

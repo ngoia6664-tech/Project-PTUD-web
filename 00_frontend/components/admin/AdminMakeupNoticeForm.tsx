@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Megaphone, Send } from "lucide-react";
 import type { AdminMakeupNotice } from "@/lib/mock/admin";
 
@@ -20,11 +20,16 @@ const NOTICE_TYPE_LABEL: Record<AdminMakeupNotice["noticeType"], string> = {
   "doi-phong": "Đổi phòng học",
 };
 
+const noopSubscribe = () => () => {};
+
 export default function AdminMakeupNoticeForm({
   selectedClass,
   notices,
   onPublishNotice,
 }: AdminMakeupNoticeFormProps) {
+  // effectiveDate của dữ liệu mẫu tính từ new Date() lúc nạp module (lib/mock) nên server khác client:
+  // chỉ hiện ngày sau khi hydrate xong để tránh lệch HTML.
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [courseName, setCourseName] = useState("");
   const [noticeType, setNoticeType] =
     useState<AdminMakeupNotice["noticeType"]>("nghi-hoc");
@@ -112,7 +117,7 @@ export default function AdminMakeupNoticeForm({
         <div className="admin-actions admin-actions--end">
           <button
             type="submit"
-            className="admin-btn admin-btn--crimson admin-btn--sm"
+            className="admin-btn admin-btn--sm"
           >
             <Send size={14} />
             Đăng thông báo cho lớp {selectedClass}
@@ -132,7 +137,7 @@ export default function AdminMakeupNoticeForm({
               <span className="admin-badge admin-badge--gold">
                 {NOTICE_TYPE_LABEL[item.noticeType]}
               </span>
-              <span className="admin-badge admin-num">{item.effectiveDate}</span>
+              <span className="admin-badge admin-num">{hydrated ? item.effectiveDate : "—"}</span>
             </div>
             <strong style={{ display: "block", fontSize: "0.84rem" }}>
               {item.courseName}

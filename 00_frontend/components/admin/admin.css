@@ -307,7 +307,9 @@
     inset -1px 0 0 rgba(255, 255, 255, 0.2),
     inset 0 0 40px color-mix(in srgb, var(--admin-sidebar-glow) 22%, transparent);
   overflow-y: auto;
-  transition: transform 0.28s var(--admin-ease);
+  transition:
+    transform 0.28s var(--admin-ease),
+    width 180ms ease;
 }
 
 [data-theme="dark"] .admin-sidebar {
@@ -349,6 +351,25 @@
   font-weight: 900;
   transform: rotate(-3deg);
   border: 2px solid var(--admin-ink-fixed);
+}
+
+/* Nút « / » thu gọn sidebar: chỉ hiện từ 1024px */
+.admin-sb-toggle {
+  display: none;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 2px solid var(--admin-gold-light);
+  background: transparent;
+  color: var(--admin-gold-light);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.admin-sb-toggle:hover {
+  background: var(--admin-gold-light);
+  color: var(--admin-ink-fixed);
 }
 
 .admin-sidebar-close {
@@ -515,7 +536,7 @@
   color: var(--admin-ink-fixed);
   background: var(--admin-gold-light);
   border: 2px solid var(--admin-ink-fixed);
-  box-shadow: 2px 2px 0 var(--admin-ink-fixed);
+  box-shadow: none;
   transition:
     transform 0.14s ease,
     box-shadow 0.14s ease;
@@ -560,6 +581,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  transition: margin-left 180ms ease;
 }
 
 /* Dải ticker chạy ngang trên cùng */
@@ -613,7 +635,7 @@
   border: var(--admin-bw) solid var(--admin-border);
   background: var(--admin-surface);
   color: var(--admin-ink);
-  box-shadow: var(--admin-shadow-sm);
+  box-shadow: none;
   align-items: center;
   justify-content: center;
   cursor: pointer;
@@ -668,7 +690,7 @@
   border: var(--admin-bw) solid var(--admin-border);
   background: var(--admin-surface);
   color: var(--admin-ink);
-  box-shadow: var(--admin-shadow-sm);
+  box-shadow: none;
   cursor: pointer;
   flex: none;
   transition:
@@ -732,7 +754,7 @@
 .admin-content {
   flex: 1;
   width: 100%;
-  max-width: 1340px;
+  max-width: var(--admin-content-max, 1340px);
   margin: 0 auto;
   padding: 18px 24px 56px;
 }
@@ -920,7 +942,23 @@
   padding: 5px 10px;
   font-size: 0.77rem;
   border-width: 2px;
-  box-shadow: 1px 1px 0 var(--admin-shadow-color);
+  box-shadow: none;
+}
+
+.admin-btn--primary.admin-btn--sm {
+  box-shadow: 2px 2px 0 var(--admin-shadow-color);
+}
+
+/* Trạng thái "Đã ghim": chip pastel vàng chữ mực, không dùng đỏ */
+.admin-btn--gold {
+  background: var(--admin-c1);
+  color: var(--admin-ink-fixed);
+  border-color: var(--admin-ink-fixed);
+}
+
+.admin-btn--gold:hover {
+  background: var(--admin-gold-light);
+  color: var(--admin-ink-fixed);
 }
 
 .admin-btn--sm:hover {
@@ -1630,7 +1668,7 @@
 .admin-chip--active {
   background: var(--admin-gold);
   color: var(--admin-ink-fixed);
-  box-shadow: var(--admin-shadow-sm);
+  box-shadow: none;
 }
 
 /* ---------------- Thẻ nguồn tin & thông báo dạy bù ---------------- */
@@ -1805,6 +1843,82 @@
   .admin-header-sub,
   .admin-header-role-pill {
     display: none;
+  }
+}
+
+/* ---------------- Sidebar thu gọn (≥1024px): rail icon, tooltip tên mục ---------------- */
+@media (min-width: 1024px) {
+  .admin-sb-toggle {
+    display: inline-flex;
+  }
+
+  :root[data-admin-sidebar="collapsed"] .admin-root {
+    --admin-sidebar-w: 76px;
+    --admin-content-max: 1500px;
+  }
+
+  :root[data-admin-sidebar="collapsed"] .admin-sidebar {
+    padding: 14px 8px;
+    overflow: visible;
+  }
+
+  :root[data-admin-sidebar="collapsed"] .admin-sidebar-top {
+    flex-direction: column;
+    padding: 4px 0 8px;
+  }
+
+  :root[data-admin-sidebar="collapsed"] .admin-brand-name {
+    font-size: 0.96rem;
+  }
+
+  :root[data-admin-sidebar="collapsed"] .admin-brand-badge,
+  :root[data-admin-sidebar="collapsed"] .admin-mascot {
+    display: none;
+  }
+
+  :root[data-admin-sidebar="collapsed"] :is(.admin-nav-link, .admin-switch-btn, .admin-home-btn) {
+    position: relative;
+    justify-content: center;
+    gap: 0;
+    padding-inline: 0;
+  }
+
+  :root[data-admin-sidebar="collapsed"] :is(.admin-nav-link, .admin-home-btn):hover {
+    transform: none;
+  }
+
+  :root[data-admin-sidebar="collapsed"] .admin-nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) {
+    :root[data-admin-sidebar="collapsed"] :is(.admin-nav-link, .admin-switch-btn, .admin-home-btn)::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: calc(100% + 12px);
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 5px 10px;
+      background: var(--admin-ink-fixed);
+      color: var(--admin-gold-light);
+      border: 2px solid var(--admin-gold-light);
+      font-size: 0.78rem;
+      font-weight: 800;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 60;
+      transition: opacity 120ms ease;
+    }
+
+    :root[data-admin-sidebar="collapsed"] :is(.admin-nav-link, .admin-switch-btn, .admin-home-btn):is(:hover, :focus-visible)::after {
+      opacity: 1;
+    }
   }
 }
 
