@@ -10,11 +10,11 @@
   min-height: 44px;
   min-width: 0;
   padding: 8px 12px;
-  border: 1.5px solid var(--border-soft);
+  border: 2px solid var(--border-strong);
   border-radius: 8px;
   background: var(--bg-card);
   color: var(--text-main);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--border-strong) 20%, var(--bg-page));
+  box-shadow: none;
   font: 500 14px / 1.5 var(--font-sans);
   text-align: left;
   cursor: pointer;

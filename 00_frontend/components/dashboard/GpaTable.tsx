@@ -353,7 +353,7 @@ export default function GpaTable({
           )}
           <button
             type="button"
-            className="dash-btn dash-btn--primary dash-btn--sm gpa-btn gpa-btn--primary"
+            className="dash-btn dash-btn--sm gpa-btn"
             onClick={() => {
               onAddManualRow();
               if (!window.matchMedia("(max-width: 1279px)").matches) return;
@@ -386,23 +386,31 @@ export default function GpaTable({
           <strong>Thêm môn nhập tay</strong>.
         </div>
       ) : (
+        <>
+        <p className="gpa-table-legend">
+          HP: điểm học phần · ĐQT: điểm quá trình · TC: tín chỉ
+        </p>
         <div className="dash-table-wrap gpa-table-wrap">
           <table ref={tableRef} className="dash-table gpa-table">
             <thead>
-              <tr>
-                <th className="gpa-col-idx">#</th>
-                <th className="gpa-col-term">Học kỳ</th>
-                <th className="gpa-col-name">Môn thi</th>
-                <th className="gpa-col-lan">Lần</th>
-                <th className="gpa-col-score">TP1</th>
-                <th className="gpa-col-score">TP2</th>
-                <th className="gpa-col-dqt">ĐQT</th>
-                <th className="gpa-col-exam">Điểm thi</th>
-                <th className="gpa-col-hp">Điểm HP</th>
-                <th className="gpa-col-letter">Điểm chữ</th>
-                <th className="gpa-col-score4">Thang 4</th>
-                <th className="gpa-col-credits">Tín chỉ *</th>
-                <th className="gpa-col-act">Thao tác</th>
+              <tr className="gpa-thead-group">
+                <th rowSpan={2} className="gpa-col-idx gpa-col-detail" title="Số thứ tự" aria-label="Số thứ tự">#</th>
+                <th rowSpan={2} className="gpa-col-term gpa-col-detail" title="Năm học và học kỳ" aria-label="Học kỳ">Học kỳ</th>
+                <th rowSpan={2} className="gpa-col-name" title="Tên môn học" aria-label="Môn thi">Môn thi</th>
+                <th rowSpan={2} className="gpa-col-lan gpa-col-detail" title="Lần thi" aria-label="Lần thi">Lần</th>
+                <th colSpan={4} className="gpa-col-group gpa-col-detail">Điểm thành phần</th>
+                <th colSpan={3} className="gpa-col-group gpa-col-group--res">Kết quả</th>
+                <th rowSpan={2} className="gpa-col-credits" title="Tín chỉ (bắt buộc)" aria-label="Tín chỉ bắt buộc">TC *</th>
+                <th rowSpan={2} className="gpa-col-act" title="Thao tác" aria-label="Thao tác">Thao tác</th>
+              </tr>
+              <tr className="gpa-thead-sub">
+                <th className="gpa-col-score gpa-col-detail" title="Điểm thành phần 1" aria-label="Điểm thành phần 1">TP1</th>
+                <th className="gpa-col-score gpa-col-detail" title="Điểm thành phần 2" aria-label="Điểm thành phần 2">TP2</th>
+                <th className="gpa-col-dqt gpa-col-detail" title="Điểm quá trình" aria-label="Điểm quá trình">ĐQT</th>
+                <th className="gpa-col-exam gpa-col-detail" title="Điểm thi kết thúc học phần" aria-label="Điểm thi">Thi</th>
+                <th className="gpa-col-hp" title="Điểm học phần" aria-label="Điểm học phần">HP</th>
+                <th className="gpa-col-letter" title="Điểm chữ" aria-label="Điểm chữ">Chữ</th>
+                <th className="gpa-col-score4" title="Điểm thang 4" aria-label="Điểm thang 4">Hệ 4</th>
               </tr>
             </thead>
             <tbody>
@@ -559,7 +567,7 @@ export default function GpaTable({
                       </button>
                     </td>
 
-                    <td className="gpa-row-index dash-num">
+                    <td className="gpa-row-index dash-num gpa-col-detail">
                       <span className="gpa-row-index-inner">
                         {isAlertRow && (
                           <AlertTriangle
@@ -581,7 +589,7 @@ export default function GpaTable({
                     <td
                       id={`${fieldPrefix}-year`}
                       data-label="Học kỳ"
-                      className="gpa-col-term-cell"
+                      className="gpa-col-term-cell gpa-col-detail"
                     >
                       {editable ? (
                         <div className="gpa-term-edit">
@@ -659,12 +667,20 @@ export default function GpaTable({
                         </div>
                       ) : (
                         <div>
-                          <strong className="gpa-course-title">
-                            {row.mon || "—"}
-                          </strong>
-                          {isDuplicate && (
-                            <span className="gpa-dup-chip">Trùng</span>
-                          )}
+                          <div className="gpa-course-title-row">
+                            <strong className="gpa-course-title" title={row.mon || undefined}>
+                              {row.mon || "—"}
+                            </strong>
+                            {Number(row.lanInput) > 1 && (
+                              <span className="gpa-lan-chip">Lần {row.lanInput}</span>
+                            )}
+                            {isDuplicate && (
+                              <span className="gpa-dup-chip">Trùng</span>
+                            )}
+                          </div>
+                          <span className="gpa-course-meta-inline dash-num">
+                            {formatShortTerm(row.namHoc, row.hocKyInput)}
+                          </span>
                           {monErr && (
                             <div className="gpa-cell-err">{monErr}</div>
                           )}
@@ -676,7 +692,7 @@ export default function GpaTable({
                     <td
                       id={`${fieldPrefix}-attempt`}
                       data-label="Lần thi"
-                      className="gpa-cell-center"
+                      className="gpa-cell-center gpa-col-detail"
                     >
                       {editable ? (
                         <div>
@@ -714,7 +730,7 @@ export default function GpaTable({
                     <td
                       id={`${fieldPrefix}-tp1`}
                       data-label="TP1"
-                      className="gpa-cell-center"
+                      className="gpa-cell-center gpa-col-detail"
                     >
                       {editable ? (
                         <div>
@@ -758,7 +774,7 @@ export default function GpaTable({
                     <td
                       id={`${fieldPrefix}-tp2`}
                       data-label="TP2"
-                      className="gpa-cell-center"
+                      className="gpa-cell-center gpa-col-detail"
                     >
                       {editable ? (
                         <div>
@@ -802,7 +818,7 @@ export default function GpaTable({
                     <td
                       id={`${fieldPrefix}-dqt`}
                       data-label="ĐQT (tự tính)"
-                      className="gpa-cell-center"
+                      className="gpa-cell-center gpa-col-detail"
                     >
                       <span
                         className={`dash-num gpa-cell-dqt ${!row.dqtInput ? "is-empty" : ""}`}
@@ -815,7 +831,7 @@ export default function GpaTable({
                     <td
                       id={`${fieldPrefix}-exam`}
                       data-label="Điểm thi"
-                      className="gpa-cell-center"
+                      className="gpa-cell-center gpa-col-detail"
                     >
                       {editable ? (
                         <div>
@@ -974,6 +990,7 @@ export default function GpaTable({
             </tbody>
           </table>
         </div>
+        </>
       )}
     </section>
   );

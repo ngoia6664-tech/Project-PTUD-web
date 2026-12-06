@@ -1,13 +1,14 @@
 "use client";
 
 import { foxyReact } from "@/lib/foxyReact";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
   Calculator,
   CheckCircle2,
   ChevronDown,
+  ChevronUp,
   ClipboardPaste,
   FileSpreadsheet,
   Info,
@@ -565,7 +566,53 @@ export default function DashboardGpaPage() {
     if (gpaResult) setIsResultStale(true);
   }
 
+  const [cardCollapsed, setCardCollapsed] = useState(false);
+  const autoCollapsedForEditRef = useRef(false);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      try {
+        if (window.localStorage.getItem("kma-gpa-card") === "collapsed") {
+          setCardCollapsed(true);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  function toggleCardCollapsed() {
+    autoCollapsedForEditRef.current = false;
+    setCardCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("kma-gpa-card", next ? "collapsed" : "open");
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }
+
   function handleToggleEditRow(id: string) {
+    const target = rows.find((r) => r.id === id);
+    const openingEdit = target ? !target.isEditing : false;
+    const isDesktop =
+      typeof window !== "undefined" &&
+      window.matchMedia("(min-width: 1024px)").matches;
+
+    if (openingEdit && isDesktop && !cardCollapsed) {
+      autoCollapsedForEditRef.current = true;
+      setCardCollapsed(true);
+    } else if (!openingEdit && autoCollapsedForEditRef.current) {
+      const othersEditing = rows.some((r) => r.id !== id && r.isEditing);
+      if (!othersEditing) {
+        autoCollapsedForEditRef.current = false;
+        setCardCollapsed(false);
+      }
+    }
+
     setRows((prev) =>
       prev.map((row) =>
         row.id === id ? { ...row, isEditing: !row.isEditing } : row,
@@ -819,7 +866,71 @@ export default function DashboardGpaPage() {
             </li>
           </ol>
 
-          <div className="gpa-workspace">
+          <div className={`gpa-workspace ${cardCollapsed ? "is-card-collapsed" : "is-card-open"}`}>
+            {/* Dải kết quả thu gọn (chỉ hiện >=1024px khi thẻ kết quả thu gọn) */}
+            <div
+              className="dash-card gpa-result-strip"
+              role="region"
+              aria-label="Tóm tắt kết quả GPA"
+            >
+              <div className="gpa-result-strip-info">
+                <strong className="gpa-result-strip-score dash-num">
+                  GPA {gpaResult ? gpaResult.gpa.toFixed(2) : "—"} / 4
+                </strong>
+                {gpaResult && (
+                  <span className="gpa-result-strip-rank">
+                    {gpaResult.gpa >= 3.6
+                      ? "Xuất sắc"
+                      : gpaResult.gpa >= 3.2
+                        ? "Giỏi"
+                        : gpaResult.gpa >= 2.5
+                          ? "Khá"
+                          : "Trung bình"}
+                  </span>
+                )}
+                <span className="gpa-result-strip-meta dash-num">
+                  · Mục tiêu {targetGpa.toFixed(2)}
+                </span>
+                {isResultStale && gpaResult && (
+                  <span className="gpa-result-strip-stale" role="status">
+                    <AlertTriangle size={13} strokeWidth={2.5} aria-hidden="true" />
+                    Chưa cập nhật
+                  </span>
+                )}
+              </div>
+              <div className="gpa-result-strip-acts">
+                <button
+                  type="button"
+                  className="dash-btn dash-btn--primary gpa-btn gpa-btn--primary"
+                  onClick={handleCalculateGpa}
+                  disabled={calculating || saving || rows.length === 0}
+                  aria-busy={calculating}
+                >
+                  <Calculator size={15} strokeWidth={2.5} aria-hidden="true" />
+                  {calculating ? "Đang tính..." : "Tính GPA"}
+                </button>
+                <button
+                  type="button"
+                  className="dash-btn gpa-btn gpa-btn--save"
+                  onClick={handleSaveSnapshot}
+                  disabled={saving || calculating || rows.length === 0}
+                  aria-busy={saving}
+                >
+                  <Save size={15} strokeWidth={2.5} aria-hidden="true" />
+                  {saving ? "Đang lưu..." : "Lưu bảng điểm"}
+                </button>
+                <button
+                  type="button"
+                  className="dash-btn gpa-btn gpa-collapse-btn"
+                  aria-expanded={!cardCollapsed}
+                  aria-controls="gpa-result-panel"
+                  onClick={toggleCardCollapsed}
+                >
+                  Mở rộng
+                  <ChevronDown size={15} strokeWidth={2.5} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
             {/* Bước 1: Dán bảng điểm nối tiếp gọi POST /grades/parse */}
             <form
               className={`dash-card dash-stack gpa-step-card gpa-step-paste gpa-paste-form ${activeStep === 1 ? "is-active" : ""}`}
@@ -961,7 +1072,7 @@ export default function DashboardGpaPage() {
                 )}
                 <button
                   type="submit"
-                  className="dash-btn dash-btn--primary gpa-btn gpa-btn--primary"
+                  className="dash-btn gpa-btn"
                   disabled={parsing}
                   aria-busy={parsing}
                 >
@@ -989,8 +1100,8 @@ export default function DashboardGpaPage() {
               duplicateCourses={duplicateCourses}
             />
 
-            {/* Cột phải (>=1280px sticky; <1280px nằm trên bảng): Bước 3 Kết quả + Quy đổi điểm */}
-            <aside className="gpa-rail" aria-label="Kết quả GPA và quy đổi điểm">
+            {/* Cột phải (>=1024px sticky khi mở; ẩn vào dải trên khi thu gọn) */}
+            <aside className="gpa-rail" id="gpa-result-panel" aria-label="Kết quả GPA và quy đổi điểm">
               <section
                 className={`dash-card study-gpa-result gpa-step-card gpa-result-card ${activeStep === 3 ? "is-active" : ""}`}
                 aria-labelledby="gpa-step-3-title"
@@ -1001,10 +1112,22 @@ export default function DashboardGpaPage() {
                   3 · TÍNH &amp; LƯU
                 </span>
 
-                <h2 id="gpa-step-3-title" className="dash-card-title">
-                  <Calculator size={18} strokeWidth={2.5} aria-hidden="true" />
-                  Kết quả GPA
-                </h2>
+                <div className="gpa-result-head-row">
+                  <h2 id="gpa-step-3-title" className="dash-card-title">
+                    <Calculator size={18} strokeWidth={2.5} aria-hidden="true" />
+                    Kết quả GPA
+                  </h2>
+                  <button
+                    type="button"
+                    className="dash-btn dash-btn--sm gpa-btn gpa-collapse-btn"
+                    aria-expanded={!cardCollapsed}
+                    aria-controls="gpa-result-panel"
+                    onClick={toggleCardCollapsed}
+                  >
+                    Thu gọn
+                    <ChevronUp size={14} strokeWidth={2.5} aria-hidden="true" />
+                  </button>
+                </div>
 
                 <div className="gpa-result-hero">
                   <div className="gpa-result-kicker">GPA thang 4.00</div>

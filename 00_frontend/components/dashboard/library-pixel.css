@@ -13,7 +13,7 @@
 .pg-profile .dash-card {
   background: var(--bg-card);
   color: var(--text-main);
-  border: 1.5px solid var(--border-soft);
+  border: 2px solid var(--border-strong);
   border-radius: 9px;
   box-shadow: var(--library-shadow);
   transition: transform var(--library-motion) ease, border-color var(--library-motion) ease;
@@ -29,7 +29,7 @@
   min-width: 0;
   min-height: 40px;
   padding: 9px 11px;
-  border: 1.5px solid var(--border);
+  border: 2px solid var(--border-strong);
   border-radius: 8px;
   background: var(--bg-card);
   color: var(--text-main);
@@ -685,8 +685,8 @@
 }
 
 .pg-library .library-type-chip--exam {
-  background: var(--brand-red);
-  color: var(--dash-cream);
+  background: var(--dash-c2);
+  color: var(--dash-ink-fixed);
 }
 
 html[data-theme="dark"] .pg-library .library-type-chip--exam {
@@ -825,7 +825,7 @@ html[data-theme="dark"] .pg-library .library-type-chip--exam {
   color: var(--brand-red);
 }
 
-/* Nút chính Xem chi tiết: đỏ rượu giống trang đăng nhập */
+/* Nút phụ Xem chi tiết trên từng thẻ: nền kem, viền mực cấp 3, không bóng mặc định */
 .pg-library .library-card-view {
   display: inline-flex;
   align-items: center;
@@ -833,11 +833,11 @@ html[data-theme="dark"] .pg-library .library-type-chip--exam {
   gap: 6px;
   min-height: 36px;
   padding: 6px 12px;
-  background: var(--dash-cta-red);
-  color: var(--dash-cream);
-  border: 2px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: var(--bd-3) solid var(--border-strong);
   border-radius: 0;
-  box-shadow: var(--dash-shadow-ctrl);
+  box-shadow: none;
   font-family: var(--font-sans);
   font-size: 0.78rem;
   font-weight: 900;
@@ -851,9 +851,9 @@ html[data-theme="dark"] .pg-library .library-type-chip--exam {
 
 .pg-library .library-card-view:hover {
   transform: translate(-1px, -1px);
-  box-shadow: var(--dash-shadow-card);
-  background: var(--dash-cta-red-hover);
-  color: var(--dash-cream);
+  box-shadow: var(--sh-3-hover);
+  background: var(--bg-sub);
+  color: var(--text-main);
 }
 
 .pg-library .library-card-view:active {

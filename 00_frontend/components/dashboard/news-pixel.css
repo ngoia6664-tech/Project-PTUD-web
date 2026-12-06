@@ -1190,16 +1190,17 @@ html[data-theme="dark"] .pg-news :is(button, a):focus-visible {
 }
 
 @media (max-width: 767px) {
-  /* Tab loại tin cuộn ngang mượt trên điện thoại */
+  /* Tab loại tin xuống dòng trên điện thoại (không tràn ngang, không cuộn lồng) */
   .news-category-tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-bottom: 4px;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 6px;
+    padding-bottom: 0;
   }
 
-  .news-category-tabs::-webkit-scrollbar {
-    display: none;
+  .news-cat-tab {
+    min-height: 36px;
+    padding: 6px 10px;
   }
 
   .news-filter-chips {

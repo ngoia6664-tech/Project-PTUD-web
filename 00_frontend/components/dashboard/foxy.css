@@ -20,10 +20,43 @@
   pointer-events: auto;
 }
 
-.foxy-btn {
+.foxy-dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: transform 180ms ease;
+}
+
+.foxy-root.is-collapsed .foxy-dock {
+  transform: translateX(calc(100% - 28px));
+}
+
+.foxy-collapse-tab {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
   padding: 0;
-  border: 0;
-  background: transparent;
+  border: 2px solid var(--border-strong, #291d19);
+  border-radius: 2px;
+  background: var(--bg-card, #fffcf5);
+  color: var(--text-main, #291d19);
+  font: 900 16px/1 var(--font-mono, monospace);
+  cursor: pointer;
+}
+
+.foxy-collapse-tab:focus-visible {
+  outline: 3px solid var(--gold, #d8a63c);
+  outline-offset: 2px;
+}
+
+.foxy-btn {
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border: 2px solid var(--border-strong, #291d19);
+  border-radius: 4px;
+  background: var(--bg-card, #fffcf5);
   cursor: pointer;
   line-height: 0;
 }
@@ -37,6 +70,19 @@
   width: 110.4px;
   height: 92px;
   image-rendering: pixelated;
+}
+
+/* Desktop: thu nhỏ còn ~72px, không thẻ nền để khỏi che bảng/nút phía sau */
+@media (min-width: 1024px) {
+  .foxy-btn {
+    padding: 0;
+    background: transparent;
+  }
+
+  .foxy-btn canvas {
+    width: 72px;
+    height: 60px;
+  }
 }
 
 /* Khung chat Neo-brutalism */
@@ -454,16 +500,22 @@
   }
 }
 
-/* Dưới 1024px: nằm gọn góc dưới phải phía trên thanh nav đáy cố định */
+/* Dưới 1024px: nằm gọn góc dưới phải phía trên thanh nav đáy cố định và mọi thanh dính đáy */
 @media (max-width: 1023px) {
   .foxy-root {
-    right: 10px;
-    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    right: 8px;
+    bottom: calc(var(--kma-bottom-offset, 74px) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .foxy-btn {
+    width: 52px;
+    height: 52px;
+    padding: 0;
   }
 
   .foxy-btn canvas {
-    width: 68px;
-    height: 57px;
+    width: 48px;
+    height: 40px;
   }
 
   .foxy-panel {
@@ -497,7 +549,8 @@
 
   .foxy-action,
   .foxy-send,
-  .foxy-close {
+  .foxy-close,
+  .foxy-dock {
     transition: none;
   }
 

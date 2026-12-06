@@ -240,9 +240,9 @@
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  background: var(--brand-red);
-  color: var(--dash-cream);
-  border: 2px solid var(--dash-ink-fixed);
+  background: var(--bg-card);
+  color: var(--brand-red);
+  border: var(--bd-2) solid var(--brand-red);
 }
 
 .study-banner-skel {

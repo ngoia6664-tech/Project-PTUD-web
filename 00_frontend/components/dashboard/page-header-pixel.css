@@ -12,7 +12,7 @@
 /* Shared 220px hero for GPA / Curriculum / Profile (title bar copied from news-hero). */
 .sub-hero {
   --sh-wall: var(--bg-hero-wall);
-  --sh-accent: var(--brand-red);
+  --sh-accent: var(--dash-ink-fixed);
   position: relative;
   isolation: isolate;
   box-sizing: border-box;
@@ -76,7 +76,11 @@ html[data-theme="dark"] .sub-hero {
   white-space: nowrap;
   letter-spacing: -0.04em;
 }
-.sub-hero-title span { color: var(--sh-accent); }
+.sub-hero-title span {
+  color: var(--dash-ink-fixed);
+  background: var(--gold);
+  padding: 0 6px;
+}
 .sub-hero-desc {
   max-width: 100%;
   margin: 0;

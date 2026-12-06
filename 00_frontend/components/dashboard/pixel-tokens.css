@@ -63,9 +63,9 @@
   --dash-c4: #c7ecfa;
   --dash-dot: rgba(125, 86, 22, 0.11);
 
-  /* Đỏ nút chính đồng bộ trang đăng nhập (CTA & nút đang chọn) */
-  --dash-cta-red: linear-gradient(180deg, #9c161e 0%, #730d13 100%);
-  --dash-cta-red-hover: linear-gradient(180deg, #b91f3c 0%, #8b0d26 100%);
+  /* Đỏ nút chính đồng bộ trang đăng nhập (nền phẳng #8b0d26, không gradient) */
+  --dash-cta-red: var(--brand-red);
+  --dash-cta-red-hover: var(--brand-red-hover);
 
   /* Phân cấp viền & bóng 3 cấp (color-rules.md) — chỉ dùng số nguyên px */
   --shadow-color: rgba(41, 29, 25, 0.6);
@@ -80,7 +80,7 @@
 
   /* Alias tương thích ngược cho các trang chưa chuyển đợt 3 cấp */
   --dash-shadow-color: var(--shadow-color);
-  --dash-shadow-card: 3px 3px 0 var(--shadow-color);
+  --dash-shadow-card: var(--sh-2);
   --dash-shadow-card-lg: var(--sh-1);
   --dash-shadow-ctrl: var(--sh-2);
   --dash-shadow-lift: var(--sh-1-hover);
@@ -884,10 +884,11 @@ html[data-theme="dark"] .dash-sidebar {
     justify-content: center;
     gap: 2px;
     min-height: 52px;
-    padding: 4px 2px;
+    padding: 4px 1px;
     color: var(--dash-sidebar-ink);
-    font-size: 0.66rem;
+    font-size: 0.625rem;
     font-weight: 800;
+    letter-spacing: -0.02em;
     line-height: 1.1;
     text-align: center;
     border: 2px solid transparent;
@@ -895,8 +896,6 @@ html[data-theme="dark"] .dash-sidebar {
 
   .dash-bottom-link span {
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
   }
 

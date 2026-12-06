@@ -243,7 +243,7 @@ html[data-theme="dark"]
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   gap: 18px;
-  align-items: stretch;
+  align-items: start;
 }
 
 .ov-panel {
@@ -279,7 +279,7 @@ html[data-theme="dark"]
   content: "";
   width: 11px;
   height: 11px;
-  background: var(--brand-red);
+  background: var(--gold);
   border: 2px solid var(--border-strong);
   transform: rotate(45deg);
   flex: none;
@@ -541,13 +541,38 @@ html[data-theme="dark"] .ov-arena {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .ov-stats-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .ov-stat-card {
+    padding: 12px 10px 10px;
+    min-height: 86px;
+    border-width: 2px;
+    box-shadow: 3px 3px 0 var(--shadow-color);
   }
 
   .ov-stat-val {
-    font-size: 1.95rem;
+    font-size: 1.55rem;
+    line-height: 1.05;
+  }
+
+  .ov-stat-sub {
+    display: none;
+  }
+
+  .ov-stat-tag {
+    font-size: 0.58rem;
+    padding: 1px 5px;
+    top: -9px;
+    right: 6px;
+  }
+
+  .ov-stat-bar {
+    height: 6px;
+    margin-top: 6px;
   }
 
   .ov-news-row {

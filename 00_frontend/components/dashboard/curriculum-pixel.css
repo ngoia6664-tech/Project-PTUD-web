@@ -369,7 +369,7 @@ html[data-theme="dark"] .curr-sem--current {
 
 .curr-table tbody td {
   padding: 11px 14px;
-  border-bottom: 1.5px dashed var(--border-soft);
+  border-bottom: 2px dashed var(--border-strong);
   vertical-align: middle;
 }
 

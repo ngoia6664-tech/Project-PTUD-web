@@ -889,15 +889,15 @@
 }
 
 .study-tab.is-active {
-  background: var(--dash-cta-red);
-  color: var(--dash-cream);
+  background: var(--dash-ink-fixed);
+  color: var(--gold-bright);
   border-color: var(--border-strong);
-  box-shadow: var(--dash-shadow-card);
+  box-shadow: var(--sh-2);
 }
 
 .study-tab.is-active:hover {
-  background: var(--dash-cta-red-hover);
-  color: var(--dash-cream);
+  background: var(--dash-ink-fixed);
+  color: var(--gold-bright);
   transform: none;
 }
 
@@ -1239,7 +1239,7 @@ html[data-theme="dark"]
 .pg-study--hub .study-course-progress .dash-bar-fill {
   display: block;
   height: 100%;
-  background: var(--brand-red);
+  background: var(--green-done);
   background-image: none;
   transition: width 220ms ease;
 }
