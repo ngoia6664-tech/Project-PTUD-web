@@ -356,7 +356,8 @@ export function initHome(root: HTMLElement): () => void {
     }
     tgt = openCurve(rawAt(window.scrollY));
     kickGate();
-    if (!gAnim) { // ngừng cuộn 150ms mà cổng lưng chừng thì tự hoàn thành
+    const isTouchOrMobile = matchMedia("(pointer: coarse)").matches || matchMedia("(max-width: 1024px)").matches;
+    if (!gAnim && !isTouchOrMobile) { // ngừng cuộn 150ms mà cổng lưng chừng thì tự hoàn thành (chỉ desktop/chuột)
       cancel(settleTimer);
       settleTimer = later(() => {
         const raw = rawAt(window.scrollY), y = window.scrollY;

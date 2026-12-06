@@ -18,9 +18,9 @@ export default function HomeRoom() {
               data-pose="react"
               aria-pressed="false"
               type="button"
-              aria-label="Foxy nháy mắt và giơ chữ V"
+              aria-label="Foxy tạo dáng Cool ngầu"
             >
-              Chữ V
+              Cool ngầu
             </button>
           </div>
         </div>
