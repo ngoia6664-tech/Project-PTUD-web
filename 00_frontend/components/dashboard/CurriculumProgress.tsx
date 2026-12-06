@@ -1,7 +1,12 @@
+"use client";
+
+import { GraduationCap } from "lucide-react";
 import type { Course } from "@/lib/mock/dashboard";
+import StudyBanner from "./StudyBanner";
 
 /**
- * Thanh tiến độ hoàn thành Chương trình đào tạo kèm thống kê tín chỉ theo trạng thái.
+ * Dải vàng tiến độ hoàn thành khung chương trình dùng chung StudyBanner:
+ * số tín chỉ tích lũy + thanh tiến độ chia 3 đoạn (Đã học / Đang học / Chưa học).
  */
 
 interface CurriculumProgressProps {
@@ -24,38 +29,61 @@ export default function CurriculumProgress({
 
   const percent =
     totalCredits > 0 ? Math.round((doneCredits / totalCredits) * 100) : 0;
+  const donePct = totalCredits > 0 ? (doneCredits / totalCredits) * 100 : 0;
+  const activePct = totalCredits > 0 ? (activeCredits / totalCredits) * 100 : 0;
 
   return (
-    <section className="dash-card dash-stack study-curriculum-progress" style={{ gap: 10 }}>
-      <div className="dash-card-head" style={{ marginBottom: 0 }}>
-        <h2 className="dash-card-title">Tiến độ hoàn thành khung chương trình</h2>
-        <span className="study-progress-total">
-          <strong>{doneCredits}<small> / {totalCredits}</small></strong>
-          <span className="study-metric-label">tín chỉ ({percent}%)</span>
+    <StudyBanner
+      className="curr-progress-banner"
+      eyebrowId="curr-progress-label"
+      eyebrow={
+        <>
+          <GraduationCap size={14} strokeWidth={2.6} aria-hidden="true" />
+          TIẾN ĐỘ KHUNG CHƯƠNG TRÌNH
+        </>
+      }
+      value={
+        <span className="study-banner-headline">
+          <span>
+            {doneCredits} / {totalCredits} TÍN CHỈ
+          </span>
+          <small>· {percent}%</small>
         </span>
-      </div>
-
-      <div
-        className="dash-bar-track study-exp"
-        role="progressbar"
-        aria-label="Tiến độ hoàn thành khung chương trình"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-        aria-valuetext={`${doneCredits} trên ${totalCredits} tín chỉ`}
-      >
-        <div className="dash-bar-fill" style={{ width: `${percent}%` }} />
-      </div>
-
-      <div className="dash-chip-group">
-        <span className="dash-badge dash-badge--jade">
-          Đã học: {doneCredits} TC
-        </span>
-        <span className="dash-badge dash-badge--gold">
-          Đang học: {activeCredits} TC
-        </span>
-        <span className="dash-badge">Chưa học: {todoCredits} TC</span>
-      </div>
-    </section>
+      }
+      progress={{
+        ariaLabel: "Tiến độ hoàn thành khung chương trình",
+        valueNow: percent,
+        valueText: `Đã học ${doneCredits} tín chỉ, đang học ${activeCredits} tín chỉ, chưa học ${todoCredits} tín chỉ trên tổng ${totalCredits} tín chỉ (${percent}%)`,
+        segments: [
+          { key: "done", percent: donePct, tone: "green" },
+          { key: "active", percent: activePct, tone: "gold" },
+        ],
+        caption: (
+          <>
+            <span className="study-banner-legend">
+              <span
+                className="study-banner-swatch study-banner-swatch--green"
+                aria-hidden="true"
+              />
+              Đã học {doneCredits}
+            </span>
+            <span className="study-banner-legend">
+              <span
+                className="study-banner-swatch study-banner-swatch--gold"
+                aria-hidden="true"
+              />
+              Đang học {activeCredits}
+            </span>
+            <span className="study-banner-legend">
+              <span
+                className="study-banner-swatch study-banner-swatch--empty"
+                aria-hidden="true"
+              />
+              Chưa học {todoCredits}
+            </span>
+          </>
+        ),
+      }}
+    />
   );
 }

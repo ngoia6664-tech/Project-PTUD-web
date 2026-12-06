@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Newspaper } from "lucide-react";
 import {
   DataSkeleton,
   EmptyState,
@@ -29,10 +28,11 @@ export default function LatestNewsCard({
     <section className="ov-box ov-panel" aria-labelledby="ov-news-title">
       <div className="ov-panel-head">
         <h2 className="ov-panel-title" id="ov-news-title">
-          <Newspaper size={17} aria-hidden="true" />
-          Tin tức &amp; thông báo
+          Tin mới nhất
         </h2>
-        <Link href="/dashboard/news" className="ov-link">Xem tất cả ›</Link>
+        <Link href="/dashboard/news" className="ov-link">
+          Xem tất cả ›
+        </Link>
       </div>
 
       {loading ? (
@@ -49,19 +49,25 @@ export default function LatestNewsCard({
           description="Hiện chưa có thông báo nào từ Học viện."
         />
       ) : (
-        <div>
+        <div className="ov-list">
           {posts.slice(0, 3).map((post) => (
             <Link
               key={post.id}
               href={`/dashboard/news?post=${encodeURIComponent(post.id)}`}
               className="ov-news-row"
             >
-              <span className={`ov-pill ov-pill--${post.category}`}>
-                {NEWS_CATEGORY_LABELS[post.category]}
+              <span className="ov-news-chips">
+                {post.isNew && <span className="ov-pill ov-pill--new">Mới</span>}
+                <span className={`ov-pill ov-pill--${post.category}`}>
+                  {NEWS_CATEGORY_LABELS[post.category]}
+                </span>
               </span>
               <span className="ov-ell">{post.title}</span>
               <span className="ov-date">
-                {new Date(post.publishedAt).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" })}
+                {new Date(post.publishedAt).toLocaleDateString("vi-VN", {
+                  day: "2-digit",
+                  month: "2-digit",
+                })}
               </span>
             </Link>
           ))}

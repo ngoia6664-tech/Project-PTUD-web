@@ -1,0 +1,713 @@
+/* ==========================================================================
+   Trang Chương trình đào tạo (/dashboard/curriculum) — Neo-brutalism nâng cấp
+   - Cô lập dưới .pg-study--curriculum và tiền tố curr-.
+   - Dùng token từ pixel-tokens.css; đổ bóng nhẹ (2px–4px, hover 6px 7px, nhấn 1px).
+   - Không vùng cuộn lồng dưới 1024px; tôn trọng prefers-reduced-motion.
+   ========================================================================== */
+
+.pg-study--curriculum.dash-main {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--content-max);
+  transition: max-width 180ms ease;
+  padding: 12px 22px 56px;
+}
+
+.pg-study--curriculum > .dash-stack {
+  gap: 18px;
+}
+
+/* ---------------- Khối bộ lọc gọn viền dày ---------------- */
+.curr-filter-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--bg-card);
+  border: 3px solid var(--border-strong);
+  border-radius: 0;
+  box-shadow: var(--dash-shadow-card);
+}
+
+.curr-filter-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.curr-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 280px;
+  max-width: 420px;
+  min-height: 40px;
+  padding: 0 10px;
+  background: var(--bg-card);
+  color: var(--text-sub);
+  border: 3px solid var(--border-strong);
+  box-shadow: var(--dash-shadow-ctrl);
+}
+
+.curr-search:focus-within {
+  box-shadow: 3px 3px 0 var(--brand-red);
+  transform: translate(-1px, -1px);
+}
+
+.curr-search-input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 600;
+  outline: none;
+}
+
+.curr-search-input::placeholder {
+  color: var(--text-sub);
+  opacity: 1;
+}
+
+.curr-search-clear {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid var(--border-strong);
+  background: var(--bg-sub);
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.curr-search-clear:focus-visible {
+  outline: 3px solid var(--brand-red);
+  outline-offset: 2px;
+}
+
+.curr-filter-count {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text-sub);
+}
+
+.curr-filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.curr-filter-label {
+  min-width: 78px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--text-sub);
+}
+
+.curr-chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.curr-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 5px 11px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 2px solid var(--border-strong);
+  border-radius: 0;
+  box-shadow: var(--dash-shadow-ctrl);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease,
+    background-color 0.12s ease;
+}
+
+.curr-chip:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--dash-shadow-card);
+  background: var(--bg-sub);
+}
+
+.curr-chip:active {
+  transform: translate(1px, 1px);
+  box-shadow: var(--dash-shadow-press);
+}
+
+.curr-chip:focus-visible {
+  outline: 3px solid var(--brand-red);
+  outline-offset: 2px;
+}
+
+.curr-chip.is-active {
+  background: var(--dash-cta-red);
+  color: var(--dash-cream);
+  border-color: var(--border-strong);
+}
+
+.curr-chip.is-active:hover {
+  background: var(--dash-cta-red-hover);
+  color: var(--dash-cream);
+  transform: none;
+}
+
+/* Chọn KmaSelect trên điện thoại (<768px) */
+.curr-mobile-filters {
+  display: none;
+}
+
+/* ---------------- Thẻ từng học kỳ ---------------- */
+.curr-sem-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  gap: 14px;
+}
+
+.curr-sem-list > li {
+  min-width: 0;
+}
+
+.curr-sem {
+  background: var(--bg-card);
+  border: 3px solid var(--border-strong);
+  border-radius: 0;
+  box-shadow: var(--dash-shadow-card);
+  color: var(--text-main);
+  overflow: hidden;
+}
+
+.curr-sem--done {
+  background: color-mix(in srgb, var(--dash-c3) 30%, var(--bg-card));
+}
+
+html[data-theme="dark"] .curr-sem--done {
+  background: color-mix(in srgb, var(--dash-c3) 14%, var(--bg-card));
+}
+
+.curr-sem--current {
+  background: color-mix(in srgb, var(--dash-c1) 28%, var(--bg-card));
+  box-shadow: var(--dash-shadow-card-lg);
+}
+
+html[data-theme="dark"] .curr-sem--current {
+  background: color-mix(in srgb, var(--gold) 18%, var(--bg-card));
+}
+
+.curr-sem--upcoming {
+  background: var(--bg-card);
+  border-style: dashed;
+}
+
+.curr-sem-head {
+  margin: 0;
+}
+
+.curr-sem-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  width: 100%;
+  min-height: 58px;
+  padding: 12px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--text-main);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.curr-sem-toggle:hover {
+  background: color-mix(in srgb, var(--gold-bright) 18%, transparent);
+}
+
+.curr-sem-toggle:focus-visible {
+  outline: 3px solid var(--brand-red);
+  outline-offset: -3px;
+}
+
+.curr-sem-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.curr-sem-title {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--text-main);
+}
+
+.curr-here-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  background: var(--brand-red);
+  color: var(--dash-cream);
+  border: 2px solid var(--dash-ink-fixed);
+  box-shadow: 2px 2px 0 rgba(41, 29, 25, 0.6);
+  font-family: var(--font-head);
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+}
+
+.curr-sem-count {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-sub);
+}
+
+.curr-sem-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+
+.curr-sem-credits {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+.curr-sem-check {
+  color: var(--green-done);
+}
+
+.curr-sem-bar {
+  width: 112px;
+  height: 10px;
+  background: var(--bg-card);
+  border: 2px solid var(--border-strong);
+  overflow: hidden;
+}
+
+.curr-sem-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--green-done);
+  transition: width 220ms ease;
+}
+
+.curr-sem--current .curr-sem-bar-fill {
+  background: var(--brand-red);
+}
+
+.curr-sem-chevron {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-main);
+  transition: transform 0.16s ease;
+}
+
+.curr-sem[data-open="true"] .curr-sem-chevron {
+  transform: rotate(180deg);
+}
+
+/* ---------------- Bảng môn học trong học kỳ ---------------- */
+.curr-sem-body {
+  border-top: 3px solid var(--border-strong);
+  background: var(--bg-card);
+}
+
+.curr-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--text-main);
+}
+
+.curr-table thead th {
+  padding: 9px 14px;
+  background: var(--bg-sub);
+  border-bottom: 3px solid var(--border-strong);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  text-align: left;
+}
+
+.curr-table tbody td {
+  padding: 11px 14px;
+  border-bottom: 1.5px dashed var(--border-soft);
+  vertical-align: middle;
+}
+
+.curr-table tbody tr {
+  background: var(--bg-card);
+  transition: background-color 0.12s ease;
+}
+
+.curr-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.curr-table tbody tr:hover {
+  background: color-mix(in srgb, var(--gold-bright) 24%, var(--bg-card));
+}
+
+html[data-theme="dark"] .curr-table tbody tr:hover {
+  background: color-mix(in srgb, var(--gold) 16%, var(--bg-card));
+}
+
+.curr-col-code {
+  width: 110px;
+}
+
+.curr-col-credits,
+.curr-td-credits {
+  width: 58px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.curr-col-grade,
+.curr-td-grade {
+  width: 96px;
+  text-align: center;
+}
+
+.curr-col-status,
+.curr-td-status {
+  width: 126px;
+  text-align: right;
+}
+
+.curr-table thead th.curr-col-credits,
+.curr-table thead th.curr-col-grade {
+  text-align: center;
+}
+
+.curr-table thead th.curr-col-status {
+  text-align: right;
+}
+
+.curr-code-chip {
+  display: inline-block;
+  padding: 2px 7px;
+  background: var(--bg-sub);
+  color: var(--text-main);
+  border: 2px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.curr-course-name {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--text-main);
+}
+
+.curr-course-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-sub);
+}
+
+.curr-course-score {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.curr-dash {
+  color: var(--text-sub);
+  font-family: var(--font-mono);
+}
+
+/* Chip điểm chữ dùng chung thang màu với trang GPA */
+.curr-grade-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  padding: 2px 7px;
+  border: 2px solid var(--dash-ink-fixed);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 900;
+  line-height: 1.3;
+}
+
+.curr-grade-chip--a {
+  background: var(--dash-c3);
+  color: var(--dash-ink-fixed);
+}
+
+.curr-grade-chip--b {
+  background: var(--dash-c1);
+  color: var(--dash-ink-fixed);
+}
+
+.curr-grade-chip--c {
+  background: var(--dash-c2);
+  color: var(--dash-ink-fixed);
+}
+
+.curr-grade-chip--d {
+  background: var(--brand-red);
+  color: var(--dash-cream);
+}
+
+html[data-theme="dark"] .curr-grade-chip--d {
+  border-color: var(--border-strong);
+}
+
+.curr-grade-chip--empty {
+  background: var(--bg-sub);
+  color: var(--text-sub);
+  border-color: var(--border-strong);
+}
+
+/* Chip trạng thái học phần */
+.curr-status-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 9px;
+  border: 2px solid var(--dash-ink-fixed);
+  font-size: 0.72rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.curr-status-chip--da-hoc {
+  background: var(--dash-c3);
+  color: var(--dash-ink-fixed);
+}
+
+.curr-status-chip--dang-hoc {
+  background: var(--dash-c1);
+  color: var(--dash-ink-fixed);
+}
+
+.curr-status-chip--chua-hoc {
+  background: var(--bg-card);
+  color: var(--text-sub);
+  border-style: dashed;
+  border-color: var(--border-strong);
+}
+
+/* ---------------- Trạng thái Loading / Error / Empty Neo ---------------- */
+.pg-study--curriculum :is(.kma-state-box, .kma-skeleton-card, .dash-state-box) {
+  border: 3px solid var(--border-strong);
+  border-radius: 0;
+  background: var(--bg-card);
+  color: var(--text-main);
+  box-shadow: var(--dash-shadow-card);
+}
+
+.pg-study--curriculum .kma-state-title {
+  font-family: var(--font-head);
+  text-transform: uppercase;
+}
+
+.pg-study--curriculum .kma-state-btn {
+  border: 3px solid var(--border-strong);
+  border-radius: 0;
+  background: var(--gold-bright);
+  color: var(--dash-ink-fixed);
+  box-shadow: var(--dash-shadow-ctrl);
+  font-weight: 800;
+}
+
+.pg-study--curriculum .kma-state-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--dash-shadow-card);
+  background: var(--gold);
+  border-color: var(--border-strong);
+}
+
+.curr-empty-inline {
+  padding: 20px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.curr-empty-inline p {
+  margin: 0;
+}
+
+/* ---------------- Responsive < 1024px: bảng chuyển thẻ dọc, không cuộn lồng ---------------- */
+@media (max-width: 1023px) {
+  .curr-table,
+  .curr-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .curr-table thead {
+    display: none;
+  }
+
+  .curr-table tbody {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .curr-table tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px 10px;
+    align-items: center;
+    padding: 10px 12px;
+    border: 2px solid var(--border-strong);
+    box-shadow: var(--dash-shadow-ctrl);
+  }
+
+  .curr-table tbody td {
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .curr-td-code {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .curr-td-status {
+    grid-column: 3;
+    grid-row: 1;
+    text-align: right;
+  }
+
+  .curr-td-name {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .curr-td-credits {
+    grid-column: 1 / 2;
+    grid-row: 3;
+    text-align: left;
+    font-size: 0.78rem;
+    color: var(--text-sub);
+  }
+
+  .curr-td-credits::after {
+    content: " tín chỉ";
+    font-family: var(--font-sans);
+    font-weight: 600;
+  }
+
+  .curr-td-grade {
+    grid-column: 3;
+    grid-row: 3;
+    text-align: right;
+  }
+}
+
+/* ---------------- Điện thoại < 768px: KmaSelect 2 cột + header gọn ---------------- */
+@media (max-width: 767px) {
+  .pg-study--curriculum.dash-main {
+    padding: 8px 12px 44px;
+  }
+
+  .curr-filter-box {
+    padding: 12px;
+  }
+
+  .curr-search {
+    max-width: none;
+  }
+
+  .curr-filter-row {
+    display: none;
+  }
+
+  .curr-mobile-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .curr-mobile-field {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+    font-size: 0.74rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--text-sub);
+  }
+
+  .curr-sem-toggle {
+    padding: 11px 12px;
+  }
+
+  .curr-sem-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .curr-sem-bar {
+    flex: 1;
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curr-chip,
+  .curr-sem-chevron,
+  .curr-sem-bar-fill,
+  .pg-study--curriculum .kma-state-btn {
+    transition: none;
+  }
+
+  .curr-chip:hover,
+  .curr-chip:active,
+  .pg-study--curriculum .kma-state-btn:hover {
+    transform: none;
+  }
+}

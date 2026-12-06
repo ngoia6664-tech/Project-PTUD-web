@@ -1,7 +1,14 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
-import { Check, ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  AlertTriangle,
+  Check,
+  ChevronDown,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 
 /**
  * Bảng điểm chi tiết theo đúng cấu trúc cổng KMA:
@@ -43,6 +50,17 @@ export const GPA_REFERENCE_RULES: {
   { letter: "D", minScore10: 4.0, score4: 1.0 },
   { letter: "F", minScore10: 0.0, score4: 0.0 },
 ];
+
+export type LetterGradeTier = "a" | "b" | "c" | "d" | "empty";
+
+export function getLetterGradeTier(letter: string): LetterGradeTier {
+  const clean = letter.trim().toUpperCase();
+  if (clean === "A+" || clean === "A") return "a";
+  if (clean === "B+" || clean === "B") return "b";
+  if (clean === "C+" || clean === "C") return "c";
+  if (clean === "D+" || clean === "D" || clean === "F") return "d";
+  return "empty";
+}
 
 export function round1(value: number): number {
   return Math.round(value * 10 + 1e-9) / 10;
@@ -137,6 +155,15 @@ export function validateRow(row: GpaCourseRow): GpaRowError {
   return err;
 }
 
+function formatShortTerm(namHoc: string, hocKyInput: string): string {
+  const shortYear = namHoc.trim().replace(/^(\d{4})\s*-\s*20(\d{2})$/, "$1-$2");
+  const hk = hocKyInput.trim();
+  if (shortYear && hk) return `${shortYear} · HK${hk}`;
+  if (shortYear) return shortYear;
+  if (hk) return `HK${hk}`;
+  return "—";
+}
+
 export function formatRowErrorReasons(err: GpaRowError): string {
   const parts: string[] = [];
   if (err.namHoc) parts.push(`Năm học (${err.namHoc})`);
@@ -212,6 +239,10 @@ interface GpaTableProps {
   onAddManualRow: () => void;
   onDeleteRow: (id: string) => void;
   onClearAll: () => void;
+  /** Bật nền nhấn bước đang thực hiện (Bước 2: Kiểm tra các môn) */
+  isActiveStep?: boolean;
+  /** Danh sách tên môn trùng để gắn dấu hiệu trực quan trên dòng tương ứng */
+  duplicateCourses?: string[];
 }
 
 function subscribeToCards(onChange: () => void) {
@@ -230,10 +261,26 @@ export default function GpaTable({
   onAddManualRow,
   onDeleteRow,
   onClearAll,
+  isActiveStep = false,
+  duplicateCourses = [],
 }: GpaTableProps) {
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
-  const isCardLayout = useSyncExternalStore(subscribeToCards, getCardLayout, () => false);
+  const isCardLayout = useSyncExternalStore(
+    subscribeToCards,
+    getCardLayout,
+    () => false,
+  );
   const tableRef = useRef<HTMLTableElement>(null);
+
+  const duplicateSet = useMemo(() => {
+    const s = new Set<string>();
+    for (const name of duplicateCourses) {
+      const key = name.trim().toLowerCase();
+      if (key) s.add(key);
+    }
+    return s;
+  }, [duplicateCourses]);
+
   // Cập nhật TP1, TP2 hoặc Điểm thi → tự tính ĐQT và Điểm HP (không cho sửa trực tiếp ĐQT & Điểm HP)
   function handleComponentScoreChange(
     row: GpaCourseRow,
@@ -271,26 +318,21 @@ export default function GpaTable({
     });
   }
 
-  const numInputStyle = (hasErr?: string, minWidth = 66) => ({
-    minWidth,
-    width: "100%",
-    padding: "6px 6px",
-    textAlign: "center" as const,
-    borderColor: hasErr ? "color-mix(in srgb, var(--tag-noti-bg) 50%, var(--text-main))" : undefined,
-  });
-
   return (
-    <section className="dash-card dash-stack study-gpa-table" style={{ gap: 14 }}>
-      <div className="dash-card-head" style={{ marginBottom: 0 }}>
-        <div>
-          <h2 className="dash-card-title">Danh sách học phần tính GPA</h2>
-          <p
-            style={{
-              margin: "4px 0 0",
-              fontSize: "0.82rem",
-              color: "var(--text-sub)",
-            }}
-          >
+    <section
+      className={`dash-card dash-stack study-gpa-table gpa-step-card gpa-step-table ${isActiveStep ? "is-active" : ""}`}
+      aria-labelledby="gpa-step-2-title"
+    >
+      <span className={`gpa-step-tag ${isActiveStep ? "is-active" : ""}`}>
+        2 · KIỂM TRA CÁC MÔN
+      </span>
+
+      <div className="dash-card-head gpa-card-head">
+        <div className="gpa-card-head-copy">
+          <h2 id="gpa-step-2-title" className="dash-card-title">
+            Danh sách học phần tính GPA ({rows.length})
+          </h2>
+          <p className="gpa-section-desc">
             Bấm biểu tượng bút chì để sửa bất kỳ môn nào. Khi sửa{" "}
             <strong>TP1, TP2</strong> và <strong>Điểm thi</strong> (0–10), hệ
             thống tự tính <strong>ĐQT</strong> (= 0,7×TP1 + 0,3×TP2),{" "}
@@ -299,11 +341,11 @@ export default function GpaTable({
           </p>
         </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <div className="gpa-table-actions">
           {rows.length > 0 && (
             <button
               type="button"
-              className="dash-btn dash-btn--sm"
+              className="dash-btn dash-btn--sm gpa-btn"
               onClick={onClearAll}
             >
               Xóa danh sách
@@ -311,58 +353,56 @@ export default function GpaTable({
           )}
           <button
             type="button"
-            className="dash-btn dash-btn--primary dash-btn--sm"
+            className="dash-btn dash-btn--primary dash-btn--sm gpa-btn gpa-btn--primary"
             onClick={() => {
               onAddManualRow();
               if (!window.matchMedia("(max-width: 1279px)").matches) return;
               window.requestAnimationFrame(() => {
-                const input = tableRef.current?.querySelector<HTMLInputElement>('tbody tr:last-child input[aria-label="Môn thi"]');
-                input?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+                const input = tableRef.current?.querySelector<HTMLInputElement>(
+                  'tbody tr:last-child input[aria-label="Môn thi"]',
+                );
+                input?.scrollIntoView({
+                  block: "center",
+                  behavior: window.matchMedia(
+                    "(prefers-reduced-motion: reduce)",
+                  ).matches
+                    ? "instant"
+                    : "smooth",
+                });
                 input?.focus({ preventScroll: true });
               });
             }}
           >
-            <Plus size={15} />
+            <Plus size={15} strokeWidth={2.6} aria-hidden="true" />
             Thêm môn nhập tay
           </button>
         </div>
       </div>
 
       {rows.length === 0 ? (
-        <div
-          style={{
-            padding: "28px 18px",
-            borderRadius: 8,
-            border: "1.5px dashed var(--border)",
-            background: "var(--bg-sub)",
-            textAlign: "center",
-            color: "var(--text-sub)",
-            fontSize: "0.88rem",
-          }}
-        >
-          Chưa có môn học nào. Hãy dán bảng điểm ở khung trên rồi bấm{" "}
-          <strong>Phân tích</strong>, hoặc bấm{" "}
+        <div className="gpa-table-empty">
+          Chưa có môn học nào. Hãy dán bảng điểm ở <strong>Bước 1</strong> rồi
+          bấm <strong>Phân tích</strong>, hoặc bấm{" "}
           <strong>Thêm môn nhập tay</strong>.
         </div>
       ) : (
-        <div className="dash-table-wrap">
-          <table ref={tableRef} className="dash-table">
+        <div className="dash-table-wrap gpa-table-wrap">
+          <table ref={tableRef} className="dash-table gpa-table">
             <thead>
               <tr>
-                <th style={{ width: 40, textAlign: "center" }}>#</th>
-                <th style={{ minWidth: 112 }}>Năm học</th>
-                <th style={{ width: 72, textAlign: "center" }}>Học kỳ</th>
-                <th style={{ minWidth: 200 }}>Môn thi</th>
-                <th style={{ width: 64, textAlign: "center" }}>Lần</th>
-                <th style={{ width: 78, textAlign: "center" }}>TP1</th>
-                <th style={{ width: 78, textAlign: "center" }}>TP2</th>
-                <th style={{ width: 74, textAlign: "center" }}>ĐQT</th>
-                <th style={{ width: 84, textAlign: "center" }}>Điểm thi</th>
-                <th style={{ width: 82, textAlign: "center" }}>Điểm HP</th>
-                <th style={{ width: 82, textAlign: "center" }}>Điểm chữ</th>
-                <th style={{ width: 74, textAlign: "center" }}>Thang 4</th>
-                <th style={{ width: 88, textAlign: "center" }}>Tín chỉ *</th>
-                <th style={{ width: 82, textAlign: "center" }}>Thao tác</th>
+                <th className="gpa-col-idx">#</th>
+                <th className="gpa-col-term">Học kỳ</th>
+                <th className="gpa-col-name">Môn thi</th>
+                <th className="gpa-col-lan">Lần</th>
+                <th className="gpa-col-score">TP1</th>
+                <th className="gpa-col-score">TP2</th>
+                <th className="gpa-col-dqt">ĐQT</th>
+                <th className="gpa-col-exam">Điểm thi</th>
+                <th className="gpa-col-hp">Điểm HP</th>
+                <th className="gpa-col-letter">Điểm chữ</th>
+                <th className="gpa-col-score4">Thang 4</th>
+                <th className="gpa-col-credits">Tín chỉ *</th>
+                <th className="gpa-col-act">Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -370,9 +410,14 @@ export default function GpaTable({
                 const liveErr = validateRow(row);
                 const err = rowErrors[row.id];
                 const score4 = letterToScore4(row.diemChu);
+                const gradeTier = getLetterGradeTier(row.diemChu);
                 const editable = row.isEditing;
                 const isHighlighted = highlightedRowId === row.id;
-                const isExpanded = expandedRows[row.id] ?? (isHighlighted || editable);
+                const isDuplicate = duplicateSet.has(
+                  row.mon.trim().toLowerCase(),
+                );
+                const isExpanded =
+                  expandedRows[row.id] ?? (isHighlighted || editable);
                 const showDone = editable && (!isCardLayout || isExpanded);
                 const fieldPrefix = `gpa-${row.id}`;
 
@@ -385,81 +430,164 @@ export default function GpaTable({
                 const thiErr = err?.diemThi ?? liveErr.diemThi;
                 const tinChiErr = err?.tinChi ?? liveErr.tinChi;
 
-                const rowStyle = isHighlighted
-                  ? {
-                      background: "color-mix(in srgb, var(--tag-noti-bg) 6%, var(--bg-card))",
-                      boxShadow: "inset 3px 0 0 var(--tag-noti-bg)",
-                    }
-                  : editable
-                    ? { background: "var(--bg-sub)" }
-                    : undefined;
+                const hasRowError = Boolean(
+                  namHocErr ||
+                    hocKyErr ||
+                    monErr ||
+                    lanErr ||
+                    tp1Err ||
+                    tp2Err ||
+                    thiErr ||
+                    tinChiErr,
+                );
+                const isAlertRow = isHighlighted || hasRowError || isDuplicate;
 
-                const errTextStyle = {
-                  marginTop: 2,
-                  fontSize: "var(--gpa-error-font, 0.72rem)",
-                  color: "color-mix(in srgb, var(--tag-noti-bg) 50%, var(--text-main))",
-                  lineHeight: 1.25,
-                };
+                const rowClassName = [
+                  isAlertRow ? "gpa-row--alert" : "",
+                  editable ? "gpa-row--editing" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
 
                 return (
-                  <tr key={row.id} style={rowStyle} data-mobile-expanded={isExpanded}
+                  <tr
+                    key={row.id}
+                    className={rowClassName || undefined}
+                    data-mobile-expanded={isExpanded}
                     onKeyDown={(event) => {
-                      if (event.key !== "Escape" || !window.matchMedia("(max-width: 1279px)").matches) return;
-                      setExpandedRows((previous) => ({ ...previous, [row.id]: false }));
-                      event.currentTarget.querySelector<HTMLButtonElement>(".gpa-mobile-summary button")?.focus();
-                    }}>
+                      if (
+                        event.key !== "Escape" ||
+                        !window.matchMedia("(max-width: 1279px)").matches
+                      ) {
+                        return;
+                      }
+                      setExpandedRows((previous) => ({
+                        ...previous,
+                        [row.id]: false,
+                      }));
+                      event.currentTarget
+                        .querySelector<HTMLButtonElement>(
+                          ".gpa-mobile-summary button",
+                        )
+                        ?.focus();
+                    }}
+                  >
                     <td className="gpa-mobile-summary">
-                      <button type="button" className="gpa-mobile-toggle" aria-expanded={isExpanded}
-                        aria-controls={["year", "semester", "course", "attempt", "tp1", "tp2", "dqt", "exam", "score10", "letter", "score4", "credits", "actions"].map((field) => `${fieldPrefix}-${field}`).join(" ")}
+                      <button
+                        type="button"
+                        className="gpa-mobile-toggle"
+                        aria-expanded={isExpanded}
+                        aria-controls={[
+                          "year",
+                          "semester",
+                          "course",
+                          "attempt",
+                          "tp1",
+                          "tp2",
+                          "dqt",
+                          "exam",
+                          "score10",
+                          "letter",
+                          "score4",
+                          "credits",
+                          "actions",
+                        ]
+                          .map((field) => `${fieldPrefix}-${field}`)
+                          .join(" ")}
                         aria-label={`${row.mon || "Môn chưa có tên"}, điểm chữ ${row.diemChu || "chưa có"}, điểm học phần (thang 10): ${row.score10Input || "chưa có"}, điểm thang 4: ${score4 !== null ? score4.toFixed(1) : "chưa có"}, ${row.tinChiInput || "chưa có"} tín chỉ. ${isExpanded ? "Thu gọn" : "Mở để chỉnh sửa"}`}
                         onClick={() => {
-                          setExpandedRows((previous) => ({ ...previous, [row.id]: !isExpanded }));
-                          if (!isExpanded && !editable) onToggleEditRow(row.id);
-                        }}>
-                        <span className="gpa-mobile-letter" data-grade={row.diemChu.charAt(0) || "empty"} aria-hidden="true">{row.diemChu || "—"}</span>
+                          setExpandedRows((previous) => ({
+                            ...previous,
+                            [row.id]: !isExpanded,
+                          }));
+                          if (!isExpanded && !editable) {
+                            onToggleEditRow(row.id);
+                          }
+                        }}
+                      >
+                        <span
+                          className={`gpa-mobile-letter gpa-grade-chip--${gradeTier}`}
+                          data-grade={row.diemChu.charAt(0) || "empty"}
+                          aria-hidden="true"
+                        >
+                          {row.diemChu || "—"}
+                        </span>
                         <span className="gpa-mobile-course">
                           <strong>{row.mon || "Môn chưa có tên"}</strong>
-                          <span className="gpa-mobile-credits">{row.tinChiInput || "—"} tín chỉ{!row.diemChu && " · Chưa có điểm chữ"}</span>
-                          {isHighlighted && <span className="gpa-mobile-error">Cần kiểm tra thông tin bên dưới</span>}
+                          <span className="gpa-mobile-credits">
+                            {row.tinChiInput || "—"} tín chỉ
+                            {!row.diemChu && " · Chưa có điểm chữ"}
+                          </span>
+                          {isAlertRow && (
+                            <span className="gpa-mobile-error">
+                              <AlertTriangle
+                                size={13}
+                                strokeWidth={2.5}
+                                aria-hidden="true"
+                              />
+                              {isDuplicate
+                                ? "Môn trùng đã giữ bản cũ"
+                                : "Cần kiểm tra thông tin bên dưới"}
+                            </span>
+                          )}
                         </span>
                         <span className="gpa-mobile-score">
-                          <span className="gpa-mobile-score10" aria-label={`Điểm học phần (thang 10): ${row.score10Input || "chưa có"}`}>
-                            <span className="gpa-mobile-score-label">Điểm học phần (thang 10)</span>
-                            <strong className="gpa-mobile-score-value">{row.score10Input || "—"}</strong>
+                          <span
+                            className="gpa-mobile-score10"
+                            aria-label={`Điểm học phần (thang 10): ${row.score10Input || "chưa có"}`}
+                          >
+                            <span className="gpa-mobile-score-label">
+                              Điểm HP (10)
+                            </span>
+                            <strong className="gpa-mobile-score-value">
+                              {row.score10Input || "—"}
+                            </strong>
                           </span>
-                          <span className="gpa-mobile-score4" aria-label={`Quy đổi (thang 4): ${score4 !== null ? score4.toFixed(1) : "chưa có"}`}>
-                            <span className="gpa-mobile-score-label">Quy đổi (thang 4)</span>
-                            <strong className="gpa-mobile-score-value">{score4 !== null ? score4.toFixed(1) : "—"}</strong>
+                          <span
+                            className="gpa-mobile-score4"
+                            aria-label={`Quy đổi (thang 4): ${score4 !== null ? score4.toFixed(1) : "chưa có"}`}
+                          >
+                            <span className="gpa-mobile-score-label">
+                              Thang 4
+                            </span>
+                            <strong className="gpa-mobile-score-value">
+                              {score4 !== null ? score4.toFixed(1) : "—"}
+                            </strong>
                           </span>
                         </span>
                         <ChevronDown size={18} aria-hidden="true" />
                       </button>
                     </td>
-                    <td
-                      className="gpa-row-index dash-num"
-                      style={{
-                        textAlign: "center",
-                        color: isHighlighted ? "color-mix(in srgb, var(--tag-noti-bg) 50%, var(--text-main))" : "var(--text-sub)",
-                        fontWeight: isHighlighted ? 700 : 400,
-                        fontSize: "0.82rem",
-                      }}
-                    >
-                      {idx + 1}
+
+                    <td className="gpa-row-index dash-num">
+                      <span className="gpa-row-index-inner">
+                        {isAlertRow && (
+                          <AlertTriangle
+                            size={13}
+                            strokeWidth={2.6}
+                            className="gpa-row-alert-icon"
+                            aria-label={
+                              isDuplicate
+                                ? "Môn trùng"
+                                : "Dòng có lỗi cần kiểm tra"
+                            }
+                          />
+                        )}
+                        {idx + 1}
+                      </span>
                     </td>
 
-                    {/* Năm học */}
-                    <td id={`${fieldPrefix}-year`} data-label="Năm học">
+                    {/* Học kỳ (gộp Năm học + Học kỳ: 2024-25 · HK1) */}
+                    <td
+                      id={`${fieldPrefix}-year`}
+                      data-label="Học kỳ"
+                      className="gpa-col-term-cell"
+                    >
                       {editable ? (
-                        <div>
+                        <div className="gpa-term-edit">
                           <input
                             type="text"
-                            className="dash-input dash-num"
-                            style={{
-                              minWidth: 102,
-                              padding: "6px 8px",
-                              textAlign: "center",
-                              borderColor: namHocErr ? "color-mix(in srgb, var(--tag-noti-bg) 50%, var(--text-main))" : undefined,
-                            }}
+                            className={`dash-input dash-num gpa-cell-input gpa-cell-input--year ${namHocErr ? "is-invalid" : ""}`}
                             placeholder="2025-2026"
                             value={row.namHoc}
                             onChange={(e) =>
@@ -468,40 +596,14 @@ export default function GpaTable({
                             aria-label="Năm học"
                             aria-invalid={namHocErr ? true : undefined}
                           />
-                          {namHocErr && (
-                            <div style={errTextStyle}>{namHocErr}</div>
-                          )}
-                        </div>
-                      ) : (
-                        <div>
-                          <span
-                            className="dash-num"
-                            style={{
-                              whiteSpace: "nowrap",
-                              fontSize: "0.84rem",
-                            }}
-                          >
-                            {row.namHoc || "—"}
-                          </span>
-                          {namHocErr && (
-                            <div style={errTextStyle}>{namHocErr}</div>
-                          )}
-                        </div>
-                      )}
-                    </td>
-
-                    {/* Học kỳ */}
-                    <td id={`${fieldPrefix}-semester`} data-label="Học kỳ" style={{ textAlign: "center" }}>
-                      {editable ? (
-                        <div>
                           <input
+                            id={`${fieldPrefix}-semester`}
                             type="number"
                             min={1}
                             max={3}
                             step={1}
-                            className="dash-input dash-num"
-                            style={numInputStyle(hocKyErr, 54)}
-                            placeholder="1"
+                            className={`dash-input dash-num gpa-cell-input gpa-cell-input--xs ${hocKyErr ? "is-invalid" : ""}`}
+                            placeholder="HK"
                             value={row.hocKyInput}
                             onChange={(e) =>
                               onChangeRow(row.id, {
@@ -511,38 +613,38 @@ export default function GpaTable({
                             aria-label="Học kỳ"
                             aria-invalid={hocKyErr ? true : undefined}
                           />
-                          {hocKyErr && (
-                            <div style={errTextStyle}>{hocKyErr}</div>
+                          {(namHocErr || hocKyErr) && (
+                            <div className="gpa-cell-err">
+                              {namHocErr || hocKyErr}
+                            </div>
                           )}
                         </div>
                       ) : (
                         <div>
-                          <span
-                            className="dash-num"
-                            style={{ fontSize: "0.84rem" }}
-                          >
-                            {row.hocKyInput || "—"}
+                          <span className="dash-num gpa-cell-nowrap">
+                            {formatShortTerm(row.namHoc, row.hocKyInput)}
                           </span>
-                          {hocKyErr && (
-                            <div style={errTextStyle}>{hocKyErr}</div>
+                          {(namHocErr || hocKyErr) && (
+                            <div className="gpa-cell-err">
+                              {namHocErr || hocKyErr}
+                            </div>
                           )}
                         </div>
                       )}
                     </td>
 
                     {/* Môn thi */}
-                    <td id={`${fieldPrefix}-course`} data-label="Môn thi" className="gpa-field-wide">
+                    <td
+                      id={`${fieldPrefix}-course`}
+                      data-label="Môn thi"
+                      className="gpa-field-wide"
+                    >
                       {editable ? (
                         <div>
                           <input
                             type="text"
                             maxLength={200}
-                            className="dash-input"
-                            style={{
-                              minWidth: 185,
-                              padding: "6px 9px",
-                              borderColor: monErr ? "color-mix(in srgb, var(--tag-noti-bg) 50%, var(--text-main))" : undefined,
-                            }}
+                            className={`dash-input gpa-cell-input gpa-cell-input--name ${monErr ? "is-invalid" : ""}`}
                             placeholder="Nhập tên môn học..."
                             value={row.mon}
                             onChange={(e) =>
@@ -551,20 +653,31 @@ export default function GpaTable({
                             aria-label="Môn thi"
                             aria-invalid={monErr ? true : undefined}
                           />
-                          {monErr && <div style={errTextStyle}>{monErr}</div>}
+                          {monErr && (
+                            <div className="gpa-cell-err">{monErr}</div>
+                          )}
                         </div>
                       ) : (
                         <div>
-                          <strong style={{ fontSize: "0.88rem" }}>
+                          <strong className="gpa-course-title">
                             {row.mon || "—"}
                           </strong>
-                          {monErr && <div style={errTextStyle}>{monErr}</div>}
+                          {isDuplicate && (
+                            <span className="gpa-dup-chip">Trùng</span>
+                          )}
+                          {monErr && (
+                            <div className="gpa-cell-err">{monErr}</div>
+                          )}
                         </div>
                       )}
                     </td>
 
                     {/* Lần */}
-                    <td id={`${fieldPrefix}-attempt`} data-label="Lần thi" style={{ textAlign: "center" }}>
+                    <td
+                      id={`${fieldPrefix}-attempt`}
+                      data-label="Lần thi"
+                      className="gpa-cell-center"
+                    >
                       {editable ? (
                         <div>
                           <input
@@ -572,8 +685,7 @@ export default function GpaTable({
                             min={1}
                             max={10}
                             step={1}
-                            className="dash-input dash-num"
-                            style={numInputStyle(lanErr, 50)}
+                            className={`dash-input dash-num gpa-cell-input gpa-cell-input--xs ${lanErr ? "is-invalid" : ""}`}
                             placeholder="1"
                             value={row.lanInput}
                             onChange={(e) =>
@@ -582,23 +694,28 @@ export default function GpaTable({
                             aria-label="Lần thi"
                             aria-invalid={lanErr ? true : undefined}
                           />
-                          {lanErr && <div style={errTextStyle}>{lanErr}</div>}
+                          {lanErr && (
+                            <div className="gpa-cell-err">{lanErr}</div>
+                          )}
                         </div>
                       ) : (
                         <div>
-                          <span
-                            className="dash-num"
-                            style={{ fontSize: "0.84rem" }}
-                          >
+                          <span className="dash-num gpa-cell-val">
                             {row.lanInput || "—"}
                           </span>
-                          {lanErr && <div style={errTextStyle}>{lanErr}</div>}
+                          {lanErr && (
+                            <div className="gpa-cell-err">{lanErr}</div>
+                          )}
                         </div>
                       )}
                     </td>
 
                     {/* TP1 */}
-                    <td id={`${fieldPrefix}-tp1`} data-label="TP1" style={{ textAlign: "center" }}>
+                    <td
+                      id={`${fieldPrefix}-tp1`}
+                      data-label="TP1"
+                      className="gpa-cell-center"
+                    >
                       {editable ? (
                         <div>
                           <input
@@ -606,8 +723,7 @@ export default function GpaTable({
                             min={0}
                             max={10}
                             step={0.1}
-                            className="dash-input dash-num"
-                            style={numInputStyle(tp1Err)}
+                            className={`dash-input dash-num gpa-cell-input gpa-cell-input--num ${tp1Err ? "is-invalid" : ""}`}
                             placeholder="0–10"
                             value={row.tp1Input}
                             onChange={(e) =>
@@ -620,25 +736,30 @@ export default function GpaTable({
                             aria-label={`Điểm TP1 ${row.mon || "môn học"}`}
                             aria-invalid={tp1Err ? true : undefined}
                           />
-                          {tp1Err && <div style={errTextStyle}>{tp1Err}</div>}
+                          {tp1Err && (
+                            <div className="gpa-cell-err">{tp1Err}</div>
+                          )}
                         </div>
                       ) : (
                         <div>
                           <span
-                            className="dash-num"
-                            style={{
-                              color: row.tp1Input ? "var(--text-main)" : "var(--text-sub)",
-                            }}
+                            className={`dash-num gpa-cell-val ${!row.tp1Input ? "is-empty" : ""}`}
                           >
                             {row.tp1Input || "—"}
                           </span>
-                          {tp1Err && <div style={errTextStyle}>{tp1Err}</div>}
+                          {tp1Err && (
+                            <div className="gpa-cell-err">{tp1Err}</div>
+                          )}
                         </div>
                       )}
                     </td>
 
                     {/* TP2 */}
-                    <td id={`${fieldPrefix}-tp2`} data-label="TP2" style={{ textAlign: "center" }}>
+                    <td
+                      id={`${fieldPrefix}-tp2`}
+                      data-label="TP2"
+                      className="gpa-cell-center"
+                    >
                       {editable ? (
                         <div>
                           <input
@@ -646,8 +767,7 @@ export default function GpaTable({
                             min={0}
                             max={10}
                             step={0.1}
-                            className="dash-input dash-num"
-                            style={numInputStyle(tp2Err)}
+                            className={`dash-input dash-num gpa-cell-input gpa-cell-input--num ${tp2Err ? "is-invalid" : ""}`}
                             placeholder="0–10"
                             value={row.tp2Input}
                             onChange={(e) =>
@@ -660,38 +780,43 @@ export default function GpaTable({
                             aria-label={`Điểm TP2 ${row.mon || "môn học"}`}
                             aria-invalid={tp2Err ? true : undefined}
                           />
-                          {tp2Err && <div style={errTextStyle}>{tp2Err}</div>}
+                          {tp2Err && (
+                            <div className="gpa-cell-err">{tp2Err}</div>
+                          )}
                         </div>
                       ) : (
                         <div>
                           <span
-                            className="dash-num"
-                            style={{
-                              color: row.tp2Input ? "var(--text-main)" : "var(--text-sub)",
-                            }}
+                            className={`dash-num gpa-cell-val ${!row.tp2Input ? "is-empty" : ""}`}
                           >
                             {row.tp2Input || "—"}
                           </span>
-                          {tp2Err && <div style={errTextStyle}>{tp2Err}</div>}
+                          {tp2Err && (
+                            <div className="gpa-cell-err">{tp2Err}</div>
+                          )}
                         </div>
                       )}
                     </td>
 
                     {/* ĐQT (chỉ đọc, tự tính từ TP1 & TP2 — không cho nhập tay) */}
-                    <td id={`${fieldPrefix}-dqt`} data-label="ĐQT (tự tính)" style={{ textAlign: "center" }}>
+                    <td
+                      id={`${fieldPrefix}-dqt`}
+                      data-label="ĐQT (tự tính)"
+                      className="gpa-cell-center"
+                    >
                       <span
-                        className="dash-num"
-                        style={{
-                          fontWeight: row.dqtInput ? 600 : 400,
-                          color: row.dqtInput ? "var(--text-main)" : "var(--text-sub)",
-                        }}
+                        className={`dash-num gpa-cell-dqt ${!row.dqtInput ? "is-empty" : ""}`}
                       >
                         {row.dqtInput || "—"}
                       </span>
                     </td>
 
                     {/* Điểm thi */}
-                    <td id={`${fieldPrefix}-exam`} data-label="Điểm thi" style={{ textAlign: "center" }}>
+                    <td
+                      id={`${fieldPrefix}-exam`}
+                      data-label="Điểm thi"
+                      className="gpa-cell-center"
+                    >
                       {editable ? (
                         <div>
                           <input
@@ -699,8 +824,7 @@ export default function GpaTable({
                             min={0}
                             max={10}
                             step={0.1}
-                            className="dash-input dash-num"
-                            style={numInputStyle(thiErr, 68)}
+                            className={`dash-input dash-num gpa-cell-input gpa-cell-input--num ${thiErr ? "is-invalid" : ""}`}
                             placeholder="0–10"
                             value={row.diemThiInput}
                             onChange={(e) =>
@@ -713,73 +837,69 @@ export default function GpaTable({
                             aria-label={`Điểm thi ${row.mon || "môn học"}`}
                             aria-invalid={thiErr ? true : undefined}
                           />
-                          {thiErr && <div style={errTextStyle}>{thiErr}</div>}
+                          {thiErr && (
+                            <div className="gpa-cell-err">{thiErr}</div>
+                          )}
                         </div>
                       ) : (
                         <div>
                           <span
-                            className="dash-num"
-                            style={{
-                              fontSize: "0.86rem",
-                              color: row.diemThiInput ? "var(--text-main)" : "var(--text-sub)",
-                            }}
+                            className={`dash-num gpa-cell-val ${!row.diemThiInput ? "is-empty" : ""}`}
                           >
                             {row.diemThiInput || "—"}
                           </span>
-                          {thiErr && <div style={errTextStyle}>{thiErr}</div>}
+                          {thiErr && (
+                            <div className="gpa-cell-err">{thiErr}</div>
+                          )}
                         </div>
                       )}
                     </td>
 
                     {/* Điểm HP (chỉ đọc, tự tính từ ĐQT & Điểm thi — không cho nhập tay) */}
-                    <td id={`${fieldPrefix}-score10`} data-label="Điểm HP (tự tính)" style={{ textAlign: "center" }}>
+                    <td
+                      id={`${fieldPrefix}-score10`}
+                      data-label="Điểm HP (tự tính)"
+                      className="gpa-cell-center"
+                    >
                       <span
-                        className="dash-num"
-                        style={{
-                          fontWeight: row.score10Input ? 700 : 400,
-                          fontSize: "0.88rem",
-                          color: row.score10Input ? "var(--text-main)" : "var(--text-sub)",
-                        }}
+                        className={`dash-num gpa-cell-hp ${!row.score10Input ? "is-empty" : ""}`}
                       >
                         {row.score10Input || "—"}
                       </span>
                     </td>
 
                     {/* Điểm chữ */}
-                    <td id={`${fieldPrefix}-letter`} data-label="Điểm chữ" style={{ textAlign: "center" }}>
+                    <td
+                      id={`${fieldPrefix}-letter`}
+                      data-label="Điểm chữ"
+                      className="gpa-cell-center"
+                    >
                       {row.diemChu ? (
                         <span
-                          className={`dash-badge study-letter-grade ${
-                            score4 !== null && score4 >= 3.5
-                              ? "dash-badge--jade"
-                              : score4 !== null && score4 >= 2.0
-                                ? "dash-badge--gold"
-                                : "dash-badge--crimson-soft"
-                          }`}
+                          className={`gpa-grade-chip gpa-grade-chip--${gradeTier}`}
                         >
                           {row.diemChu}
                         </span>
                       ) : (
-                        <span style={{ color: "var(--text-sub)" }}>—</span>
+                        <span className="gpa-cell-empty">—</span>
                       )}
                     </td>
 
                     {/* Thang 4 */}
                     <td
-                      className="dash-num"
+                      className="dash-num gpa-cell-center gpa-cell-score4"
                       id={`${fieldPrefix}-score4`}
                       data-label="Thang 4"
-                      style={{
-                        textAlign: "center",
-                        fontWeight: 700,
-                        color: "var(--text-main)",
-                      }}
                     >
                       {score4 !== null ? score4.toFixed(1) : "—"}
                     </td>
 
                     {/* Tín chỉ */}
-                    <td id={`${fieldPrefix}-credits`} data-label="Tín chỉ *" style={{ textAlign: "center" }}>
+                    <td
+                      id={`${fieldPrefix}-credits`}
+                      data-label="Tín chỉ *"
+                      className="gpa-cell-center"
+                    >
                       <div>
                         <input
                           type="number"
@@ -787,8 +907,7 @@ export default function GpaTable({
                           max={10}
                           step={1}
                           required
-                          className="dash-input dash-num"
-                          style={numInputStyle(tinChiErr, 70)}
+                          className={`dash-input dash-num gpa-cell-input gpa-cell-input--credits ${tinChiErr ? "is-invalid" : ""}`}
                           placeholder="1–10"
                           value={row.tinChiInput}
                           onChange={(e) =>
@@ -798,34 +917,27 @@ export default function GpaTable({
                           aria-invalid={tinChiErr ? true : undefined}
                         />
                         {tinChiErr && (
-                          <div style={errTextStyle}>{tinChiErr}</div>
+                          <div className="gpa-cell-err">{tinChiErr}</div>
                         )}
                       </div>
                     </td>
 
                     {/* Thao tác: Sửa / Xong + Xóa */}
-                    <td id={`${fieldPrefix}-actions`} data-label="Thao tác" className="gpa-field-wide gpa-row-actions">
-                      <div
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 6,
-                        }}
-                      >
+                    <td
+                      id={`${fieldPrefix}-actions`}
+                      data-label="Thao tác"
+                      className="gpa-field-wide gpa-row-actions"
+                    >
+                      <div className="gpa-row-act-group">
                         <button
                           type="button"
-                          className="dash-mini-icon-btn"
-                          style={
-                            showDone
-                              ? {
-                                  background: "color-mix(in srgb, var(--green-done) 8%, var(--bg-card))",
-                                  borderColor: "var(--green-done)",
-                                }
-                              : undefined
-                          }
+                          className={`dash-mini-icon-btn gpa-icon-btn ${showDone ? "gpa-icon-btn--done" : ""}`}
                           onClick={() => {
                             if (isCardLayout && !isExpanded) {
-                              setExpandedRows((previous) => ({ ...previous, [row.id]: true }));
+                              setExpandedRows((previous) => ({
+                                ...previous,
+                                [row.id]: true,
+                              }));
                               if (!editable) onToggleEditRow(row.id);
                             } else {
                               onToggleEditRow(row.id);
@@ -839,20 +951,20 @@ export default function GpaTable({
                           title={showDone ? "Xong" : "Sửa môn"}
                         >
                           {showDone ? (
-                            <Check size={13} color="var(--green-done)" />
+                            <Check size={14} strokeWidth={2.6} aria-hidden="true" />
                           ) : (
-                            <Pencil size={13} color="var(--text-sub)" />
+                            <Pencil size={14} strokeWidth={2.4} aria-hidden="true" />
                           )}
                         </button>
 
                         <button
                           type="button"
-                          className="dash-mini-icon-btn"
+                          className="dash-mini-icon-btn gpa-icon-btn gpa-icon-btn--del"
                           onClick={() => onDeleteRow(row.id)}
                           aria-label={`Xóa môn ${row.mon || "này"}`}
                           title="Xóa môn"
                         >
-                          <Trash2 size={13} color="color-mix(in srgb, var(--tag-noti-bg) 50%, var(--text-main))" />
+                          <Trash2 size={14} strokeWidth={2.4} aria-hidden="true" />
                         </button>
                       </div>
                     </td>
@@ -863,52 +975,6 @@ export default function GpaTable({
           </table>
         </div>
       )}
-      <style jsx>{`
-        .gpa-mobile-summary { display: none; }
-        @media (max-width: 1279px) {
-          :global(.pg-study--gpa) .study-gpa-table { --gpa-error-font: 12px; min-width: 0; padding: 12px; }
-          :global(.pg-study--gpa) .study-gpa-table > .dash-card-head { align-items: stretch; flex-direction: column; gap: 12px; }
-          :global(.pg-study--gpa) .study-gpa-table .dash-btn { min-height: 44px; }
-          :global(.pg-study--gpa) .study-gpa-table .dash-table-wrap { border: 0; overflow: visible; background: none; }
-          :global(.pg-study--gpa) .study-gpa-table .dash-table { display: block; width: 100%; min-width: 0; }
-          :global(.pg-study--gpa) .study-gpa-table thead { display: none; }
-          :global(.pg-study--gpa) .study-gpa-table tbody { display: grid; gap: 10px; }
-          :global(.pg-study--gpa) .study-gpa-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; min-width: 0; padding: 10px; border: 1.5px solid var(--border-soft); border-radius: 8px; background: var(--bg-card); }
-          :global(.pg-study--gpa) .study-gpa-table tbody tr[data-mobile-expanded="true"] { border-color: var(--gold); }
-          :global(.pg-study--gpa) .study-gpa-table .dash-table td { display: block; min-width: 0; padding: 0; border: 0; }
-          :global(.pg-study--gpa) .study-gpa-table .dash-table .gpa-mobile-summary,
-          :global(.pg-study--gpa) .study-gpa-table .gpa-field-wide { grid-column: 1 / -1; }
-          :global(.pg-study--gpa) .study-gpa-table .dash-table .gpa-row-index,
-          :global(.pg-study--gpa) .study-gpa-table tr[data-mobile-expanded="false"] td:not(.gpa-mobile-summary, .gpa-row-actions) { display: none; }
-          :global(.pg-study--gpa) .study-gpa-table td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; color: var(--text-sub); font: 600 0.75rem / 1.5 var(--font-sans); text-align: left; }
-          :global(.pg-study--gpa) .study-gpa-table .dash-input { box-sizing: border-box; min-height: 44px; max-width: 100%; font-size: 1rem; }
-          :global(.pg-study--gpa) .study-gpa-table .dash-table .gpa-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
-          :global(.pg-study--gpa) .study-gpa-table .dash-table .gpa-row-actions::before { margin: 0 auto 0 0; }
-          :global(.pg-study--gpa) .study-gpa-table .dash-mini-icon-btn { display: inline-flex; flex: none; width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-width: 1.5px; }
-          :global(.pg-study--gpa) .study-gpa-table .dash-mini-icon-btn > :global(svg) { width: 18px; height: 18px; }
-          .gpa-mobile-toggle { display: grid; grid-template-columns: 56px minmax(0, 1fr) 244px 18px; align-items: center; gap: 10px; width: 100%; min-height: 72px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text-main); font-family: var(--font-sans); text-align: left; cursor: pointer; }
-          .gpa-mobile-toggle:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
-          .gpa-mobile-toggle[aria-expanded="true"] > :global(svg) { transform: rotate(180deg); }
-          .gpa-mobile-course { min-width: 0; overflow-wrap: anywhere; }
-          .gpa-mobile-course strong { display: block; color: var(--text-main); font: 600 1rem / 1.5 var(--font-sans); }
-          .gpa-mobile-course > span { display: block; margin-top: 4px; color: var(--text-sub); font: 400 0.8125rem / 1.5 var(--font-sans); }
-          .gpa-mobile-letter { display: grid; place-items: center; width: 56px; min-height: 56px; border: 1.5px solid var(--border-soft); border-radius: 8px; background: var(--bg-sub); color: var(--text-main); font: 700 32px / 1.2 var(--font-mono); }
-          .gpa-mobile-letter[data-grade="A"] { background: color-mix(in srgb, var(--green-done) 12%, var(--bg-card)); color: color-mix(in srgb, var(--green-done) 45%, var(--text-main)); }
-          .gpa-mobile-letter[data-grade="B"] { background: color-mix(in srgb, var(--green-done) 6%, var(--bg-card)); color: color-mix(in srgb, var(--green-done) 30%, var(--text-main)); }
-          .gpa-mobile-letter:is([data-grade="D"], [data-grade="F"]) { background: color-mix(in srgb, var(--tag-noti-bg) 8%, var(--bg-card)); color: color-mix(in srgb, var(--tag-noti-bg) 40%, var(--text-main)); }
-          .gpa-mobile-score { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 12px; min-width: 0; }
-          .gpa-mobile-score > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-          .gpa-mobile-score-label { color: var(--text-sub); font: 400 0.75rem / 1.3 var(--font-sans); overflow-wrap: anywhere; }
-          .gpa-mobile-score-value { color: var(--text-main); font: 700 1.375rem / 1.3 var(--font-mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-          .gpa-mobile-score4 .gpa-mobile-score-value { color: var(--text-sub); font-size: 1.125rem; line-height: calc(1.375rem * 1.3); }
-          .gpa-mobile-course .gpa-mobile-error { color: var(--text-main); font-weight: 600; }
-        }
-        @media (max-width: 767px) {
-          .gpa-mobile-toggle { grid-template-columns: 56px minmax(0, 1fr) 18px; }
-          .gpa-mobile-score { grid-column: 1 / -1; grid-row: 2; padding-top: 8px; border-top: 1px solid var(--border-soft); }
-          .gpa-mobile-toggle > :global(svg) { grid-column: 3; grid-row: 1; }
-        }
-      `}</style>
     </section>
   );
 }

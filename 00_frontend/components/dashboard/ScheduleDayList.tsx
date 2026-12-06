@@ -15,6 +15,7 @@ interface ScheduleDayListProps {
   onSelectDay: (day: WeekDay) => void;
   events: ScheduleEvent[];
   conflictIds: Set<string>;
+  makeupEventIds?: Set<string>;
   onEdit: (event: ScheduleEvent) => void;
   onDelete: (id: string) => void;
   mobileDayPicker?: boolean;
@@ -28,6 +29,7 @@ export default function ScheduleDayList({
   onSelectDay,
   events,
   conflictIds,
+  makeupEventIds,
   onEdit,
   onDelete,
   mobileDayPicker = false,
@@ -111,6 +113,9 @@ export default function ScheduleDayList({
                     )}
                     {isConflict && (
                       <span className="dash-badge dash-badge--crimson">Trùng giờ</span>
+                    )}
+                    {makeupEventIds?.has(ev.id) && (
+                      <span className="sp-makeup-chip">DẠY BÙ</span>
                     )}
                   </div>
 

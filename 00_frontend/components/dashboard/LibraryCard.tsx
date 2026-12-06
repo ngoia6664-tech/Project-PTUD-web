@@ -13,9 +13,10 @@ import {
 import type { DocumentItem } from "@/lib/mock/dashboard";
 
 /**
- * Thẻ tài liệu thư viện:
- * Nhãn môn học bên trái giữ màu ổn định theo mã môn,
- * thông tin môn học, tác giả, dung lượng, lượt tải và nút Yêu thích / Tải xuống / Xem chi tiết.
+ * Thẻ tài liệu thư viện kiểu Neo-brutalism:
+ * Bìa vuông pastel theo subjectTone bên trái (mã môn cỡ lớn Arial Black),
+ * chip loại tệp màu, chip Nổi bật nghiêng, mô tả cắt 2 dòng, lượt tải nổi bật,
+ * và hàng nút Yêu thích / Tải xuống / Xem chi tiết (nền đen chữ vàng).
  */
 
 interface LibraryCardProps {
@@ -24,11 +25,14 @@ interface LibraryCardProps {
   onToggleFavorite: (id: string) => void;
 }
 
-const TYPE_BADGE: Record<DocumentItem["fileType"], string> = {
-  PDF: "dash-badge--crimson",
-  SLIDE: "dash-badge--gold",
-  "DE-THI": "dash-badge--crimson-soft",
-  DOC: "dash-badge--blue",
+const TYPE_META: Record<
+  DocumentItem["fileType"],
+  { label: string; className: string }
+> = {
+  PDF: { label: "PDF", className: "library-type-chip--pdf" },
+  SLIDE: { label: "SLIDE", className: "library-type-chip--slide" },
+  "DE-THI": { label: "Đề thi", className: "library-type-chip--exam" },
+  DOC: { label: "DOC", className: "library-type-chip--doc" },
 };
 
 export default function LibraryCard({
@@ -36,10 +40,13 @@ export default function LibraryCard({
   featured = false,
   onToggleFavorite,
 }: LibraryCardProps) {
-  const subjectTone = Array.from(doc.courseCode || doc.courseName).reduce(
-    (hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0,
-    0,
-  ) % 5;
+  const subjectTone =
+    Array.from(doc.courseCode || doc.courseName).reduce(
+      (hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0,
+      0,
+    ) % 5;
+
+  const typeInfo = TYPE_META[doc.fileType];
 
   return (
     <article
@@ -51,45 +58,47 @@ export default function LibraryCard({
           className={`dash-doc-cover dash-doc-cover--${doc.coverAccent}`}
           aria-hidden="true"
         >
+          <span className="library-subject-code">{doc.courseCode}</span>
           <span className="library-subject-name">{doc.courseName}</span>
-          <span className="library-subject-code">
-            {doc.courseCode}
-          </span>
         </div>
 
         <div className="library-doc-body">
-          <div className="library-doc-chips">
-            {featured && <span className="dash-badge library-featured-tag"><Pin size={11} aria-hidden="true" />Nổi bật</span>}
-            <span className={`dash-badge ${TYPE_BADGE[doc.fileType]}`}>
-              <FileText size={11} />
-              {doc.fileType}
+          <div className="library-doc-top">
+            <div className="library-doc-chips">
+              {featured && (
+                <span className="library-featured-tag">
+                  <Pin size={11} strokeWidth={2.6} aria-hidden="true" />
+                  Nổi bật
+                </span>
+              )}
+              <span className={`library-type-chip ${typeInfo.className}`}>
+                <FileText size={11} strokeWidth={2.6} aria-hidden="true" />
+                {typeInfo.label}
+              </span>
+            </div>
+
+            <span className="library-doc-downloads" title="Số lượt tải xuống">
+              <Download size={13} strokeWidth={2.6} aria-hidden="true" />
+              <strong>{doc.downloads.toLocaleString("vi-VN")}</strong>
             </span>
           </div>
 
-          <h3 className="library-doc-title">
-            {doc.title}
-          </h3>
+          <h3 className="library-doc-title">{doc.title}</h3>
 
-          <p className="library-doc-description">
-            {doc.description}
-          </p>
+          <p className="library-doc-description">{doc.description}</p>
 
           <div className="library-doc-meta">
             <span>
-              <BookOpen size={12} />
+              <BookOpen size={12} strokeWidth={2.4} aria-hidden="true" />
               {doc.courseName}
             </span>
             <span className="library-doc-number">
-              <HardDrive size={12} />
+              <HardDrive size={12} strokeWidth={2.4} aria-hidden="true" />
               {doc.fileSize}
             </span>
             <span>
-              <User size={12} />
+              <User size={12} strokeWidth={2.4} aria-hidden="true" />
               {doc.uploadedBy}
-            </span>
-            <span className="library-doc-number">
-              <Download size={12} />
-              {doc.downloads.toLocaleString("vi-VN")} lượt tải
             </span>
           </div>
         </div>
@@ -105,31 +114,40 @@ export default function LibraryCard({
             onClick={() => onToggleFavorite(doc.id)}
             aria-pressed={doc.isFavorite}
           >
-            <Heart size={14} fill={doc.isFavorite ? "currentColor" : "none"} />
-            {doc.isFavorite ? "Đã yêu thích" : "Yêu thích"}
+            <Heart
+              size={14}
+              strokeWidth={2.4}
+              fill={doc.isFavorite ? "currentColor" : "none"}
+              aria-hidden="true"
+            />
+            <span>{doc.isFavorite ? "Đã thích" : "Yêu thích"}</span>
           </button>
 
           <button
             type="button"
-            className="dash-ghost-action"
+            className="dash-ghost-action library-card-download"
             onClick={() =>
-              window.alert(`Mô phỏng tải xuống: ${doc.title} (${doc.fileSize})`)
+              window.alert(
+                `Mô phỏng tải xuống: ${doc.title} (${doc.fileSize})`,
+              )
             }
           >
-            <Download size={14} />
-            Tải xuống
+            <Download size={14} strokeWidth={2.4} aria-hidden="true" />
+            <span>Tải xuống</span>
           </button>
         </div>
 
         <button
           type="button"
-          className="dash-btn dash-btn--outline-crimson dash-btn--sm"
+          className="library-card-view"
           onClick={() =>
-            window.alert(`Chi tiết tài liệu mẫu: ${doc.title}\nMôn: ${doc.courseName}`)
+            window.alert(
+              `Chi tiết tài liệu mẫu: ${doc.title}\nMôn: ${doc.courseName}`,
+            )
           }
         >
-          Xem chi tiết
-          <ArrowRight size={13} />
+          <span>Xem chi tiết</span>
+          <ArrowRight size={14} strokeWidth={2.6} aria-hidden="true" />
         </button>
       </div>
     </article>

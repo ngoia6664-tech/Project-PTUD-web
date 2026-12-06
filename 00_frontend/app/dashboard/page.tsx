@@ -1,18 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useDashboardTicker } from "@/components/dashboard/DashboardShell";
 import OverviewHero from "@/components/dashboard/OverviewHero";
 import StudentJourney from "@/components/dashboard/StudentJourney";
 import BattleRoyaleCard from "@/components/dashboard/BattleRoyaleCard";
 import "@/components/dashboard/overview-pixel.css";
 import OverviewStats, {
+  TOTAL_PROGRAM_CREDITS,
   type GradesSummaryData,
 } from "@/components/dashboard/OverviewStats";
 import { TodaySchedule } from "@/components/dashboard/NextClassCard";
 import LatestNewsCard from "@/components/dashboard/LatestNewsCard";
 import { apiFetch } from "@/lib/api";
 import { foxyReact } from "@/lib/foxyReact";
-import { MOCK_OVERVIEW_RESPONSE, MOCK_STUDENT, type NewsPost } from "@/lib/mock/dashboard";
+import {
+  MOCK_NEWS_RESPONSE,
+  MOCK_OVERVIEW_RESPONSE,
+  MOCK_SCHEDULE_RESPONSE,
+  MOCK_STUDENT,
+  type NewsPost,
+} from "@/lib/mock/dashboard";
 import { fetchNews } from "@/lib/newsApi";
 
 /**
@@ -20,7 +28,8 @@ import { fetchNews } from "@/lib/newsApi";
  * - Thông tin sinh viên lấy thật từ GET /auth/me.
  * - 4 thẻ KPI học tập lấy thật từ GET /grades/summary.
  * - Khối 3 tin mới nhất lấy thật từ GET /api/news?limit=3.
- * - Khối chưa có backend (Hôm nay & buổi học tiếp theo) giữ dữ liệu mẫu kèm nhãn "Dữ liệu mẫu".
+ * - Dải ticker phía trên dùng lại dữ liệu của trang Tổng quan (thay cho HeroNewsNote).
+ * - Khối chưa có backend (Hôm nay & buổi học tiếp theo, Hành trình) giữ dữ liệu mẫu kèm nhãn "Dữ liệu mẫu".
  */
 
 const MAJOR_LABELS: Record<string, string> = {
@@ -141,6 +150,44 @@ export default function DashboardOverviewPage() {
   }
 
   const mockOverview = MOCK_OVERVIEW_RESPONSE.data;
+
+  const tickerItems = useMemo(() => {
+    const todayCount = mockOverview.nextClass
+      ? MOCK_SCHEDULE_RESPONSE.data.filter(
+          (ev) => ev.dayOfWeek === mockOverview.nextClass?.dayOfWeek,
+        ).length
+      : 0;
+    const gpaVal =
+      !summaryLoading && !summaryError && summary !== null && Number.isFinite(Number(summary.GPA))
+        ? Number(summary.GPA).toFixed(2)
+        : null;
+    const creditsVal =
+      !summaryLoading && !summaryError && summary !== null && Number.isFinite(Number(summary.totalCredits))
+        ? Number(summary.totalCredits)
+        : null;
+    const remainCredits =
+      creditsVal !== null ? Math.max(0, TOTAL_PROGRAM_CREDITS - creditsVal) : null;
+    const headline =
+      latestNews[0]?.title ?? MOCK_NEWS_RESPONSE.data[0]?.title ?? "Cổng thông tin KMA";
+
+    return [
+      `● Hôm nay: ${todayCount} ca học`,
+      gpaVal ? `✱ GPA tích lũy ${gpaVal} / 4.00` : `✱ ${mockOverview.currentSemester}`,
+      `● Tin mới: ${headline}`,
+      remainCredits !== null
+        ? `✱ Còn ${remainCredits} tín chỉ tốt nghiệp`
+        : `✱ Tiến độ ${TOTAL_PROGRAM_CREDITS} tín chỉ`,
+    ];
+  }, [
+    latestNews,
+    mockOverview.currentSemester,
+    mockOverview.nextClass,
+    summary,
+    summaryError,
+    summaryLoading,
+  ]);
+
+  useDashboardTicker(tickerItems);
 
   const majorName = user?.major
     ? (MAJOR_LABELS[user.major.trim().toUpperCase()] ?? user.major.trim())

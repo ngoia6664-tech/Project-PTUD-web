@@ -1,34 +1,10 @@
-/* Responsive audit p22: leave the desktop artwork and shared styles untouched. */
-@media (max-width: 1180px) {
-  .dash-root .dash-topbar-inner { min-width: 0; padding-inline: 16px; gap: 10px; }
-  .dash-root .dash-topbar-inner > div:first-child,
-  .dash-root .dash-topbar-end,
-  .dash-root .dash-user-menu-wrap,
-  .dash-root .dash-brand-text { min-width: 0; }
-  .dash-root .dash-brand-sub,
-  .dash-root .dash-theme-btn span { display: none; }
-  .dash-root .dash-topnav { gap: 2px; }
-  .dash-root .dash-topnav-link { min-height: 40px; padding-inline: 7px; gap: 5px; }
-  .dash-root :is(.dash-mobile-toggle, .dash-icon-circle, .dash-theme-btn, .dash-avatar-btn) {
-    min-width: 40px;
-    min-height: 40px;
-    flex-shrink: 0;
-  }
-  .dash-root :is(.dash-mobile-toggle, .dash-icon-circle, .dash-theme-btn) { width: 40px; height: 40px; padding: 0; }
-  .dash-root :is(.dash-mobile-toggle, .dash-icon-circle, .dash-theme-btn, .dash-avatar-btn, .dash-topnav-link):focus-visible {
-    outline: 3px solid var(--gold);
-    outline-offset: 2px;
-  }
-}
-
+/* Responsive audit p22: giữ nguyên cho các tab con (Tin tức, Lịch, Học tập, Thư viện, Hồ sơ).
+   Khung chung & Tổng quan Neo-brutalism xử lý responsive trong pixel-tokens.css và overview-pixel.css. */
 @media (max-width: 1100px) {
-  .dash-root .dash-topnav { display: none; }
-  .dash-root .dash-mobile-toggle { display: inline-flex; }
   .dash-root .pg-study--hub .study-nook,
   .dash-root .pg-library .library-nook { display: none; pointer-events: none; }
 }
 
-/* Keep the 220px laptop hero rather than triggering the old stacked layout at 1050px. */
 @media (min-width: 1024px) and (max-width: 1100px) {
   .dash-root .pg-news .news-hero { height: 220px; grid-template-columns: minmax(0, 36fr) minmax(0, 64fr); gap: 18px; padding: 14px 22px; }
   .dash-root .pg-news .news-hero-papers { min-height: 0; }
@@ -37,9 +13,6 @@
   .dash-root .pg-news .news-hero h1 { font-size: 2rem; }
   .dash-root .pg-library .library-hero { height: 220px; min-height: 220px; max-height: 220px; grid-template-columns: minmax(0, 1fr) 350px; gap: 20px; padding: 14px 22px; }
   .dash-root .pg-library .library-hero-recommendations { max-width: none; }
-  .dash-root .ov-hero.ov-hero--room { height: 220px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); overflow: hidden; }
-  .dash-root .ov-hero--room .ov-room-scene { width: 100%; margin: 0; }
-  .dash-root .ov-hero.ov-hero--room .ov-hero-body { padding: 14px 20px; }
 }
 
 @media (max-width: 1023px) {
@@ -97,18 +70,6 @@
 }
 
 @media (max-width: 767px) {
-  .dash-root { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
-  .dash-root .dash-topbar-inner { padding-inline: 12px; gap: 6px; }
-  .dash-root .dash-topbar-end { gap: 4px; }
-  .dash-root :is(.dash-mobile-toggle, .dash-icon-circle, .dash-theme-btn, .dash-avatar-btn) { min-width: 44px; min-height: 44px; }
-  .dash-root :is(.dash-mobile-toggle, .dash-icon-circle, .dash-theme-btn) { width: 44px; height: 44px; }
-  .dash-root .dash-topnav-link { min-height: 44px; }
-  .dash-root .foxy-root { right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
-  .dash-root .foxy-btn { min-width: 44px; min-height: 44px; }
-  .dash-root .foxy-btn canvas { width: 60px; height: 50px; pointer-events: none; }
-  .dash-root .foxy-panel { max-width: calc(100vw - 24px); max-height: calc(100dvh - 140px); overflow-y: auto; }
-  .dash-root .foxy-bubble { pointer-events: none; }
-
   .dash-root .pg-news .news-hero,
   .dash-root .pg-study--hub .study-hero,
   .dash-root .pg-library .library-hero {
@@ -174,69 +135,6 @@
   .dash-root .pg-library .library-suggestion-meta { grid-column: 1; grid-row: 2; line-height: 14px; }
   .dash-root .pg-library .library-suggestion-view { grid-column: 2; grid-row: 1 / 3; align-self: center; min-height: 40px; height: auto; padding-inline: 8px; }
   .dash-root .pg-library .library-contribute-tray { height: 36px; }
-
-  /* One room-backed card; reserve the upper half for Foxy and both desk controls. */
-  .dash-root .ov-hero.ov-hero--room {
-    --ov-room-art-width: max(100cqw, 480px);
-    --ov-room-art-height: calc(var(--ov-room-art-width) * 440 / 1040);
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    align-items: stretch;
-    height: 260px;
-    min-height: 0;
-    overflow: clip;
-    isolation: isolate;
-    /* Không dùng ảnh nền riêng: ảnh phòng có màn hình magenta (chroma) sẽ lộ ra ở mép nối. Cảnh canvas đã phủ cả bề ngang thẻ. */
-    background: var(--bg-card);
-  }
-  .dash-root .ov-hero--room .ov-room-scene {
-    position: absolute;
-    top: calc(170px - var(--ov-room-art-height) * 0.86);
-    left: 50%;
-    width: var(--ov-room-art-width);
-    height: var(--ov-room-art-height);
-    margin: 0;
-    aspect-ratio: auto;
-    transform: translateX(-50%);
-    clip-path: inset(0 0 16px 0); /* cắt hàng pixel magenta ở mép đáy ảnh */
-  }
-  .dash-root .ov-hero--room .ov-room-canvas { object-fit: cover; mask-image: none; -webkit-mask-image: none; }
-  .dash-root .ov-hero--room .ov-room-hotspot--lamp { left: calc(32.02% - 20px); top: calc(68.6% - 44px); width: 40px; height: 40px; }
-  .dash-root .ov-hero--room .ov-room-hotspot--cup { top: calc(77.75% - 20px); min-width: 40px; height: 40px; }
-  .dash-root .ov-hero--room :is(.ov-room-hotspot--lamp, .ov-room-hotspot--cup)::after { display: none; }
-  .dash-root .ov-hero.ov-hero--room .ov-hero-body {
-    grid-column: 1;
-    grid-row: 2;
-    max-width: none;
-    gap: 3px;
-    margin-top: -6px;
-    padding: 12px 10px 6px;
-    border: 0;
-    border-radius: 0;
-    /* Lớp phủ mờ: ảnh phòng vẫn là nền của cả thẻ, chữ vẫn đủ tương phản. */
-    /* Ảnh nền đáy (cốc, sushi) không được xuyên qua chữ: phủ đặc hơn + làm mờ nhẹ. */
-    background: linear-gradient(to bottom, transparent 0, color-mix(in srgb, var(--bg-card) 97%, transparent) 4px);
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
-    color: var(--text-main);
-  }
-  .dash-root .ov-hero--room .ov-eyebrow { display: none; }
-  .dash-root .ov-hero.ov-hero--room .ov-title { font-size: 1rem; line-height: 20px; text-wrap: initial; }
-  .dash-root .ov-hero.ov-hero--room .ov-sub { font-size: 12px; line-height: 14px; }
-  .dash-root .ov-hero--room .ov-next.ov-class-ticket { width: 100%; min-height: 40px; margin-top: 0; padding: 3px 6px; gap: 6px; box-shadow: none; font-size: 12px; line-height: 16px; }
-  .dash-root .ov-hero--room .ov-ticket-details { display: block; flex: 1; }
-  .dash-root .ov-hero--room .ov-ticket-label { display: inline; margin-right: 6px; font-size: 12px; line-height: 16px; }
-  .dash-root .ov-hero--room .ov-ticket-line { display: inline; }
-  .dash-root .ov-hero--room .ov-ticket-meta { flex-shrink: 1; white-space: normal; }
-
-  /* Four existing readings stay in a compact, tappable 2 × 2 grid. */
-  .dash-root .ov-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 4px; border: 1.5px solid var(--border-soft); box-shadow: 0 2px 0 color-mix(in srgb, var(--border-strong) 18%, var(--bg-page)); }
-  .dash-root .ov-strip .ov-stat { min-width: 0; min-height: 60px; gap: 7px; padding: 7px; border: 1.5px solid transparent; border-radius: 8px; }
-  .dash-root .ov-strip .ov-stat:is(:hover, :focus-visible) { border-color: var(--gold); }
-  .dash-root .ov-strip .ov-lv { width: 32px; height: 36px; font-size: 12px; background: var(--brand-red-dark); color: var(--tag-noti-text); }
-  .dash-root .ov-strip :is(.ov-lbl, .ov-note, .ov-donut b) { font-size: 12px; line-height: 1.4; }
-  .dash-root .ov-strip .ov-val { font-family: var(--font-mono); font-size: 1.25rem; line-height: 1.3; }
-  .dash-root .ov-strip .ov-val small { font-size: 12px; }
 
   .dash-root .pg-study--hub .study-hub-link { display: inline-flex; align-items: center; min-height: 40px; padding-block: 8px; }
   .dash-root .pg-study--hub :is(.study-gpa-reading small, .study-active-heading .dash-badge) { font-size: 12px; }
@@ -329,84 +227,7 @@
   .dash-root .pg-library .library-toolbar .dash-select { padding-right: 30px; }
 }
 
-@media (max-width: 479px) {
-  .dash-root .dash-topbar-inner > div:first-child { max-width: calc(100% - 146px); }
-  .dash-root .dash-brand { flex: 0 1 auto; min-width: 0; gap: 6px; padding-right: 0; border-right: 0; }
-  .dash-root .dash-brand-shield { width: 26px; height: 28px; }
-  .dash-root .dash-brand-name { overflow: hidden; font-size: clamp(1rem, 4.5vw, 1.12rem); white-space: nowrap; text-overflow: ellipsis; }
-  .dash-root .dash-brand-sub,
-  .dash-root .dash-demo-chip,
-  .dash-root .dash-avatar-btn .dash-chevron { display: none; }
-  .dash-root .dash-avatar-btn { justify-content: center; width: 44px; padding: 6px; }
-}
-
-/* p28: reserve a header slot for the assistant; no floating artwork over working content. */
-@media (max-width: 1279px) {
-  .dash-root .dash-topbar .dash-topbar-inner { padding-right: max(68px, calc(56px + env(safe-area-inset-right, 0px))); }
-  .dash-root .dash-topbar .dash-theme-btn span { display: none; }
-  .dash-root .dash-topbar :is(.dash-mobile-toggle, .dash-icon-circle, .dash-theme-btn, .dash-avatar-btn) { min-width: 40px; min-height: 40px; }
-  .dash-root .foxy-root { top: 7px; right: max(12px, env(safe-area-inset-right, 0px)); bottom: auto; gap: 0; }
-  .dash-root .foxy-root .foxy-btn { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 1.5px solid var(--border-soft); border-radius: 50%; background: var(--bg-card); box-shadow: 0 2px 0 color-mix(in srgb, var(--border-strong) 20%, var(--bg-page)); transition: transform 160ms ease, border-color 160ms ease; }
-  .dash-root .foxy-root .foxy-btn canvas { width: 42px; height: 35px; pointer-events: none; }
-  .dash-root .foxy-root .foxy-btn:is(:hover, [aria-expanded="true"]) { border-color: var(--gold); }
-  .dash-root .foxy-root .foxy-btn:hover { transform: translateY(-2px); }
-  .dash-root .foxy-root .foxy-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-  .dash-root .foxy-root .foxy-panel { position: absolute; top: 51px; right: 0; width: min(320px, calc(100vw - 24px)); max-width: calc(100vw - 24px); max-height: calc(100dvh - 80px); padding: 12px; overflow-y: auto; overscroll-behavior: contain; border: 2px solid var(--border-strong); border-radius: 8px; box-shadow: 0 2px 0 color-mix(in srgb, var(--border-strong) 24%, var(--bg-page)); font-family: var(--font-sans); }
-  .dash-root .foxy-root .foxy-action { display: flex; align-items: center; min-height: 44px; border: 1.5px solid var(--border-soft); border-radius: 6px; }
-  .dash-root .foxy-root .foxy-action:is(:hover, :focus-visible) { border-color: var(--gold); background: var(--bg-sub); color: var(--text-main); outline: 3px solid var(--gold); outline-offset: 2px; }
-  .dash-root .foxy-root .foxy-input { min-height: 44px; border: 1.5px solid var(--border-soft); border-radius: 6px; font-size: 16px; }
-  .dash-root .foxy-root .foxy-bubble { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-  .dash-root .foxy-root:has(.foxy-bubble) .foxy-btn { border-color: var(--gold); }
-}
-
-@media (max-width: 1279px) and (prefers-reduced-motion: reduce) {
-  .dash-root .foxy-root .foxy-btn { transition: none; }
-  .dash-root .foxy-root .foxy-btn:hover { transform: none; }
-}
-
-/* p33: keep the room at its full height; crop its quiet left edge on narrow tablets. */
-@media (min-width: 768px) and (max-width: 1279px) {
-  .dash-root .ov-hero.ov-hero--room {
-    --ov-room-art-height: 216px;
-    --ov-room-art-width: calc(var(--ov-room-art-height) * 1040 / 440);
-    grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
-    height: 220px;
-    min-height: 0;
-    overflow: hidden;
-    background: var(--bg-card);
-  }
-  .dash-root .ov-hero--room .ov-room-scene {
-    position: absolute;
-    inset: 0 auto 0 min(0px, calc(54cqw - var(--ov-room-art-width)));
-    width: var(--ov-room-art-width);
-    height: 100%;
-    margin: 0;
-    aspect-ratio: auto;
-  }
-  .dash-root .ov-hero--room .ov-room-canvas {
-    object-fit: cover;
-    mask-image: linear-gradient(to right, var(--text-main) 75%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to right, var(--text-main) 75%, transparent 100%);
-  }
-  .dash-root .ov-hero--room .ov-room-hotspot--lamp {
-    left: calc(32.02% - 20px);
-    top: calc(68.6% - 44px);
-    width: 40px;
-    height: 40px;
-  }
-  .dash-root .ov-hero--room .ov-room-hotspot--cup {
-    top: calc(77.75% - 20px);
-    min-width: 40px;
-    height: 40px;
-  }
-  .dash-root .ov-hero--room :is(.ov-room-hotspot--lamp, .ov-room-hotspot--cup)::after { display: none; }
-  .dash-root .ov-hero.ov-hero--room .ov-hero-body {
-    grid-column: 2;
-    max-width: none;
-    padding: 14px 18px;
-  }
-  .dash-root .ov-hero--room .hero-note { display: none; }
-}
+/* Các tab con khác giữ responsive ổn định dưới 1280px */
 
 /* Vòng sửa responsive: chữ >= 12px, vùng chạm >= 40px, không xuống dòng nhãn, khoảng cách 360x640. Desktop (>=1280) không đổi. */
 @media (max-width: 1279px) {
@@ -440,20 +261,7 @@
   .dash-root .pg-library .library-hero { margin-top: 8px; }
 }
 
-/* Fix2: brand không bị cắt ở 360-430; vùng chạm >=40px ở 768-1279; nhãn GPA một dòng. Desktop không đổi. */
-@media (max-width: 479px) {
-  .dash-root .dash-topbar .dash-topbar-inner { padding-right: 60px; }
-  .dash-root .dash-topbar-inner > div:first-child { max-width: none; }
-  .dash-root .dash-brand-name { overflow: visible; text-overflow: clip; }
-}
-@media (max-width: 399px) {
-  .dash-root .dash-brand-shield { display: none; }
-  .dash-root .dash-topbar-inner { padding-left: 8px; gap: 2px; }
-  .dash-root .dash-topbar-end { gap: 2px; }
-  .dash-root .dash-topbar :is(.dash-mobile-toggle, .dash-icon-circle, .dash-theme-btn, .dash-avatar-btn) { min-width: 40px; min-height: 40px; }
-  .dash-root .dash-topbar :is(.dash-mobile-toggle, .dash-icon-circle, .dash-theme-btn) { width: 40px; height: 40px; }
-  .dash-root .dash-topbar .dash-avatar-btn { width: 40px; padding: 4px; }
-}
+/* Nhãn GPA một dòng trên màn hẹp */
 
 @media (max-width: 1279px) {
   .dash-root :is(.ov-sched-row, .ov-news-row) { min-height: 40px; box-sizing: border-box; }

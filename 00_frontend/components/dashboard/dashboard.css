@@ -176,7 +176,7 @@
 }
 
 .dash-topbar-inner {
-  max-width: 1320px;
+  max-width: var(--content-max, 1440px);
   height: 100%;
   margin: 0 auto;
   padding: 0 24px;
@@ -643,7 +643,7 @@
 .dash-hero-inner {
   position: relative;
   z-index: 2;
-  max-width: 1320px;
+  max-width: var(--content-max, 1440px);
   margin: 0 auto;
   padding: 24px 24px 26px;
 }
@@ -746,7 +746,7 @@
 .dash-page-header-inner {
   position: relative;
   z-index: 1;
-  max-width: 1320px;
+  max-width: var(--content-max, 1440px);
   margin: 0 auto;
   padding: 20px 24px;
   display: flex;
@@ -853,7 +853,7 @@
 
 /* ---------------- Khung nội dung chính ---------------- */
 .dash-main {
-  max-width: 1320px;
+  max-width: var(--content-max, 1440px);
   margin: 0 auto;
   padding: 26px 24px 56px;
 }

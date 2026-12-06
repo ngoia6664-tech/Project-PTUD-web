@@ -25,9 +25,11 @@ import {
 interface ScheduleWeekGridProps {
   weekDays?: typeof WEEK_DAYS;
   today?: WeekDay;
+  highlightedDay?: WeekDay;
   currentMinutes?: number;
   events: ScheduleEvent[];
   conflictIds: Set<string>;
+  makeupEventIds?: Set<string>;
   onEdit: (event: ScheduleEvent) => void;
   onDelete: (id: string) => void;
 }
@@ -35,9 +37,11 @@ interface ScheduleWeekGridProps {
 export default function ScheduleWeekGrid({
   weekDays = WEEK_DAYS,
   today,
+  highlightedDay,
   currentMinutes,
   events,
   conflictIds,
+  makeupEventIds,
   onEdit,
   onDelete,
 }: ScheduleWeekGridProps) {
@@ -52,8 +56,9 @@ export default function ScheduleWeekGrid({
               {weekDays.map((day) => (
                 <th
                   key={day.day}
+                  id={`sp-day-col-${day.day}`}
                   scope="col"
-                  className={day.day === today ? "sp-today" : undefined}
+                  className={`${day.day === today ? "sp-today" : ""} ${day.day === highlightedDay ? "is-highlighted" : ""}`.trim() || undefined}
                   aria-current={day.day === today ? "date" : undefined}
                 >
                   {day.label}
@@ -99,7 +104,7 @@ export default function ScheduleWeekGrid({
                   return (
                     <td
                       key={`${shift.id}-${day.day}`}
-                      className={`${day.day === today ? "sp-today" : ""} ${cellEvents.length === 0 ? "sp-empty-cell" : ""}`}
+                      className={`${day.day === today ? "sp-today" : ""} ${day.day === highlightedDay ? "is-highlighted" : ""} ${cellEvents.length === 0 ? "sp-empty-cell" : ""}`.trim()}
                     >
                       {day.day === today && nowPosition !== null && currentMinutes !== undefined && (
                         <span
@@ -125,6 +130,9 @@ export default function ScheduleWeekGrid({
                             >
                               <div className="dash-slot-code">
                                 <span>{ev.courseCode}</span>
+                                {makeupEventIds?.has(ev.id) && (
+                                  <span className="sp-makeup-chip">DẠY BÙ</span>
+                                )}
                                 <span className="dash-slot-actions">
                                   {ev.source === "class" ? (
                                     <span title="Lịch chung của lớp (chỉ xem)">
@@ -233,6 +241,9 @@ export default function ScheduleWeekGrid({
                         <span>
                           {ev.courseCode} — {ev.courseName}
                         </span>
+                        {makeupEventIds?.has(ev.id) && (
+                          <span className="sp-makeup-chip">DẠY BÙ</span>
+                        )}
                         {ev.source === "personal" && (
                           <span className="dash-slot-actions">
                             <button

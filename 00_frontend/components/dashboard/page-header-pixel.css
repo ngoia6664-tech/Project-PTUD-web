@@ -2,7 +2,8 @@
 .dash-root .dash-main:is(.pg-schedule, .pg-study, .pg-library, .pg-profile) {
   box-sizing: border-box;
   width: 100%;
-  max-width: 1240px;
+  max-width: var(--content-max);
+  transition: max-width 180ms ease;
   min-width: 0;
   margin: 0 auto;
   padding: 12px 22px 56px;

@@ -1,7 +1,9 @@
-/* Library only. The desktop and landscape tablet rules stay exactly as they are. */
+/* ==========================================================================
+   Thư viện trên điện thoại (< 768px) — Neo-brutalism, KHÔNG vùng cuộn lồng.
+   ========================================================================== */
 @media (max-width: 767px) {
   .dash-root .pg-library.library-mobile {
-    padding: 8px 12px 24px;
+    padding: 8px 12px 28px;
   }
 
   .dash-root .pg-library.library-mobile .library-stack,
@@ -9,13 +11,9 @@
     gap: 12px;
   }
 
-  /* Topbar is 58px in pixel-tokens.css; keep the search below it. */
   .dash-root .pg-library.library-mobile .library-toolbar {
-    position: sticky;
-    top: 58px;
-    z-index: 20;
+    position: static;
     padding: 10px;
-    background: var(--bg-card);
   }
 
   .dash-root .pg-library.library-mobile .library-mobile-search-row {
@@ -32,52 +30,55 @@
     min-width: 0;
     min-height: 44px;
     margin: 0;
-    padding: 0 9px;
-    border: 1.5px solid var(--border);
-    border-radius: 8px;
+    padding: 0 10px;
+    border: 3px solid var(--border-strong);
+    border-radius: 0;
     background: var(--bg-card);
     color: var(--text-sub);
+    box-shadow: var(--dash-shadow-ctrl);
   }
 
   .dash-root .pg-library.library-mobile .library-mobile-search > svg {
     flex: none;
+    color: var(--text-main);
   }
 
   .dash-root .pg-library.library-mobile .library-mobile-search input {
     width: 100%;
     min-width: 0;
-    min-height: 44px;
-    padding: 8px 0;
+    min-height: 40px;
+    padding: 6px 0;
     border: 0;
     background: transparent;
     color: var(--text-main);
-    font: 400 16px / 1.5 var(--font-sans);
-  }
-
-  .dash-root .pg-library.library-mobile .library-mobile-search input::placeholder {
-    color: var(--text-sub);
-    opacity: 1;
-  }
-
-  .dash-root .pg-library.library-mobile .library-mobile-search:focus-within {
-    border-color: var(--gold);
-    outline: 3px solid var(--gold);
-    outline-offset: 2px;
-  }
-
-  .dash-root .pg-library.library-mobile .library-mobile-search input:focus-visible {
+    font: 600 15px / 1.4 var(--font-sans);
     outline: none;
   }
 
+  .dash-root .pg-library.library-mobile .library-mobile-search:focus-within {
+    box-shadow: 3px 3px 0 var(--brand-red);
+  }
+
   .dash-root .pg-library.library-mobile .library-mobile-filter-button {
-    gap: 5px;
-    padding-inline: 8px;
-    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 3px solid var(--border-strong);
+    border-radius: 0;
+    background: var(--gold-bright);
+    color: var(--dash-ink-fixed);
+    box-shadow: var(--dash-shadow-ctrl);
+    font-size: 0.82rem;
+    font-weight: 900;
     white-space: nowrap;
   }
 
-  .dash-root .pg-library.library-mobile .library-mobile-filter-button[aria-expanded="true"] {
-    border-color: var(--gold);
+  .dash-root .pg-library.library-mobile .library-mobile-filter-button:active {
+    transform: translate(1px, 1px);
+    box-shadow: var(--dash-shadow-press);
   }
 
   .dash-root .pg-library.library-mobile .library-mobile-filter-count {
@@ -86,97 +87,77 @@
   }
 
   .dash-root .pg-library.library-mobile .library-result-count {
-    align-self: flex-start;
-    margin-top: 8px;
-    font-size: 12px;
+    font-size: 0.76rem;
     white-space: normal;
   }
 
+  /* Chip lọc wrap tự nhiên, không overflow-x: auto lồng */
   .dash-root .pg-library.library-mobile .library-filter-chips {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding: 3px 2px 5px;
-    margin-top: 4px;
-  }
-
-  .dash-root .pg-library.library-mobile .library-filter-chips > * {
-    flex: none;
+    flex-wrap: wrap;
+    overflow: visible;
+    padding-top: 8px;
   }
 
   .dash-root .pg-library.library-mobile .library-filter-chips button {
-    min-height: 40px;
-    max-width: 220px;
-    padding-inline: 9px;
-    font-size: 12px;
+    min-height: 36px;
+    max-width: 100%;
+    padding-inline: 10px;
+    font-size: 0.76rem;
   }
 
-  /* The same controls and handlers move into the sheet, with visible labels. */
+  /* Ngăn kéo BottomSheet lọc trên điện thoại */
   .dash-root .pg-library.library-mobile .library-mobile-filter-sheet .library-filter-controls {
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    gap: 14px;
   }
 
   .dash-root .pg-library.library-mobile .library-mobile-filter-sheet .dash-label {
-    color: var(--text-main);
-    font-size: 13px;
-  }
-
-  .dash-root .pg-library.library-mobile :is(.dash-select, .dash-input) {
-    width: 100%;
-    max-width: 100%;
+    position: static;
+    width: auto;
     height: auto;
-    min-height: 48px;
-    padding: 10px 12px;
-    font-size: 16px;
-    line-height: 1.5;
-  }
-
-  .dash-root .pg-library.library-mobile .dash-select {
-    padding-right: 32px;
-  }
-
-  .dash-root .pg-library.library-mobile .dash-chip.library-favorites {
-    grid-column: auto;
-    min-height: 44px;
-    justify-content: flex-start;
-    font-size: 13px;
-  }
-
-  .dash-root .pg-library.library-mobile .library-favorite-switch {
-    margin-left: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    margin-bottom: 4px;
+    color: var(--text-main);
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
   }
 
   .dash-root .pg-library.library-mobile .library-mobile-filter-summary {
-    margin: 16px 0;
+    margin: 14px 0;
     color: var(--text-sub);
-    font-size: 13px;
+    font-size: 0.8rem;
+    font-weight: 700;
   }
 
   .dash-root .pg-library.library-mobile .library-mobile-filter-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 10px;
+  }
+
+  .dash-root .pg-library.library-mobile .library-mobile-filter-actions .kma-mobile-control {
+    min-height: 44px;
+    border: 3px solid var(--border-strong);
+    border-radius: 0;
+    background: var(--bg-card);
+    color: var(--text-main);
+    box-shadow: var(--dash-shadow-ctrl);
+    font-weight: 800;
   }
 
   .dash-root .pg-library.library-mobile .library-mobile-apply {
-    border-color: var(--brand-red-dark);
+    border-color: var(--border-strong);
     background: var(--brand-red);
-    color: var(--tag-noti-text);
+    color: var(--dash-cream);
   }
 
-  .dash-root .pg-library.library-mobile .library-mobile-apply:hover {
-    border-color: var(--gold);
-  }
-
-  .dash-root .pg-library.library-mobile .dash-library-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-
+  /* Thẻ tài liệu xếp dọc gọn, bìa thành thanh ngang nhỏ */
   .dash-root .pg-library.library-mobile .dash-doc-card {
     gap: 10px;
     padding: 12px;
-    scroll-margin-top: 210px;
   }
 
   .dash-root .pg-library.library-mobile .dash-doc-main {
@@ -189,78 +170,29 @@
     min-height: 0;
     flex-direction: row;
     align-items: center;
-    gap: 8px;
-    padding: 7px 9px;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 7px 10px;
+  }
+
+  .dash-root .pg-library.library-mobile .library-subject-code {
+    flex: none;
+    font-size: 0.9rem;
   }
 
   .dash-root .pg-library.library-mobile .library-subject-name {
-    min-width: 0;
-    font-size: 13px;
-    line-height: 1.4;
-  }
-
-  .dash-root .pg-library.library-mobile .dash-doc-cover .library-subject-code {
-    flex: none;
-    margin: 0;
-    font-size: 12px;
-  }
-
-  .dash-root .pg-library.library-mobile .dash-doc-card .dash-badge {
-    font-size: 12px;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    font-size: 0.76rem;
   }
 
   .dash-root .pg-library.library-mobile .library-doc-title {
-    font-size: 16px;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-  }
-
-  .dash-root .pg-library.library-mobile .library-doc-description {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    font-size: 13px;
-    line-height: 1.5;
-  }
-
-  .dash-root .pg-library.library-mobile .library-doc-meta {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 8px;
-    margin-top: 0;
-    padding-top: 2px;
-    font-size: 12px;
-    line-height: 1.5;
-  }
-
-  .dash-root .pg-library.library-mobile .library-doc-meta > span {
-    display: block;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  /* The course is already printed on the subject strip above the title. */
-  .dash-root .pg-library.library-mobile .library-doc-meta > span:first-child {
-    display: none;
-  }
-
-  .dash-root .pg-library.library-mobile .library-doc-meta > span:nth-child(3) {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-
-  .dash-root .pg-library.library-mobile .library-doc-meta svg {
-    display: inline-block;
-    margin: 0 5px 0 0;
-    vertical-align: -2px;
+    font-size: 0.96rem;
   }
 
   .dash-root .pg-library.library-mobile .dash-doc-actions {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: stretch;
     gap: 6px;
     padding-top: 10px;
   }
@@ -269,138 +201,15 @@
     display: contents;
   }
 
-  .dash-root .pg-library.library-mobile .dash-doc-actions :is(.dash-ghost-action, .dash-btn) {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
+  .dash-root .pg-library.library-mobile .dash-doc-actions :is(.dash-ghost-action, .library-card-view) {
     width: 100%;
-    min-width: 0;
-    min-height: 48px;
-    padding: 6px 3px;
-    font-size: 12px;
-    line-height: 1.4;
-    text-align: center;
-    white-space: normal;
-  }
-
-  .dash-root .pg-library.library-mobile .dash-doc-actions > .dash-btn {
-    flex-direction: column-reverse;
-  }
-
-  .dash-root .pg-library.library-mobile .dash-doc-actions svg {
-    flex: none;
-  }
-
-  .dash-root .pg-library.library-mobile #library-contribute .dash-btn {
-    min-height: 44px;
+    min-height: 42px;
+    padding: 6px 4px;
+    font-size: 0.74rem;
+    gap: 4px;
   }
 
   .dash-root .pg-library.library-mobile #library-contribute .dash-form-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* A single compact Foxy recommendation is the hero's one featured element. */
-  .dash-root .pg-library.library-mobile .library-hero {
-    height: auto;
-    min-height: 0;
-    max-height: none;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-    padding: 12px;
-  }
-
-  .dash-root .pg-library.library-mobile .library-hero-copy {
-    grid-template-rows: 40px auto;
-    gap: 4px;
-  }
-
-  .dash-root .pg-library.library-mobile :is(.library-hero-mode-row, .library-hero-search, .library-nook) {
-    display: none;
-  }
-
-  .dash-root .pg-library.library-mobile .library-hero-subtitle {
-    height: auto;
-    font-size: 12px;
-    line-height: 1.5;
-    white-space: normal;
-  }
-
-  .dash-root .pg-library.library-mobile .library-hero-recommendations {
-    grid-template-rows: auto 44px;
-    gap: 6px;
-    max-width: none;
-  }
-
-  .dash-root .pg-library.library-mobile .library-suggestion {
-    height: auto;
-    grid-template-rows: 40px auto;
-    gap: 4px;
-    padding: 6px 8px 8px;
-  }
-
-  .dash-root .pg-library.library-mobile .library-suggestion-header {
-    height: 40px;
-  }
-
-  .dash-root .pg-library.library-mobile .library-suggestion-arrow {
-    width: 40px;
-    height: 40px;
-  }
-
-  .dash-root .pg-library.library-mobile .library-suggestion-dots {
-    display: none;
-  }
-
-  .dash-root .pg-library.library-mobile .library-suggestion-body {
-    height: auto;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto;
-    gap: 8px;
-    align-items: center;
-    padding: 0;
-    border: 0;
-    background: transparent;
-  }
-
-  .dash-root .pg-library.library-mobile :is(.library-suggestion-cover, .library-suggestion-meta) {
-    display: none;
-  }
-
-  .dash-root .pg-library.library-mobile :is(.library-suggestion-details, .library-suggestion-footer) {
-    display: contents;
-  }
-
-  .dash-root .pg-library.library-mobile .library-suggestion-title {
-    grid-column: 1;
-    grid-row: 1;
-    font-size: 14px;
-    line-height: 1.4;
-  }
-
-  .dash-root .pg-library.library-mobile .library-suggestion-view {
-    grid-column: 2;
-    grid-row: 1;
-    height: auto;
-    min-height: 44px;
-    padding: 8px;
-    font-size: 12px;
-    line-height: 1.4;
-  }
-
-  .dash-root .pg-library.library-mobile .library-contribute-tray {
-    height: auto;
-    min-height: 44px;
-    font-size: 13px;
-    line-height: 1.5;
-  }
-
-  .dash-root .pg-library.library-mobile :is(.library-suggestion-code, .library-suggestion-subject, .library-suggestion-meta, .library-hero-foxy-mode span, .library-hero-question, .library-contribute-count) {
-    font-size: 12px;
-  }
-
-  .dash-root .pg-library.library-mobile :focus-visible {
-    outline-color: var(--gold);
   }
 }
