@@ -370,6 +370,8 @@ html.home-page::-webkit-scrollbar-thumb{background:#291d19;border:2px solid #fff
   box-shadow:3px 3px 0 rgba(0,0,0,.35);
   animation:home-bob 1.8s ease-in-out infinite;
 }
+.home-scroll-cue.home-is-paused{animation-play-state:paused}
+.home-scroll-cue:hover{animation-play-state:running}
 @keyframes home-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
 
 /* ==================== MARQUEE TAPE ==================== */
@@ -384,12 +386,82 @@ html.home-page::-webkit-scrollbar-thumb{background:#291d19;border:2px solid #fff
   font:800 13px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;
   animation:home-marq 28s linear infinite;
 }
+.home-tape.home-is-paused,
+.home-tape-wrap:hover .home-tape{animation-play-state:paused}
 .home-tape span{display:inline-flex;align-items:center;gap:14px}
 .home-tape i{width:8px;height:8px;background:var(--cream);display:inline-block;transform:rotate(45deg)}
 @keyframes home-marq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 
 /* ==================== SECTIONS ==================== */
-.home-sec{max-width:1160px;margin:0 auto;padding:84px 28px 8px}
+.home-sec{max-width:1160px;margin:0 auto;padding:84px 28px 8px;position:relative}
+.home-anchor{position:absolute;top:0;left:0;width:1px;height:1px;pointer-events:none}
+
+/* ==================== STUDY TABS (HỌC TẬP) ==================== */
+.home-study-tabs{
+  display:inline-flex;flex-wrap:wrap;
+  border:3px solid var(--ink);background:var(--card);
+  box-shadow:4px 4px 0 var(--sh);margin-bottom:22px;
+}
+.home-study-tabs button{
+  min-height:44px;padding:9px 18px;border:0;border-right:3px solid var(--ink);
+  background:transparent;color:var(--ink);font:800 14.5px var(--sans);
+  cursor:pointer;transition:background .15s,color .15s;
+}
+.home-study-tabs button:last-child{border-right:0}
+.home-study-tabs button:hover{background:var(--bg)}
+.home-study-tabs button[aria-selected="true"]{background:var(--ink);color:var(--gy)}
+.home-study-panels{position:relative}
+.home-study-panel{animation:home-studyFade .18s ease-out}
+.home-study-panel[hidden]{display:none}
+@keyframes home-studyFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+/* Tab 2: Chặng đường */
+.home-roadmap-card{display:flex;flex-direction:column;gap:20px}
+.home-roadmap-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.home-roadmap-sub{font:700 15px var(--mono);color:var(--mute);margin-top:4px}
+.home-roadmap-track-wrap{position:relative;padding-top:44px}
+.home-roadmap-fox{
+  position:absolute;top:0;left:42.8%;transform:translateX(-50%);
+  width:56px;height:42px;
+  background-image:url("/home/foxy-traveler.webp");
+  background-size:336px 336px;background-position:0 -123.375px;
+  background-repeat:no-repeat;image-rendering:pixelated;
+}
+.home-roadmap-bar{margin:0;height:22px}
+.home-roadmap-bar i{background:var(--acc2)}
+.home-roadmap-grid{
+  display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:10px;
+}
+.home-term-box{
+  border:2px solid var(--ink);padding:10px 6px;text-align:center;
+  display:flex;flex-direction:column;gap:2px;box-shadow:2px 2px 0 var(--sh);
+}
+.home-term-box .home-term-num{font:800 12px var(--mono);text-transform:uppercase}
+.home-term-box strong{font:900 15px var(--sans)}
+.home-term-box small{font:700 11px var(--sans);color:var(--mute)}
+.home-term-done{background:var(--c3)}
+.home-term-now{background:var(--gy);transform:translateY(-3px);box-shadow:3px 4px 0 var(--sh)}
+.home-term-todo{background:var(--card)}
+.home-roadmap-foot{
+  display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
+  padding-top:12px;border-top:2px dashed var(--ink);
+}
+.home-roadmap-legend{display:flex;gap:16px;flex-wrap:wrap;font:700 13.5px var(--sans)}
+.home-roadmap-legend span{display:inline-flex;align-items:center;gap:6px}
+.home-lg-dot{display:inline-block;width:14px;height:14px;border:2px solid var(--ink)}
+.home-lg-cream{background:var(--card)}
+
+/* Tab 3: Mục tiêu học bổng */
+.home-goal-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:24px;align-items:stretch}
+.home-goal-presets{display:flex;gap:8px;flex-wrap:wrap}
+.home-goal-metrics{
+  display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px;
+}
+.home-goal-stat{
+  border:2px solid var(--ink);background:var(--bg);padding:12px 14px;
+}
+.home-goal-stat span{display:block;font:700 12.5px var(--mono);color:var(--mute);text-transform:uppercase}
+.home-goal-stat strong{display:block;font:900 26px/1.15 var(--sans);margin-top:3px}
 .home-sec h2{
   font:900 clamp(26px,3.3vw,38px)/1.12 var(--sans);
   text-transform:uppercase;letter-spacing:-.025em;margin-bottom:10px;
@@ -612,6 +684,7 @@ html.home-page::-webkit-scrollbar-thumb{background:#291d19;border:2px solid #fff
 .home-travel-sprite.home-watch{background-position-y:-158.625px;animation:home-tr4 1200ms steps(4) infinite}
 .home-travel-sprite.home-sleep{background-position-y:-302.625px;animation:home-tr4 2200ms steps(4) infinite}
 .home-travel-sprite.home-flag{background-position-y:-374.625px;animation:home-tr4 900ms steps(4) infinite}
+.home-travel-sprite.home-is-paused{animation-play-state:paused}
 @keyframes home-tr6{from{background-position-x:0}to{background-position-x:-432px}}
 @keyframes home-tr4{from{background-position-x:0}to{background-position-x:-288px}}
 .home-board{
@@ -678,9 +751,22 @@ html.home-page::-webkit-scrollbar-thumb{background:#291d19;border:2px solid #fff
 .home-doc-top strong{font:900 15.5px/1.2 var(--sans)}
 .home-doc-meta{display:flex;justify-content:space-between;align-items:center;font:700 12.5px var(--mono);color:var(--ink)}
 
-/* ==================== SECTION 5: MINI-CTF BATTLEGROUND ==================== */
-.home-ctf-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:24px;align-items:stretch}
+/* ==================== SECTION 5: ĐẤU TRƯỜNG KMA ==================== */
+.home-arena-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:24px;align-items:stretch}
+.home-arena-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.home-arena-icons{
+  display:flex;gap:8px;flex:none;
+  padding:8px;border:2px solid var(--ink);background:var(--card);
+  box-shadow:3px 3px 0 var(--sh);
+}
 .home-term-card{padding:0;overflow:hidden;background:var(--dark);color:var(--cream)}
+
+/* ==================== GẶP FOXY (COMPACT STRIP) ==================== */
+.home-room-sec{padding-top:64px}
+.home-room-compact{
+  display:grid;grid-template-columns:.85fr 1.35fr;gap:24px;align-items:center;
+}
+.home-room-intro h2{margin-bottom:8px}
 .home-term-head{
   display:flex;align-items:center;gap:8px;padding:10px 14px;
   background:var(--ink);border-bottom:3px solid var(--ink);
@@ -714,12 +800,21 @@ html.home-page::-webkit-scrollbar-thumb{background:#291d19;border:2px solid #fff
 }
 .home-faq summary{
   cursor:pointer;list-style:none;font:800 16.5px var(--sans);
-  padding:14px 18px;display:flex;justify-content:space-between;gap:12px;min-height:44px;
+  padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:52px;
 }
 .home-faq summary::-webkit-details-marker{display:none}
-.home-faq summary:after{content:"+";font:900 20px var(--mono)}
-.home-faq details[open] summary:after{content:"–"}
+.home-faq summary::marker{content:""}
+.home-faq-ico{
+  flex:none;width:32px;height:32px;display:grid;place-items:center;
+  border:2px solid var(--ink);background:var(--card);color:var(--ink);
+  box-shadow:2px 2px 0 var(--sh);
+  transition:transform .18s ease,background .18s ease;
+}
+.home-faq-ico svg{transition:transform .18s ease}
+.home-faq summary:hover .home-faq-ico{transform:translateY(-2px)}
 .home-faq details[open] summary{background:var(--ink);color:var(--gy)}
+.home-faq details[open] .home-faq-ico{background:var(--gy);color:var(--ink);border-color:var(--gy)}
+.home-faq details[open] .home-faq-ico svg{transform:rotate(180deg)}
 .home-faq details p{padding:14px 18px;color:#4a3a31}
 .home-cta{margin:84px auto 0;max-width:1160px;padding:0 28px}
 .home-cta .home-box{
@@ -793,9 +888,14 @@ html.home-page::-webkit-scrollbar-thumb{background:#291d19;border:2px solid #fff
 .home-hero-depth h1 span{background-size:100% 100%}
 .home-hero,
 .home-demo,
+.home-goal-grid,
 .home-room-grid,
+.home-room-compact,
 .home-duo,
-.home-ctf-grid{grid-template-columns:1fr}
+.home-arena-grid{grid-template-columns:1fr}
+.home-roadmap-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.home-study-tabs{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.home-study-tabs button{padding:8px 6px;font-size:13px}
 .home-sticky-note{position:relative;right:auto;top:auto;margin:0 0 18px;transform:rotate(-1.5deg)}
 .home-top{padding:8px 12px;gap:6px}
 .home-logo{font-size:16px;gap:5px}
@@ -828,7 +928,10 @@ html.home-page::-webkit-scrollbar-thumb{background:#291d19;border:2px solid #fff
 .home-tape,
 .home-scroll-cue,
 .home-travel-sprite,
-.home-rail-fox{animation:none !important}
+.home-rail-fox,
+.home-study-panel{animation:none !important}
+.home-faq-ico,
+.home-faq-ico svg{transition:none !important}
 .home-stamp.home-go{animation:none;transform:rotate(-5deg) scale(1);opacity:1}
 
 }

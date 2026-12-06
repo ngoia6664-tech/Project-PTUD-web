@@ -2,8 +2,7 @@ import Link from "next/link";
 
 export default function HomeHeader() {
   return (
-    <>
-      <header className="home-top">
+    <header className="home-top">
       <a className="home-logo" href="#cong">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M12 2.5L4 5.5v6.2c0 4.9 3.4 8.7 8 9.8 4.6-1.1 8-4.9 8-9.8V5.5l-8-3z" fill="#8b0d26" stroke="#fff7e8" strokeWidth="2" />
@@ -12,11 +11,9 @@ export default function HomeHeader() {
         KMA<i>Overall</i>
       </a>
       <nav aria-label="Mục lục">
-        <a href="#hero-desk">Tổng quan</a>
-        <a href="#gpa">Thử GPA</a>
-        <a href="#khonggian">Không gian</a>
+        <a href="#hoctap">Học tập</a>
         <a href="#lich">Lịch &amp; Tài liệu</a>
-        <a href="#battleground">Mật mã</a>
+        <a href="#battleground">Đấu trường</a>
         <a href="#hoidap">Hỏi đáp</a>
       </nav>
       <div className="home-sp"></div>
@@ -29,16 +26,13 @@ export default function HomeHeader() {
       <details className="home-menu">
         <summary>Mục lục</summary>
         <div>
-          <a href="#hero-desk">Tổng quan</a>
-          <a href="#gpa">Thử GPA</a>
-          <a href="#khonggian">Không gian</a>
+          <a href="#hoctap">Học tập</a>
           <a href="#lich">Lịch &amp; Tài liệu</a>
-          <a href="#battleground">Mật mã</a>
+          <a href="#battleground">Đấu trường</a>
           <a href="#hoidap">Hỏi đáp</a>
         </div>
       </details>
       <Link className="home-btn" href="/login">Đăng nhập</Link>
-      </header>
-    </>
+    </header>
   );
 }

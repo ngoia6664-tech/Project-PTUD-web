@@ -64,10 +64,10 @@ const SHIFTS: Record<string, { pose: string; rows: [string, string, string, stri
 };
 const RAIL_SECTIONS: [string, string][] = [
   ["cong", "CỔNG KMA"],
-  ["gpa", "THỬ GPA"],
-  ["khonggian", "PHÒNG FOXY"],
+  ["hoctap", "HỌC TẬP"],
   ["lich", "LỊCH & TÀI LIỆU"],
-  ["battleground", "MẬT MÃ CTF"],
+  ["battleground", "ĐẤU TRƯỜNG"],
+  ["khonggian", "GẶP FOXY"],
   ["hoidap", "HỎI ĐÁP"],
 ];
 
@@ -394,6 +394,7 @@ export function initHome(root: HTMLElement): () => void {
   const gpaBubble = $("gpaBubble");
   const scanBeam = $("scanBeam");
   let gpaClip = "lens", gpaFrame = 0, stampTimer = 0;
+  let gpaInView = true;
 
   function paintGpaFox() { gpaFoxy.style.backgroundPosition = bgPos(GPA_CLIPS[gpaClip], gpaFrame); }
   function setGpaClip(name: string) {
@@ -406,11 +407,98 @@ export function initHome(root: HTMLElement): () => void {
   }
   function tickGpaFox() {
     if (reduce) return;
-    gpaFrame = (gpaFrame + 1) % GPA_CLIPS[gpaClip].frames;
-    paintGpaFox();
+    if (gpaInView && !document.hidden) {
+      gpaFrame = (gpaFrame + 1) % GPA_CLIPS[gpaClip].frames;
+      paintGpaFox();
+    }
     later(tickGpaFox, GPA_CLIPS[gpaClip].ms);
   }
   const rankName = (v: number) => (v >= 3.6 ? "Xuất sắc" : v >= 3.2 ? "Giỏi" : v >= 2.5 ? "Khá" : "Trung bình");
+
+  /* ---- Tab Học tập + đồng bộ Mục tiêu học bổng ---- */
+  const studyTabs = qa<HTMLButtonElement>(".home-study-tabs [role=tab]");
+  const studyPanels = qa<HTMLElement>(".home-study-panel");
+  const studyPanelsWrap = $("studyPanels");
+  const goalRangeSync = $("goalRangeSync") as HTMLInputElement | null;
+  const goalValSync = $("goalValSync");
+  const goalCurGpa = $("goalCurGpa");
+  const goalDiffVal = $("goalDiffVal");
+  const goalBigVal = $("goalBigVal");
+  const goalProgressBar = $("goalProgressBar");
+  const goalAdviceText = $("goalAdviceText");
+  const goalFoxyBubble = $("goalFoxyBubble");
+  const goalPresets = qa<HTMLButtonElement>("[data-goal-preset]");
+
+  function lockStudyHeight() {
+    if (!studyPanelsWrap || isMobile()) {
+      if (studyPanelsWrap) studyPanelsWrap.style.minHeight = "";
+      return;
+    }
+    const gpaPanel = $("panel-gpa");
+    if (gpaPanel && !gpaPanel.hidden && gpaPanel.offsetHeight > 0) {
+      studyPanelsWrap.style.minHeight = gpaPanel.offsetHeight + "px";
+    }
+  }
+  function activateStudyTab(tab: HTMLButtonElement) {
+    sfx.tab();
+    const targetId = tab.getAttribute("aria-controls");
+    studyTabs.forEach((t) => {
+      const onTab = t === tab;
+      t.setAttribute("aria-selected", String(onTab));
+      t.tabIndex = onTab ? 0 : -1;
+    });
+    studyPanels.forEach((p) => {
+      const show = p.id === targetId;
+      p.hidden = !show;
+      p.classList.toggle("home-active", show);
+    });
+    measureAll();
+  }
+  studyTabs.forEach((tab, idx) => {
+    on(tab, "click", () => activateStudyTab(tab));
+    on<KeyboardEvent>(tab, "keydown", (e) => {
+      let next = -1;
+      if (e.key === "ArrowRight") next = (idx + 1) % studyTabs.length;
+      else if (e.key === "ArrowLeft") next = (idx - 1 + studyTabs.length) % studyTabs.length;
+      else if (e.key === "Home") next = 0;
+      else if (e.key === "End") next = studyTabs.length - 1;
+      if (next >= 0) {
+        e.preventDefault();
+        studyTabs[next].focus();
+        activateStudyTab(studyTabs[next]);
+      }
+    });
+  });
+
+  function syncGoalTab(v: number, tc: number, goal: number, advice: string, bubble: string) {
+    if (goalRangeSync && goalRangeSync.value !== String(goal)) goalRangeSync.value = String(goal);
+    if (goalValSync) goalValSync.textContent = `${goal.toFixed(2)} · ${rankName(goal)}`;
+    if (goalCurGpa) goalCurGpa.textContent = tc ? v.toFixed(2) : "0.00";
+    if (goalDiffVal) {
+      const d = goal - v;
+      goalDiffVal.textContent = !tc ? "—" : d <= 0 ? "Đạt ✓" : `-${d.toFixed(2)}`;
+    }
+    if (goalBigVal && goalBigVal.firstChild) goalBigVal.firstChild.nodeValue = goal.toFixed(2);
+    if (goalProgressBar) goalProgressBar.style.width = Math.min(100, goal > 0 ? (v / goal) * 100 : 0) + "%";
+    if (goalAdviceText) goalAdviceText.textContent = advice;
+    if (goalFoxyBubble) goalFoxyBubble.textContent = bubble;
+    goalPresets.forEach((b) => {
+      b.setAttribute("aria-pressed", String(Math.abs(+(b.dataset.goalPreset ?? 0) - goal) < 0.05));
+    });
+  }
+  if (goalRangeSync) {
+    on(goalRangeSync, "input", () => {
+      targetRange.value = goalRangeSync.value;
+      calc(false);
+    });
+  }
+  goalPresets.forEach((b) => on(b, "click", () => {
+    sfx.click();
+    const val = b.dataset.goalPreset ?? "3.6";
+    targetRange.value = val;
+    if (goalRangeSync) goalRangeSync.value = val;
+    calc(false);
+  }));
 
   function addRow(name: string, grade: string, credits: number) {
     const d = document.createElement("div");
@@ -452,6 +540,7 @@ export function initHome(root: HTMLElement): () => void {
       gt.textContent = "Thêm ít nhất 1 môn để bắt đầu tính.";
       gpaBubble.textContent = "Bảng điểm trống trơn kìa!";
       setGpaClip("flip");
+      syncGoalTab(v, tc, goal, gt.textContent, gpaBubble.textContent);
       return;
     }
     const diff = goal - v;
@@ -480,6 +569,7 @@ export function initHome(root: HTMLElement): () => void {
       gpaBubble.textContent = "Ôi zời ơi… bật chế độ ôn thi gấp!";
       setGpaClip("sleep");
     }
+    syncGoalTab(v, tc, goal, gt.textContent ?? "", gpaBubble.textContent ?? "");
     if (animateStamp) {
       cancel(stampTimer);
       stampTimer = later(() => {
@@ -517,6 +607,7 @@ export function initHome(root: HTMLElement): () => void {
   const curtain = $("curtain");
   const roomFoxies = qa("[data-room-foxy]");
   let roomPose = "code", roomFrame = 0;
+  let roomInView = false;
   function paintRoomFoxy() {
     const pos = bgPos(ROOM_CLIPS[roomPose], roomFrame);
     roomFoxies.forEach((el) => (el.style.backgroundPosition = pos));
@@ -532,8 +623,10 @@ export function initHome(root: HTMLElement): () => void {
   }
   function tickRoomFoxy() {
     if (reduce) return;
-    roomFrame = (roomFrame + 1) % ROOM_CLIPS[roomPose].frames;
-    paintRoomFoxy();
+    if (roomInView && !document.hidden) {
+      roomFrame = (roomFrame + 1) % ROOM_CLIPS[roomPose].frames;
+      paintRoomFoxy();
+    }
     later(tickRoomFoxy, ROOM_CLIPS[roomPose].ms);
   }
   applyRoomPose("code");
@@ -753,8 +846,27 @@ export function initHome(root: HTMLElement): () => void {
     railLabel.textContent = `${String(Math.round(pct)).padStart(2, "0")}% · ${label}`;
   }
 
+  /* ==================== 12. TẠM DỪNG ANIMATION KHI NGOÀI MÀN HÌNH ==================== */
+  const tapeEl = root.querySelector<HTMLElement>(".home-tape");
+  const scrollCueEl = root.querySelector<HTMLElement>(".home-scroll-cue");
+  const travelSpriteEl = $("travelSprite");
+  const gpaSecEl = document.getElementById("hoctap");
+  const roomSecEl = document.getElementById("khonggian");
+  const lichSecEl = document.getElementById("lich");
+  const io = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      const visible = entry.isIntersecting;
+      if (entry.target === tapeEl) tapeEl.classList.toggle("home-is-paused", !visible);
+      else if (entry.target === scrollCueEl) scrollCueEl.classList.toggle("home-is-paused", !visible);
+      else if (entry.target === lichSecEl && travelSpriteEl) travelSpriteEl.classList.toggle("home-is-paused", !visible);
+      else if (entry.target === gpaSecEl) gpaInView = visible;
+      else if (entry.target === roomSecEl) roomInView = visible;
+    }
+  }, { threshold: 0.05 });
+  [tapeEl, scrollCueEl, lichSecEl, gpaSecEl, roomSecEl].forEach((el) => { if (el) io.observe(el); });
+
   /* ==================== khởi động ==================== */
-  const measureAll = () => { measureGate(); measureReveal(); measureRail(); };
+  const measureAll = () => { measureGate(); measureReveal(); measureRail(); lockStudyHeight(); };
   measureAll();
   if (!gateOff()) { cur = tgt = openCurve(rawAt(window.scrollY)); applyGate(cur); }
   for (const it of rvItems) { it.cur = it.tgt = rvTarget(it); rvApply(it); }
@@ -775,6 +887,7 @@ export function initHome(root: HTMLElement): () => void {
     disposed = true;
     ac.abort();
     ro.disconnect();
+    io.disconnect();
     cancelAnimationFrame(gRaf);
     timeouts.forEach(clearTimeout);
     intervals.forEach(clearInterval);
