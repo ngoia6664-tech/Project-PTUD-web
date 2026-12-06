@@ -159,7 +159,7 @@ export default function AdminSchedulePage() {
                 <tbody>
                   {classEvents.length === 0 ? (
                     <tr>
-                      <td colSpan={7} style={{ textAlign: "center", color: "#5c5249", padding: 24 }}>
+                      <td colSpan={7} className="admin-empty-cell">
                         Lớp {selectedClass} chưa có buổi học nào.
                       </td>
                     </tr>
@@ -169,10 +169,8 @@ export default function AdminSchedulePage() {
                         WEEK_DAYS.find((d) => d.day === ev.dayOfWeek)?.label ?? "";
                       return (
                         <tr key={ev.id}>
-                          <td style={{ fontWeight: 700, color: "#8b1218" }}>
-                            {ev.courseCode}
-                          </td>
-                          <td style={{ fontWeight: 600 }}>{ev.courseName}</td>
+                          <td className="admin-code-cell">{ev.courseCode}</td>
+                          <td style={{ fontWeight: 700 }}>{ev.courseName}</td>
                           <td>{dayLabel}</td>
                           <td className="admin-num">
                             Tiết {ev.startPeriod}–{ev.endPeriod} ({ev.startTime}–{ev.endTime})
@@ -180,7 +178,7 @@ export default function AdminSchedulePage() {
                           <td>{ev.room}</td>
                           <td>{ev.lecturer}</td>
                           <td>
-                            <div style={{ display: "flex", gap: 6 }}>
+                            <div className="admin-actions">
                               <button
                                 type="button"
                                 className="admin-btn admin-btn--sm"

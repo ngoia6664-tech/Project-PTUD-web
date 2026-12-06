@@ -2,94 +2,215 @@
 
 /* ==========================================================================
    KMA OVERALL — ADMIN DASHBOARD (.admin-*)
-   Đồng bộ hệ màu Giấy Dó – Đỏ Son Học Viện – Vàng Đồng theo đặc tả KMA-UI-1:
-   tiêu đề Lora (weight <= 700, line-height >= 1.28), nội dung Be Vietnam Pro,
-   card bo 16px, pill trượt dọc 600ms, không làm mờ nền,
-   tôn trọng prefers-reduced-motion.
+   Phong cách Neo-brutalism nâng cấp đồng bộ bảng màu phần sinh viên:
+   - Nền kem #fff7e8 + lưới chấm bi 18px, thẻ #fffcf5, mực #291d19,
+     đỏ rượu #8b0d26, vàng #d8a63c / #ffd979, viền dày 3px, bóng cứng.
+   - Sidebar & dải ticker đen ấm #1d1411 (gradient tới #33231d + ánh đỏ rượu).
+   - Hỗ trợ theme tối qua [data-theme="dark"] dùng chung localStorage["kma-theme"].
+   - Quy ước class: tiền tố admin-, trạng thái is-, biến thể --, tối đa 2 cấp.
    ========================================================================== */
 
 .admin-root {
-  --admin-bg: var(--kma-bg);
-  --admin-bg-soft: var(--kma-bg-soft);
-  --admin-surface: var(--kma-surface);
-  --admin-surface-warm: var(--kma-surface-warm);
-  --admin-sidebar-bg: #261013;
-  --admin-sidebar-bg-2: #381419;
-  --admin-crimson: var(--kma-crimson);
-  --admin-crimson-hi: var(--kma-crimson-hi);
-  --admin-crimson-deep: var(--kma-crimson-deep);
-  --admin-crimson-soft: var(--kma-crimson-soft);
-  --admin-gold: var(--kma-gold);
-  --admin-gold-ink: var(--kma-gold-ink);
-  --admin-gold-light: var(--kma-gold-light);
-  --admin-gold-soft: var(--kma-gold-soft);
-  --admin-jade: var(--kma-jade);
-  --admin-jade-soft: var(--kma-jade-soft);
+  /* Token màu sáng (khớp mock data-red="1") */
+  --admin-bg: #fff7e8;
+  --admin-bg-soft: #f5e8d3;
+  --admin-surface: #fffcf5;
+  --admin-surface-warm: #f5e8d3;
+  --admin-ink: #291d19;
+  --admin-ink-fixed: #291d19;
+  --admin-ink-2: #3d2c26;
+  --admin-cream: #fff7e8;
+  --admin-muted: #6b594d;
+  --admin-border: #291d19;
+  --admin-shadow-color: rgba(41, 29, 25, 0.6);
+
+  /* Màu nhấn & bảng màu thẻ / chip */
+  --admin-crimson: #8b0d26;
+  --admin-crimson-hi: #a91432;
+  --admin-crimson-deep: #6b091c;
+  --admin-crimson-soft: #eba7a4;
+  --admin-gold: #d8a63c;
+  --admin-gold-light: #ffd979;
+  --admin-gold-ink: #291d19;
+  --admin-gold-soft: #ffd979;
+  --admin-jade: #3b7d40;
+  --admin-jade-soft: #c7ed9f;
   --admin-blue: #1d4ed8;
-  --admin-blue-soft: #eaf2ff;
-  --admin-ink: var(--kma-ink);
-  --admin-ink-2: var(--kma-ink-2);
-  --admin-muted: var(--kma-muted);
-  --admin-line: var(--kma-line);
-  --admin-line-strong: var(--kma-line-strong);
-  --admin-shadow: var(--kma-shadow);
-  --admin-shadow-hover: var(--kma-shadow-hover);
-  --admin-display:
-    var(--font-admin-display), var(--font-kma-display), "Lora", Georgia, serif;
+  --admin-blue-soft: #c7ecfa;
+  --admin-c1: #ffd979;
+  --admin-c2: #eba7a4;
+  --admin-c3: #c7ed9f;
+  --admin-c4: #c7ecfa;
+  --admin-dot: rgba(125, 86, 22, 0.11);
+
+  /* Sidebar & Ticker (đen ấm + ánh đỏ rượu nhẹ) */
+  --admin-sidebar-bg: #1d1411;
+  --admin-sidebar-bg-2: #33231d;
+  --admin-sidebar-glow: #8b0d26;
+  --admin-sidebar-ink: #fff7e8;
+  --admin-ticker-bg: #1d1411;
+  --admin-nav-hover: rgba(255, 247, 232, 0.11);
+  --admin-nav-icon-bg: rgba(255, 247, 232, 0.16);
+  --admin-nav-icon-ink: #fff7e8;
+  --admin-nav-act-bg: #ffd979;
+  --admin-nav-act-ink: #291d19;
+  --admin-nav-act-bd: #291d19;
+  --admin-nav-act-sh: #291d19;
+  --admin-nav-act-icon-bg: #291d19;
+  --admin-nav-act-icon-ink: #ffd979;
+  --admin-mascot-bg: rgba(255, 247, 232, 0.94);
+  --admin-mascot-bd: #291d19;
+  --admin-mascot-ink: #291d19;
+
+  /* Kiểu chữ, viền, bóng cứng & kích thước */
+  --admin-head:
+    "Arial Black", var(--font-admin-body), "Segoe UI", system-ui, sans-serif;
   --admin-body:
-    var(--font-admin-body), var(--font-kma-body), "Be Vietnam Pro", system-ui,
-    sans-serif;
-  --admin-ease: var(--kma-ease);
-  --admin-radius-card: var(--kma-radius-card);
-  --admin-radius-ctrl: var(--kma-radius-ctrl);
-  --admin-sidebar-w: 268px;
+    "Segoe UI", var(--font-admin-body), system-ui, sans-serif;
+  --admin-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --admin-bw: 3px;
+  --admin-radius-card: 0px;
+  --admin-radius-ctrl: 0px;
+  --admin-shadow: 3px 3px 0 var(--admin-shadow-color);
+  --admin-shadow-sm: 2px 2px 0 var(--admin-shadow-color);
+  --admin-shadow-hover: 4px 4px 0 var(--admin-shadow-color);
+  --admin-sidebar-w: 244px;
   --admin-header-h: 68px;
 
   position: relative;
   isolation: isolate;
   min-height: 100vh;
   background-color: var(--admin-bg);
-  background-image:
-    radial-gradient(rgba(125, 86, 22, 0.08) 1px, transparent 1px),
-    radial-gradient(
-      55% 40% at 95% 0%,
-      rgba(229, 201, 139, 0.2),
-      transparent 65%
-    ),
-    radial-gradient(
-      50% 45% at 15% 100%,
-      rgba(139, 18, 24, 0.075),
-      transparent 65%
-    );
-  background-size:
-    24px 24px,
-    100% 100%,
-    100% 100%;
+  background-image: radial-gradient(var(--admin-dot) 1.4px, transparent 1.6px);
+  background-size: 18px 18px;
+  animation: admin-drift 14s linear infinite;
   color: var(--admin-ink);
   font-family: var(--admin-body);
-  font-size: 14.5px;
-  line-height: 1.58;
+  font-size: 14px;
+  line-height: 1.5;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Quầng ánh sáng ambient ấm cho nền khu quản trị */
-.admin-root::before {
-  content: "";
-  position: fixed;
-  top: -120px;
-  right: -120px;
-  width: 440px;
-  height: 440px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(229, 201, 139, 0.24) 0%,
-    rgba(229, 201, 139, 0.05) 48%,
-    transparent 72%
-  );
-  pointer-events: none;
-  z-index: -1;
+/* Theme tối (đọc chung từ data-theme="dark" trên html qua localStorage["kma-theme"]) */
+[data-theme="dark"] .admin-root {
+  --admin-bg: #13111c;
+  --admin-bg-soft: #30212d;
+  --admin-surface: #211a26;
+  --admin-surface-warm: #30212d;
+  --admin-ink: #fff0d8;
+  --admin-ink-2: #ede0cc;
+  --admin-muted: #b8a99d;
+  --admin-border: #a97d56;
+  --admin-shadow-color: #941c36;
+
+  --admin-crimson: #b91f3c;
+  --admin-crimson-hi: #d12848;
+  --admin-crimson-deep: #8b0d26;
+  --admin-crimson-soft: #d98891;
+  --admin-gold: #dfb55e;
+  --admin-gold-light: #ffda8a;
+  --admin-gold-soft: #ffda8a;
+  --admin-jade: #71b875;
+  --admin-jade-soft: #a3db7d;
+  --admin-blue: #9ccbe0;
+  --admin-blue-soft: #9ccbe0;
+  --admin-c1: #ffda8a;
+  --admin-c2: #d98891;
+  --admin-c3: #a3db7d;
+  --admin-c4: #9ccbe0;
+  --admin-dot: rgba(255, 218, 138, 0.07);
+
+  --admin-sidebar-bg: #160e1e;
+  --admin-sidebar-bg-2: #22152e;
+  --admin-sidebar-glow: #941c36;
+  --admin-sidebar-ink: #fff7e8;
+  --admin-ticker-bg: #160e1e;
+  --admin-nav-hover: rgba(255, 255, 255, 0.1);
+  --admin-nav-icon-bg: rgba(255, 247, 232, 0.14);
+  --admin-nav-icon-ink: #fff7e8;
+  --admin-nav-act-bg: #dfb55e;
+  --admin-nav-act-ink: #291d19;
+  --admin-nav-act-bd: #fff7e8;
+  --admin-nav-act-sh: #b91f3c;
+  --admin-nav-act-icon-bg: #291d19;
+  --admin-nav-act-icon-ink: #ffda8a;
+  --admin-mascot-bg: rgba(0, 0, 0, 0.34);
+  --admin-mascot-bd: #fff7e8;
+  --admin-mascot-ink: #fff7e8;
+
+  background-image:
+    radial-gradient(
+      60% 40% at 50% 8%,
+      rgba(148, 28, 54, 0.24),
+      transparent 72%
+    ),
+    radial-gradient(var(--admin-dot) 1.4px, transparent 1.6px);
+  background-size:
+    100% 100%,
+    18px 18px;
+  animation: admin-drift-dark 14s linear infinite;
+}
+
+@keyframes admin-drift {
+  to {
+    background-position: 18px 18px;
+  }
+}
+
+@keyframes admin-drift-dark {
+  to {
+    background-position:
+      0 0,
+      18px 18px;
+  }
+}
+
+@keyframes admin-tick {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes admin-hl {
+  from {
+    background-size: 0 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+@keyframes admin-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) rotate(0.25deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+  }
+}
+
+@keyframes admin-peek {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes admin-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes admin-pulse-bar {
+  50% {
+    filter: brightness(1.18);
+  }
 }
 
 .admin-root *,
@@ -109,27 +230,49 @@
 }
 
 .admin-root ::placeholder {
-  color: #63594f;
-  opacity: 1;
+  color: var(--admin-muted);
+  opacity: 0.9;
 }
 
 .admin-root :focus-visible {
-  outline: 2px solid var(--admin-crimson);
+  outline: 3px solid var(--admin-crimson);
   outline-offset: 2px;
 }
 
-/* Chữ số chuẩn thẳng hàng (tabular lining figures) */
+[data-theme="dark"] .admin-root :focus-visible {
+  outline-color: var(--admin-gold-light);
+}
+
 .admin-num {
-  font-family: var(--admin-body);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Chuyển trang chỉ mờ nhanh (opacity 120ms, bỏ trượt 8px) */
-.admin-route-stage {
-  animation: kma-route-fade var(--kma-route-ms) ease both;
+.admin-subtext {
+  font-size: 0.78rem;
+  color: var(--admin-muted);
 }
 
-/* ---------------- Khung Layout: Sidebar trái + Header trên + Nội dung ---------------- */
+.admin-code-cell {
+  font-weight: 800;
+  color: var(--admin-crimson);
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .admin-code-cell {
+  color: var(--admin-gold-light);
+}
+
+.admin-empty-cell {
+  text-align: center;
+  padding: 24px;
+  color: var(--admin-muted);
+}
+
+.admin-route-stage {
+  animation: admin-page-in 0.42s var(--admin-ease) both;
+}
+
+/* ---------------- Khung Layout: Sidebar trái + Cột nội dung phải ---------------- */
 .admin-layout {
   display: flex;
   min-height: 100vh;
@@ -144,43 +287,32 @@
   width: var(--admin-sidebar-w);
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 20px 16px;
-  color: #fbf5eb;
-  background: linear-gradient(
-    180deg,
-    var(--admin-sidebar-bg) 0%,
-    var(--admin-sidebar-bg-2) 100%
-  );
-  border-right: 1px solid rgba(240, 214, 155, 0.16);
-  box-shadow: 6px 0 28px rgba(38, 16, 19, 0.18);
-  overflow: hidden;
-  transition: transform 0.3s var(--admin-ease);
-}
-
-/* Vân lưới mật mã & quầng sáng vàng đồng chìm góc dưới Sidebar Admin */
-.admin-sidebar::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    radial-gradient(rgba(240, 214, 155, 0.12) 1px, transparent 1px),
+  gap: 12px;
+  padding: 16px 12px;
+  color: var(--admin-sidebar-ink);
+  background:
     radial-gradient(
-      circle at 85% 92%,
-      rgba(184, 137, 58, 0.16),
-      transparent 52%
-    );
-  background-size:
-    18px 18px,
-    100% 100%;
-  opacity: 0.7;
-  pointer-events: none;
-  z-index: 0;
+      130% 55% at 0 0,
+      color-mix(in srgb, var(--admin-sidebar-glow) 55%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      90% 40% at 100% 100%,
+      color-mix(in srgb, var(--admin-sidebar-glow) 35%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(165deg, var(--admin-sidebar-bg-2), var(--admin-sidebar-bg) 70%);
+  border-right: var(--admin-bw) solid var(--admin-border);
+  box-shadow:
+    inset -1px 0 0 rgba(255, 255, 255, 0.2),
+    inset 0 0 40px color-mix(in srgb, var(--admin-sidebar-glow) 22%, transparent);
+  overflow-y: auto;
+  transition: transform 0.28s var(--admin-ease);
 }
 
-.admin-sidebar > * {
-  position: relative;
-  z-index: 1;
+[data-theme="dark"] .admin-sidebar {
+  background: var(--admin-sidebar-bg);
+  box-shadow: none;
 }
 
 .admin-sidebar-top {
@@ -188,51 +320,44 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid rgba(240, 214, 155, 0.16);
+  padding: 4px 6px 10px;
 }
 
 .admin-brand {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
 }
 
 .admin-brand-name {
-  font-family: var(--admin-display);
-  font-size: 1.12rem;
-  font-weight: 700;
-  color: #fffaf0;
-  line-height: 1.3;
+  font-family: var(--admin-head);
+  font-size: 1.38rem;
+  font-weight: 900;
+  color: var(--admin-sidebar-ink);
+  letter-spacing: -0.5px;
+  line-height: 1.1;
 }
 
-.admin-brand-name b {
-  color: var(--admin-gold-light);
-  font-weight: 700;
-}
-
-.admin-role-pill {
+.admin-brand-badge {
   display: inline-block;
-  margin-top: 2px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  font-size: 0.67rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  background: var(--admin-crimson);
-  color: #fffaf0;
-  border: 1px solid rgba(240, 214, 155, 0.36);
+  margin-left: 5px;
+  padding: 1px 7px;
+  background: var(--admin-gold-light);
+  color: var(--admin-ink-fixed);
+  font-style: normal;
+  font-size: 0.96rem;
+  font-weight: 900;
+  transform: rotate(-3deg);
+  border: 2px solid var(--admin-ink-fixed);
 }
 
 .admin-sidebar-close {
   display: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 250, 240, 0.24);
-  background: rgba(255, 250, 240, 0.08);
-  color: #fffaf0;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--admin-gold-light);
+  background: transparent;
+  color: var(--admin-gold-light);
   align-items: center;
   justify-content: center;
   cursor: pointer;
@@ -241,106 +366,142 @@
 .admin-nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   flex: 1;
-  overflow-y: auto;
 }
 
 .admin-nav-list {
-  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-}
-
-/* Một pill trượt dọc theo mục active bằng transform (600ms / 0.6s) */
-.admin-nav-pill {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: var(--admin-pill-h, 42px);
-  border-radius: var(--admin-radius-ctrl);
-  background: linear-gradient(90deg, var(--admin-crimson) 0%, #a1171e 100%);
-  border: 1px solid rgba(240, 214, 155, 0.42);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
-  transform: translate3d(0, var(--admin-pill-y, 0px), 0);
-  opacity: 0;
-  pointer-events: none;
-  z-index: 0;
-  transition:
-    transform var(--dash-indicator-ms, 600ms) cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 180ms ease;
-}
-
-.admin-nav-pill::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 7px;
-  bottom: 7px;
-  width: 3px;
-  border-radius: 999px;
-  background: var(--admin-gold-light);
-}
-
-.admin-nav-pill--ready {
-  opacity: 1;
-}
-
-.admin-nav-group {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: rgba(240, 214, 155, 0.85);
-  padding: 8px 12px 4px;
+  gap: 5px;
 }
 
 .admin-nav-link {
-  position: relative;
-  z-index: 1;
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 10px 12px;
-  border-radius: var(--admin-radius-ctrl);
-  font-size: 0.89rem;
+  gap: 10px;
+  padding: 9px 10px;
+  font-size: 0.87rem;
   font-weight: 600;
-  color: rgba(255, 250, 240, 0.86);
-  border: 1px solid transparent;
+  color: var(--admin-sidebar-ink);
+  border: var(--admin-bw) solid transparent;
+  user-select: none;
   transition:
-    background-color 200ms var(--admin-ease),
-    color 200ms var(--admin-ease),
-    transform 200ms var(--admin-ease);
+    transform 0.2s var(--admin-ease),
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.admin-nav-icon {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  background: var(--admin-nav-icon-bg);
+  color: var(--admin-nav-icon-ink);
+  flex: none;
+  transition:
+    background-color 0.2s ease,
+    transform 0.28s var(--admin-ease);
 }
 
 .admin-nav-link:hover {
-  color: #ffffff;
-  background: rgba(255, 250, 240, 0.1);
-  transform: translateY(2px);
+  transform: translateX(5px);
+  background: var(--admin-nav-hover);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--admin-sidebar-glow) 55%, transparent);
 }
 
-.admin-nav-link--active {
-  color: #ffffff;
+.admin-nav-link:hover .admin-nav-icon {
+  transform: rotate(-8deg) scale(1.1);
 }
 
-.admin-nav-link--active:hover {
-  background: transparent;
+.admin-nav-link.is-active {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--admin-nav-act-bg), #ffffff 32%),
+    var(--admin-nav-act-bg)
+  );
+  color: var(--admin-nav-act-ink);
+  font-weight: 800;
+  border-color: var(--admin-nav-act-bd);
+  transform: rotate(-1.2deg);
+  box-shadow:
+    3px 3px 0 var(--admin-nav-act-sh),
+    0 0 18px color-mix(in srgb, var(--admin-sidebar-glow) 60%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+[data-theme="dark"] .admin-nav-link.is-active {
+  background: var(--admin-nav-act-bg);
+  box-shadow: 3px 3px 0 var(--admin-nav-act-sh);
+}
+
+.admin-nav-link.is-active:hover {
+  transform: rotate(-1.2deg);
+}
+
+.admin-nav-link.is-active .admin-nav-icon {
+  background: var(--admin-nav-act-icon-bg);
+  color: var(--admin-nav-act-icon-ink);
   transform: none;
 }
 
 .admin-sidebar :focus-visible {
-  outline: 2px solid var(--admin-gold-light);
+  outline: 3px solid var(--admin-gold-light);
   outline-offset: 2px;
+}
+
+/* Thẻ MẸO + linh vật Foxy ở đáy sidebar */
+.admin-mascot {
+  margin-top: 30px;
+  padding: 12px 10px 10px;
+  border: var(--admin-bw) solid var(--admin-mascot-bd);
+  background: var(--admin-mascot-bg);
+  color: var(--admin-mascot-ink);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.4;
+  position: relative;
+}
+
+.admin-mascot::before {
+  content: "MẸO";
+  position: absolute;
+  top: -12px;
+  left: 8px;
+  padding: 2px 7px;
+  background: var(--admin-crimson);
+  color: var(--admin-cream);
+  font-size: 0.65rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  transform: rotate(-3deg);
+  border: 2px solid var(--admin-ink-fixed);
+}
+
+.admin-mascot-foxy {
+  position: absolute;
+  right: 4px;
+  top: -34px;
+  width: 44px;
+  height: 54px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(2px 2px 0 var(--admin-ink-fixed));
+  animation: admin-peek 3.2s ease-in-out infinite;
+}
+
+.admin-mascot-text {
+  margin: 0;
+  padding-right: 42px;
 }
 
 .admin-sidebar-footer {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(240, 214, 155, 0.16);
+  gap: 7px;
+  padding-top: 10px;
+  border-top: 2px dashed rgba(255, 247, 232, 0.25);
 }
 
 .admin-switch-btn {
@@ -348,50 +509,50 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 9px 12px;
-  border-radius: 11px;
-  font-size: 0.83rem;
-  font-weight: 600;
-  color: #241008;
-  background: #f5dfae;
-  border: 1px solid #e7c67b;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--admin-ink-fixed);
+  background: var(--admin-gold-light);
+  border: 2px solid var(--admin-ink-fixed);
+  box-shadow: 2px 2px 0 var(--admin-ink-fixed);
   transition:
-    transform 0.2s var(--admin-ease),
-    background-color 0.2s;
+    transform 0.14s ease,
+    box-shadow 0.14s ease;
 }
 
 .admin-switch-btn:hover {
-  background: #fff2d1;
-  transform: translateY(-1px);
+  transform: translate(-2px, -2px);
+  box-shadow: 3px 3px 0 var(--admin-ink-fixed);
 }
 
 .admin-home-btn {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  font-size: 0.83rem;
-  font-weight: 500;
-  color: rgba(255, 250, 240, 0.84);
+  padding: 7px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--admin-sidebar-ink);
+  border: 2px solid transparent;
   transition:
-    background-color 0.2s,
-    color 0.2s;
+    background-color 0.16s ease,
+    transform 0.16s ease;
 }
 
 .admin-home-btn:hover {
-  background: rgba(255, 250, 240, 0.1);
-  color: #ffffff;
+  background: var(--admin-nav-hover);
+  transform: translateX(4px);
 }
 
 .admin-backdrop {
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: rgba(24, 12, 14, 0.5);
+  background: rgba(20, 12, 10, 0.6);
 }
 
-/* ---------------- Cột phải: Header trên + Nội dung ---------------- */
+/* ---------------- Cột phải: Ticker + Header + Nội dung ---------------- */
 .admin-main-col {
   flex: 1;
   min-width: 0;
@@ -401,18 +562,41 @@
   min-height: 100vh;
 }
 
+/* Dải ticker chạy ngang trên cùng */
+.admin-ticker {
+  background: var(--admin-ticker-bg);
+  color: var(--admin-gold-light);
+  border-bottom: var(--admin-bw) solid var(--admin-border);
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.77rem;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.admin-ticker-track {
+  display: inline-block;
+  padding: 7px 0;
+  animation: admin-tick 30s linear infinite;
+}
+
+.admin-ticker-item {
+  margin: 0 22px;
+}
+
+.admin-ticker-item:nth-child(odd) {
+  color: var(--admin-cream);
+}
+
 .admin-header {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  height: var(--admin-header-h);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 0 28px;
-  background: rgba(255, 253, 249, 0.97);
-  border-bottom: 1px solid var(--admin-line);
+  gap: 12px;
+  padding: 14px 24px 0;
+  position: relative;
+  z-index: 15;
 }
 
 .admin-header-left {
@@ -424,134 +608,197 @@
 
 .admin-menu-btn {
   display: none;
-  width: 38px;
-  height: 38px;
-  border-radius: var(--admin-radius-ctrl);
-  border: 1px solid var(--admin-line-strong);
+  width: 42px;
+  height: 42px;
+  border: var(--admin-bw) solid var(--admin-border);
   background: var(--admin-surface);
   color: var(--admin-ink);
+  box-shadow: var(--admin-shadow-sm);
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  flex: none;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.admin-menu-btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--admin-shadow);
+}
+
+.admin-header-meta {
+  min-width: 0;
 }
 
 .admin-header-title {
-  font-family: var(--admin-display);
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-family: var(--admin-head);
+  font-size: 1rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.2px;
   color: var(--admin-ink);
   margin: 0;
-  line-height: 1.3;
+  line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .admin-header-sub {
-  margin: 0;
-  font-size: 0.78rem;
+  margin: 1px 0 0;
+  font-size: 0.76rem;
   color: var(--admin-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .admin-header-right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex: none;
+}
+
+.admin-icon-btn {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: var(--admin-bw) solid var(--admin-border);
+  background: var(--admin-surface);
+  color: var(--admin-ink);
+  box-shadow: var(--admin-shadow-sm);
+  cursor: pointer;
+  flex: none;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease,
+    background-color 0.12s ease;
+}
+
+.admin-icon-btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--admin-shadow);
+  background: var(--admin-gold-light);
+  color: var(--admin-ink-fixed);
+}
+
+.admin-icon-btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--admin-shadow-color);
 }
 
 .admin-user-chip {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 5px 12px 5px 6px;
-  border-radius: 999px;
-  background: var(--admin-bg-soft);
-  border: 1px solid var(--admin-line);
+  gap: 9px;
+  padding: 4px 12px 4px 4px;
+  background: var(--admin-surface);
+  border: var(--admin-bw) solid var(--admin-border);
+  box-shadow: var(--admin-shadow-sm);
 }
 
 .admin-avatar {
   width: 32px;
   height: 32px;
-  border-radius: 50%;
-  background: linear-gradient(
-    135deg,
-    var(--admin-crimson),
-    var(--admin-crimson-deep)
-  );
-  color: #ffffff;
-  font-size: 0.78rem;
-  font-weight: 700;
+  background: var(--admin-gold);
+  border: 2px solid var(--admin-border);
+  color: var(--admin-ink-fixed);
+  font-size: 0.75rem;
+  font-weight: 900;
   display: grid;
   place-items: center;
+  flex: none;
+}
+
+.admin-user-meta {
+  line-height: 1.2;
+}
+
+.admin-user-name {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--admin-ink);
+}
+
+.admin-user-email {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--admin-muted);
 }
 
 .admin-content {
   flex: 1;
   width: 100%;
-  max-width: 1320px;
+  max-width: 1340px;
   margin: 0 auto;
-  padding: 26px 28px 52px;
+  padding: 18px 24px 56px;
 }
 
 .admin-stack {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
 }
 
-/* ---------------- Thẻ, Nút, Badge, Input (bo 16px/10px, đổ bóng ấm đa tầng + ánh kim) ---------------- */
+/* ---------------- Tiêu đề trang (Arial Black + highlight quét vàng) ---------------- */
+.admin-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-page-title {
+  font-family: var(--admin-head);
+  font-size: clamp(1.38rem, 2.5vw, 1.75rem);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.3px;
+  color: var(--admin-ink);
+  margin: 0 0 4px;
+  line-height: 1.22;
+}
+
+.admin-page-title span {
+  background-image: linear-gradient(var(--admin-gold), var(--admin-gold));
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  color: var(--admin-ink-fixed);
+  padding: 1px 8px;
+  margin: 0 -2px;
+  display: inline-block;
+  animation: admin-hl 0.6s var(--admin-ease) both;
+}
+
+.admin-page-desc {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--admin-muted);
+}
+
+/* ---------------- Thẻ Card Neo-brutalism ---------------- */
 .admin-card {
   position: relative;
+  min-width: 0;
   background: var(--admin-surface);
-  border: 1px solid var(--admin-line);
+  border: var(--admin-bw) solid var(--admin-border);
   border-radius: var(--admin-radius-card);
-  padding: 20px;
+  padding: 16px;
   box-shadow: var(--admin-shadow);
   transition:
-    transform var(--kma-hover-ms) var(--admin-ease),
-    border-color var(--kma-hover-ms) var(--admin-ease),
-    box-shadow 240ms ease;
+    transform 0.2s var(--admin-ease),
+    box-shadow 0.2s var(--admin-ease);
 }
 
-.admin-card--hover:not(.kma-tilt-card) {
-  overflow: hidden;
-}
-
-.admin-card--hover:not(.kma-tilt-card)::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 16px;
-  right: 16px;
-  height: 2.5px;
-  border-radius: 0 0 999px 999px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--admin-gold) 25%,
-    var(--admin-crimson) 50%,
-    var(--admin-gold) 75%,
-    transparent
-  );
-  transform: scaleX(0);
-  transform-origin: center;
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 200ms ease;
-}
-
-.admin-card--hover:not(.kma-tilt-card):hover {
-  transform: translateY(-2px);
-  border-color: var(--admin-line-strong);
+.admin-card:hover {
+  transform: translate(-3px, -3px);
   box-shadow: var(--admin-shadow-hover);
-}
-
-.admin-card--hover:not(.kma-tilt-card):hover::after {
-  transform: scaleX(1);
-  opacity: 1;
 }
 
 .admin-card-head {
@@ -559,267 +806,294 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 10px;
+  margin-bottom: 14px;
 }
 
 .admin-card-title {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  font-family: var(--admin-display);
-  font-size: 1.14rem;
-  font-weight: 700;
-  line-height: 1.32;
-  color: var(--admin-ink);
-  margin: 0;
-}
-
-.admin-page-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.admin-page-title {
-  font-family: var(--admin-display);
-  font-size: clamp(1.45rem, 2.4vw, 1.9rem);
-  font-weight: 700;
-  color: var(--admin-ink);
-  margin: 0 0 4px;
-  line-height: 1.3;
-}
-
-.admin-page-title span {
-  color: var(--admin-crimson);
-}
-
-.admin-page-desc {
-  margin: 0;
+  gap: 8px;
+  font-family: var(--admin-head);
   font-size: 0.9rem;
-  color: var(--admin-muted);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  line-height: 1.3;
+  color: var(--admin-ink);
+  margin: 0;
 }
 
+.admin-card-title::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  background: var(--admin-crimson);
+  border: 2px solid var(--admin-border);
+  transform: rotate(45deg);
+  flex: none;
+}
+
+.admin-card-icon {
+  color: var(--admin-crimson);
+  flex: none;
+}
+
+[data-theme="dark"] .admin-card-icon {
+  color: var(--admin-gold-light);
+}
+
+/* ---------------- Nút bấm cứng ---------------- */
 .admin-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 9px 16px;
-  border-radius: 999px;
-  font-size: 0.86rem;
-  font-weight: 600;
-  border: 1px solid var(--admin-line-strong);
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--admin-radius-ctrl);
+  border: var(--admin-bw) solid var(--admin-border);
   background: var(--admin-surface);
   color: var(--admin-ink);
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
   cursor: pointer;
+  box-shadow: var(--admin-shadow-sm);
   transition:
-    transform 0.2s var(--admin-ease),
-    background-color 0.2s var(--admin-ease),
-    border-color 0.2s var(--admin-ease),
-    color 0.2s var(--admin-ease),
-    box-shadow 0.2s var(--admin-ease);
+    transform 0.12s ease,
+    box-shadow 0.12s ease,
+    background-color 0.12s ease,
+    color 0.12s ease;
 }
 
 .admin-btn:hover {
-  transform: translateY(-1px);
-  border-color: var(--admin-crimson);
-  color: var(--admin-crimson);
-  background: var(--admin-crimson-soft);
+  transform: translate(-2px, -2px);
+  box-shadow: var(--admin-shadow);
 }
 
 .admin-btn:active {
-  transform: translateY(0) scale(0.98);
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--admin-shadow-color);
 }
 
 .admin-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
   transform: none;
+  box-shadow: none;
 }
 
 .admin-btn--primary {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(
-    135deg,
-    var(--admin-crimson-hi),
-    var(--admin-crimson)
-  );
-  color: #ffffff;
-  border-color: var(--admin-crimson);
-  box-shadow: 0 8px 18px rgba(139, 18, 24, 0.22);
-}
-
-/* Vệt sáng ánh kim nghiêng lướt qua nút CTA chính Admin khi hover */
-.admin-btn--primary::after {
-  content: "";
-  position: absolute;
-  top: -20%;
-  left: -45%;
-  width: 38%;
-  height: 140%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 248, 232, 0.32),
-    transparent
-  );
-  transform: translate3d(-120%, 0, 0) skewX(-24deg);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    transform 560ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 180ms ease;
+  background: var(--admin-gold);
+  color: var(--admin-ink-fixed);
 }
 
 .admin-btn--primary:hover {
-  background: linear-gradient(
-    135deg,
-    var(--admin-crimson),
-    var(--admin-crimson-deep)
-  );
-  color: #ffffff;
-  border-color: var(--admin-crimson-deep);
+  background: var(--admin-gold-light);
+  color: var(--admin-ink-fixed);
 }
 
-.admin-btn--primary:hover::after {
-  transform: translate3d(420%, 0, 0) skewX(-24deg);
-  opacity: 1;
+.admin-btn--crimson {
+  background: var(--admin-crimson);
+  color: var(--admin-cream);
+}
+
+.admin-btn--crimson:hover {
+  background: var(--admin-crimson-hi);
+  color: var(--admin-cream);
 }
 
 .admin-btn--jade {
-  background: var(--admin-jade);
-  color: #ffffff;
-  border-color: var(--admin-jade);
+  background: var(--admin-c3);
+  color: var(--admin-ink-fixed);
 }
 
 .admin-btn--jade:hover {
-  background: #115335;
-  color: #ffffff;
-  border-color: #115335;
+  filter: brightness(0.95);
 }
 
 .admin-btn--danger {
-  background: #fef2f2;
-  color: #991b1b;
-  border-color: #dc2626;
+  background: var(--admin-c2);
+  color: var(--admin-ink-fixed);
 }
 
 .admin-btn--danger:hover {
-  background: #991b1b;
-  color: #ffffff;
-  border-color: #991b1b;
+  background: var(--admin-crimson);
+  color: var(--admin-cream);
 }
 
 .admin-btn--sm {
-  padding: 6px 12px;
-  font-size: 0.8rem;
+  padding: 5px 10px;
+  font-size: 0.77rem;
+  border-width: 2px;
+  box-shadow: 1px 1px 0 var(--admin-shadow-color);
 }
 
+.admin-btn--sm:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 2px 2px 0 var(--admin-shadow-color);
+}
+
+.admin-btn--sm:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--admin-shadow-color);
+}
+
+/* ---------------- Nhãn Badge / Chip ---------------- */
 .admin-badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  background: var(--admin-bg-soft);
-  color: var(--admin-ink-2);
-  border: 1px solid var(--admin-line);
+  padding: 2px 9px;
+  border-radius: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+  background: var(--admin-surface-warm);
+  color: var(--admin-ink);
+  border: 2px solid var(--admin-border);
+  transform: rotate(-1.5deg);
 }
 
 .admin-badge--crimson {
   background: var(--admin-crimson);
-  color: #ffffff;
-  border-color: var(--admin-crimson);
+  color: var(--admin-cream);
+  border-color: var(--admin-ink-fixed);
 }
 
 .admin-badge--crimson-soft {
-  background: var(--admin-crimson-soft);
-  color: var(--admin-crimson);
-  border-color: rgba(139, 18, 24, 0.34);
+  background: var(--admin-c2);
+  color: var(--admin-ink-fixed);
+  border-color: var(--admin-ink-fixed);
 }
 
 .admin-badge--gold {
-  background: var(--admin-gold-soft);
-  color: var(--admin-gold-ink);
-  border-color: rgba(125, 86, 22, 0.35);
+  background: var(--admin-c1);
+  color: var(--admin-ink-fixed);
+  border-color: var(--admin-ink-fixed);
 }
 
 .admin-badge--jade {
-  background: var(--admin-jade-soft);
-  color: var(--admin-jade);
-  border-color: rgba(21, 104, 67, 0.34);
+  background: var(--admin-c3);
+  color: var(--admin-ink-fixed);
+  border-color: var(--admin-ink-fixed);
 }
 
 .admin-badge--blue {
-  background: var(--admin-blue-soft);
-  color: var(--admin-blue);
-  border-color: rgba(29, 78, 216, 0.32);
+  background: var(--admin-c4);
+  color: var(--admin-ink-fixed);
+  border-color: var(--admin-ink-fixed);
 }
 
+/* ---------------- Input, Select, Textarea & Form ---------------- */
 .admin-input,
 .admin-select,
 .admin-textarea {
   width: 100%;
-  padding: 9px 12px;
-  border-radius: 11px;
-  border: 1px solid var(--admin-line-strong);
-  background: #ffffff;
+  padding: 8px 11px;
+  border-radius: 0;
+  border: var(--admin-bw) solid var(--admin-border);
+  background: var(--admin-surface-warm);
   color: var(--admin-ink);
-  font-size: 0.88rem;
+  font-size: 0.84rem;
+  font-weight: 500;
   outline: none;
   transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
+    box-shadow 0.14s ease,
+    transform 0.14s ease;
+}
+
+.admin-input--compact,
+.admin-select--compact {
+  padding: 5px 9px;
+  border-width: 2px;
+  font-size: 0.8rem;
+}
+
+.admin-select option {
+  background: var(--admin-surface);
+  color: var(--admin-ink);
 }
 
 .admin-input:focus,
 .admin-select:focus,
 .admin-textarea:focus {
-  border-color: var(--admin-crimson);
-  box-shadow: 0 0 0 3px rgba(139, 18, 24, 0.12);
+  outline: none;
+  box-shadow: 3px 3px 0 var(--admin-crimson);
+  transform: translate(-2px, -2px);
 }
 
 .admin-field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .admin-label {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--admin-ink-2);
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+  color: var(--admin-muted);
+}
+
+.admin-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 210px;
+}
+
+.admin-search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--admin-muted);
+  pointer-events: none;
+}
+
+.admin-search-input {
+  padding-left: 36px;
 }
 
 .admin-toast {
-  padding: 11px 16px;
-  border-radius: 12px;
-  background: var(--admin-jade-soft);
-  border: 1px solid var(--admin-jade);
-  color: #104e31;
-  font-size: 0.86rem;
-  font-weight: 600;
+  padding: 10px 14px;
+  border-radius: 0;
+  background: var(--admin-gold-light);
+  border: var(--admin-bw) solid var(--admin-ink-fixed);
+  box-shadow: 3px 3px 0 var(--admin-shadow-color);
+  color: var(--admin-ink-fixed);
+  font-size: 0.84rem;
+  font-weight: 800;
 }
 
 .admin-note-banner {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 13px 16px;
-  border-radius: 14px;
-  background: var(--admin-gold-soft);
-  border: 1px solid rgba(125, 86, 22, 0.42);
-  color: #5b3e0d;
-  font-size: 0.86rem;
+  padding: 12px 14px;
+  border-radius: 0;
+  background: var(--admin-c1);
+  border: var(--admin-bw) solid var(--admin-ink-fixed);
+  box-shadow: 3px 3px 0 var(--admin-shadow-color);
+  color: var(--admin-ink-fixed);
+  font-size: 0.84rem;
 }
 
-/* ---------------- Lưới thống kê & Biểu đồ (/admin) ---------------- */
+.admin-alert-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 0;
+  background: var(--admin-c2);
+  border: var(--admin-bw) solid var(--admin-ink-fixed);
+  box-shadow: 3px 3px 0 var(--admin-shadow-color);
+  color: var(--admin-ink-fixed);
+  font-size: 0.84rem;
+}
+
+/* ---------------- Lưới thống kê KPI (/admin) ---------------- */
 .admin-stats-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -828,102 +1102,459 @@
 
 .admin-stat-card {
   display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 14px;
+  color: var(--admin-ink-fixed);
+  overflow: visible;
+  transition:
+    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.2s ease;
+}
+
+.admin-stat-card--c1 {
+  background: var(--admin-c1);
+}
+
+.admin-stat-card--c2 {
+  background: var(--admin-c2);
+}
+
+.admin-stat-card--c3 {
+  background: var(--admin-c3);
+}
+
+.admin-stat-card--c4 {
+  background: var(--admin-c4);
+}
+
+.admin-stat-card:hover {
+  transform: translate(-5px, -6px) rotate(-1.2deg);
+  box-shadow: 6px 7px 0 var(--admin-shadow-color);
+}
+
+.admin-stat-card:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--admin-shadow-color);
+}
+
+.admin-stat-sticker {
+  position: absolute;
+  top: -12px;
+  right: 12px;
+  padding: 2px 8px;
+  background: var(--admin-ink-fixed);
+  color: var(--admin-gold-light);
+  border: 2px solid var(--admin-ink-fixed);
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  transform: rotate(4deg);
+}
+
+.admin-stat-sticker--alt {
+  background: var(--admin-cream);
+  color: var(--admin-ink-fixed);
+  transform: rotate(-5deg);
+}
+
+.admin-stat-head {
+  display: inline-flex;
   align-items: center;
-  gap: 14px;
-}
-
-.admin-stat-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
-  background: var(--admin-gold-soft);
-  color: var(--admin-gold-ink);
-  flex: none;
-  transition: transform 280ms var(--kma-spring);
-}
-
-.admin-stat-card:hover .admin-stat-icon {
-  transform: scale(1.09) rotate(-3deg);
-}
-
-.admin-stat-icon--crimson {
-  background: var(--admin-crimson-soft);
-  color: var(--admin-crimson);
-}
-
-.admin-stat-icon--jade {
-  background: var(--admin-jade-soft);
-  color: var(--admin-jade);
-}
-
-.admin-stat-icon--blue {
-  background: var(--admin-blue-soft);
-  color: var(--admin-blue);
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.45px;
+  color: var(--admin-ink-fixed);
 }
 
 .admin-stat-value {
-  font-family: var(--admin-body);
+  font-family: var(--admin-head);
   font-variant-numeric: tabular-nums lining-nums;
-  font-size: 1.65rem;
-  font-weight: 700;
-  line-height: 1.25;
-  color: var(--admin-ink);
+  font-size: 2.25rem;
+  font-weight: 900;
+  line-height: 1.04;
+  letter-spacing: -1px;
+  color: var(--admin-ink-fixed);
+  margin: 4px 0 2px;
+}
+
+.admin-stat-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .admin-stat-label {
-  font-size: 0.81rem;
-  color: var(--admin-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--admin-ink-fixed);
 }
 
+.admin-stat-spark {
+  display: flex;
+  gap: 3px;
+  align-items: flex-end;
+  height: 26px;
+  flex: none;
+}
+
+.admin-stat-spark-bar {
+  width: 6px;
+  background: var(--admin-ink-fixed);
+  transform-origin: bottom;
+  animation: admin-grow 0.75s var(--admin-ease) both;
+}
+
+/* ---------------- Biểu đồ (/admin) ---------------- */
 .admin-charts-grid {
   display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 20px;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 18px;
+}
+
+.admin-chart-toggle {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.admin-chart-toggle-btn {
+  padding: 3px 9px;
+  border: 2px solid var(--admin-border);
+  background: var(--admin-surface);
+  color: var(--admin-ink);
+  font-size: 0.73rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.admin-chart-toggle-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 1px 1px 0 var(--admin-shadow-color);
+}
+
+.admin-chart-toggle-btn.is-active {
+  background: var(--admin-gold);
+  color: var(--admin-ink-fixed);
+  box-shadow: 1px 1px 0 var(--admin-shadow-color);
+}
+
+.admin-bar-chart {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  height: 184px;
+  padding-top: 8px;
+}
+
+.admin-bar-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.admin-bar-plot {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  border-bottom: var(--admin-bw) solid var(--admin-border);
+}
+
+.admin-bar-val {
+  font-family: var(--admin-head);
+  font-size: 0.76rem;
+  font-weight: 900;
+  font-style: normal;
+  text-align: center;
+  margin-bottom: 3px;
+  color: var(--admin-ink);
+}
+
+.admin-bar-rect {
+  background: var(--admin-ink);
+  border: 2px solid var(--admin-border);
+  border-bottom: 0;
+  transform-origin: bottom;
+  animation: admin-grow 0.8s var(--admin-ease) both;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.admin-bar-col.is-peak .admin-bar-rect {
+  background: var(--admin-crimson);
+  animation:
+    admin-grow 0.8s var(--admin-ease) both,
+    admin-pulse-bar 2.4s 1.2s ease-in-out infinite;
+}
+
+.admin-bar-col:hover .admin-bar-rect {
+  background: var(--admin-gold);
+  transform: translateY(-4px);
+}
+
+.admin-bar-label {
+  height: 28px;
+  text-align: center;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--admin-muted);
+  padding-top: 5px;
+}
+
+.admin-line-svg {
+  width: 100%;
+  height: 184px;
+  overflow: visible;
+  display: block;
+}
+
+.admin-line-grid {
+  stroke: var(--admin-border);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+  opacity: 0.35;
+}
+
+.admin-line-base {
+  stroke: var(--admin-border);
+  stroke-width: 3;
+}
+
+.admin-line-path {
+  fill: none;
+  stroke: var(--admin-ink);
+  stroke-width: 3.5;
+  stroke-linejoin: miter;
+}
+
+.admin-line-pt {
+  fill: var(--admin-surface);
+  stroke: var(--admin-border);
+  stroke-width: 3;
+}
+
+.admin-line-pt--peak {
+  fill: var(--admin-crimson);
+}
+
+.admin-line-val {
+  font-size: 11.5px;
+  font-weight: 800;
+  fill: var(--admin-ink);
+}
+
+.admin-line-axis {
+  font-size: 11.5px;
+  font-weight: 800;
+  fill: var(--admin-muted);
+}
+
+.admin-donut-layout {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 18px;
+  align-items: center;
+}
+
+.admin-donut-wrap {
+  position: relative;
+  width: 136px;
+  height: 136px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: var(--admin-bw) solid var(--admin-border);
+  background: var(--admin-surface-warm);
+}
+
+.admin-donut-center {
+  position: absolute;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  border: var(--admin-bw) solid var(--admin-border);
+  background: var(--admin-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.admin-donut-total {
+  font-family: var(--admin-head);
+  font-size: 1rem;
+  font-weight: 900;
+  color: var(--admin-ink);
+}
+
+.admin-donut-sub {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--admin-muted);
+  text-transform: uppercase;
+}
+
+.admin-donut-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-donut-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  margin-bottom: 4px;
+}
+
+.admin-donut-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+  color: var(--admin-ink);
+}
+
+.admin-donut-swatch {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--admin-border);
+  flex: none;
 }
 
 .admin-bar-track {
   width: 100%;
-  height: 10px;
-  border-radius: 999px;
-  background: #ede3d3;
+  height: 11px;
+  border-radius: 0;
+  border: 2px solid var(--admin-border);
+  background: var(--admin-surface-warm);
   overflow: hidden;
 }
 
 .admin-bar-fill {
   height: 100%;
-  border-radius: inherit;
   transition: width 0.45s var(--admin-ease);
+}
+
+/* ---------------- Khối Tổng quan: Cần xử lý & Tin kéo về ---------------- */
+.admin-todo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.admin-todo-box {
+  display: block;
+  padding: 12px 14px;
+  border: var(--admin-bw) solid var(--admin-ink-fixed);
+  box-shadow: 2px 2px 0 var(--admin-shadow-color);
+  color: var(--admin-ink-fixed);
+  transition:
+    transform 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.admin-todo-box--crimson {
+  background: var(--admin-c2);
+}
+
+.admin-todo-box--gold {
+  background: var(--admin-c1);
+}
+
+.admin-todo-box:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 3px 3px 0 var(--admin-shadow-color);
+}
+
+.admin-todo-num {
+  display: block;
+  font-family: var(--admin-head);
+  font-size: 1.45rem;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--admin-ink-fixed);
+}
+
+.admin-todo-label {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--admin-ink-fixed);
+}
+
+.admin-feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-feed-item {
+  padding: 11px 12px;
+  background: var(--admin-surface-warm);
+  border: 2px solid var(--admin-border);
+  border-left: 5px solid var(--admin-crimson);
+  transition: transform 0.14s ease;
+}
+
+.admin-feed-item:hover {
+  transform: translateX(3px);
+}
+
+.admin-feed-title {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--admin-ink);
+  margin-bottom: 3px;
 }
 
 /* ---------------- Bảng & Form chung ---------------- */
 .admin-table-wrap {
   overflow-x: auto;
-  border-radius: 14px;
-  border: 1px solid var(--admin-line);
+  border-radius: 0;
+  border: var(--admin-bw) solid var(--admin-border);
+  background: var(--admin-surface);
 }
 
 .admin-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.87rem;
+  font-size: 0.84rem;
 }
 
 .admin-table th {
   text-align: left;
-  padding: 11px 12px;
-  font-size: 0.77rem;
-  font-weight: 700;
-  color: var(--admin-ink-2);
-  background: var(--admin-bg-soft);
-  border-bottom: 1px solid var(--admin-line);
+  padding: 9px 11px;
+  font-size: 0.73rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--admin-ink);
+  background: var(--admin-surface-warm);
+  border-bottom: var(--admin-bw) solid var(--admin-border);
   white-space: nowrap;
 }
 
 .admin-table td {
-  padding: 10px 12px;
-  border-bottom: 1px solid #f0e7d9;
+  padding: 9px 11px;
+  border-bottom: 2px dashed var(--admin-border);
   vertical-align: middle;
 }
 
@@ -931,10 +1562,22 @@
   border-bottom: 0;
 }
 
+.admin-table tbody tr {
+  transition: background-color 0.14s ease;
+}
+
+.admin-table tbody tr:hover {
+  background: color-mix(in srgb, var(--admin-gold) 30%, transparent);
+}
+
+.admin-table tbody tr:hover td:first-child {
+  box-shadow: inset 5px 0 0 var(--admin-crimson);
+}
+
 .admin-two-col {
   display: grid;
   grid-template-columns: 1.45fr 1fr;
-  gap: 20px;
+  gap: 18px;
   align-items: start;
 }
 
@@ -955,40 +1598,185 @@
   gap: 10px;
 }
 
+.admin-toolbar--between {
+  justify-content: space-between;
+}
+
+.admin-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-actions--end {
+  justify-content: flex-end;
+}
+
 .admin-chip-group {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 7px;
 }
 
 .admin-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  border: 1px solid var(--admin-line-strong);
+  padding: 6px 12px;
+  border-radius: 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+  border: var(--admin-bw) solid var(--admin-border);
   background: var(--admin-surface);
-  color: var(--admin-ink-2);
+  color: var(--admin-ink);
   cursor: pointer;
-  transition: all 0.2s var(--admin-ease);
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease,
+    background-color 0.12s ease;
 }
 
 .admin-chip:hover {
-  border-color: var(--admin-crimson);
-  color: var(--admin-crimson);
+  transform: translate(-1px, -1px);
+  box-shadow: var(--admin-shadow-sm);
 }
 
 .admin-chip--active {
-  background: var(--admin-crimson);
-  border-color: var(--admin-crimson);
-  color: #ffffff;
+  background: var(--admin-gold);
+  color: var(--admin-ink-fixed);
+  box-shadow: var(--admin-shadow-sm);
 }
 
-/* ---------------- Responsive ---------------- */
-@media (max-width: 1160px) {
+/* ---------------- Thẻ nguồn tin & thông báo dạy bù ---------------- */
+.admin-subcard {
+  padding: 12px;
+  background: var(--admin-surface-warm);
+  border: 2px solid var(--admin-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-subcard-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-divider-section {
+  padding-top: 14px;
+  border-top: 2px dashed var(--admin-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-inline-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--admin-ink);
+}
+
+.admin-url-text {
+  font-size: 0.76rem;
+  color: var(--admin-muted);
+  word-break: break-all;
+}
+
+.admin-notice-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 2px;
+}
+
+.admin-notice-body {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--admin-muted);
+}
+
+/* ---------------- Đồng bộ component ui dùng chung bên trong .admin-root ---------------- */
+.admin-root .kma-seg-tabs {
+  border-radius: 0;
+  padding: 0;
+  gap: 6px;
+  background: transparent;
+  border: 0;
+}
+
+.admin-root .kma-seg-pill {
+  display: none;
+}
+
+.admin-root .kma-seg-btn {
+  border-radius: 0;
+  border: var(--admin-bw) solid var(--admin-border);
+  background: var(--admin-surface);
+  color: var(--admin-ink);
+  font-weight: 800;
+  font-size: 0.79rem;
+  padding: 6px 12px;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease,
+    background-color 0.12s ease;
+}
+
+.admin-root .kma-seg-btn:hover {
+  color: var(--admin-ink);
+  transform: translate(-1px, -1px);
+  box-shadow: var(--admin-shadow-sm);
+}
+
+.admin-root .kma-seg-btn--active,
+.admin-root .kma-seg-btn--active:hover {
+  background: var(--admin-gold);
+  color: var(--admin-ink-fixed);
+  box-shadow: var(--admin-shadow-sm);
+}
+
+.admin-root .kma-state-box,
+.admin-root .kma-skeleton-card {
+  border-radius: 0;
+  border: var(--admin-bw) solid var(--admin-border);
+  background: var(--admin-surface);
+  box-shadow: var(--admin-shadow);
+  color: var(--admin-ink);
+}
+
+.admin-root .kma-state-title {
+  font-family: var(--admin-head);
+  text-transform: uppercase;
+  color: var(--admin-ink);
+}
+
+.admin-root .kma-state-desc {
+  color: var(--admin-muted);
+}
+
+.admin-root .kma-state-btn {
+  border-radius: 0;
+  border: var(--admin-bw) solid var(--admin-border);
+  background: var(--admin-gold);
+  color: var(--admin-ink-fixed);
+  font-weight: 800;
+  box-shadow: var(--admin-shadow-sm);
+}
+
+.admin-root .kma-skeleton-line,
+.admin-root .kma-skeleton-block {
+  border-radius: 0;
+  background: var(--admin-surface-warm);
+}
+
+/* ---------------- Responsive (360 / 390 / 430 / 768 / 820 / 1024 / 1280) ---------------- */
+@media (max-width: 1180px) {
   .admin-stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -999,13 +1787,16 @@
   }
 }
 
-@media (max-width: 880px) {
+/* Dưới 1024px: sidebar dạng ngăn kéo, không tạo vùng cuộn lồng */
+@media (max-width: 1023px) {
   .admin-sidebar {
     transform: translateX(-100%);
+    overflow-y: visible;
   }
 
-  .admin-sidebar--open {
+  .admin-sidebar.is-open {
     transform: translateX(0);
+    overflow-y: auto;
   }
 
   .admin-sidebar-close,
@@ -1018,15 +1809,20 @@
   }
 
   .admin-header {
-    padding: 0 16px;
+    padding: 12px 16px 0;
   }
 
   .admin-content {
-    padding: 18px 16px 40px;
+    padding: 14px 16px 40px;
   }
 
   .admin-header-sub,
-  .admin-header-role-pill,
+  .admin-header-role-pill {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
   .admin-user-meta {
     display: none;
   }
@@ -1035,44 +1831,72 @@
     padding: 4px;
   }
 
-  .admin-header-title {
-    font-size: 1.05rem;
+  .admin-donut-layout {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .admin-donut-legend {
+    width: 100%;
   }
 }
 
 @media (max-width: 600px) {
   .admin-stats-grid,
-  .admin-form-grid {
+  .admin-form-grid,
+  .admin-todo-grid {
     grid-template-columns: 1fr;
+  }
+
+  .admin-header-title {
+    font-size: 0.9rem;
+  }
+
+  .admin-card {
+    padding: 14px;
+  }
+
+  .admin-stat-value {
+    font-size: 1.95rem;
   }
 }
 
+/* ---------------- Tôn trọng prefers-reduced-motion ---------------- */
 @media (prefers-reduced-motion: reduce) {
   .admin-root,
+  [data-theme="dark"] .admin-root,
   .admin-root *,
   .admin-root *::before,
   .admin-root *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 
-  .admin-route-stage {
-    animation: none !important;
+  .admin-page-title span {
+    background-size: 100% 100% !important;
   }
 
-  .admin-nav-pill {
-    transition: none !important;
+  .admin-ticker-track {
+    transform: none !important;
   }
 
-  .admin-card--hover:hover,
+  .admin-card:hover,
+  .admin-stat-card:hover,
+  .admin-stat-card:active,
   .admin-btn:hover,
   .admin-btn:active,
+  .admin-icon-btn:hover,
+  .admin-icon-btn:active,
   .admin-nav-link:hover,
   .admin-switch-btn:hover,
-  .admin-stat-card:hover .admin-stat-icon,
-  .admin-btn--primary:hover::after {
+  .admin-home-btn:hover,
+  .admin-todo-box:hover,
+  .admin-feed-item:hover,
+  .admin-input:focus,
+  .admin-select:focus,
+  .admin-textarea:focus,
+  .admin-chip:hover {
     transform: none !important;
   }
 }

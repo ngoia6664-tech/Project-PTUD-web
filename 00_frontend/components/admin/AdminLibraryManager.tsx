@@ -174,7 +174,7 @@ export default function AdminLibraryManager({
                 <tr key={doc.id}>
                   <td>
                     <strong style={{ display: "block" }}>{doc.title}</strong>
-                    <span className="admin-num" style={{ fontSize: "0.75rem", color: "#5c5249" }}>
+                    <span className="admin-num admin-subtext">
                       Ngày gửi: {doc.uploadedAt}
                     </span>
                   </td>
@@ -199,7 +199,7 @@ export default function AdminLibraryManager({
                     </span>
                   </td>
                   <td>
-                    <div style={{ display: "flex", gap: 6 }}>
+                    <div className="admin-actions">
                       {doc.status === "pending" && (
                         <button
                           type="button"
