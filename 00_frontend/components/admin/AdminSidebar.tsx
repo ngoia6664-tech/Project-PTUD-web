@@ -5,7 +5,6 @@ import {
   useCallback,
   useState,
 } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -16,18 +15,15 @@ import {
   Home,
   LayoutDashboard,
   Newspaper,
-  SlidersHorizontal,
   ChevronsLeft,
   ChevronsRight,
   Users,
   X,
 } from "lucide-react";
-import { MOCK_ADMIN_OVERVIEW_RESPONSE } from "@/lib/mock/admin";
 
 /**
  * Thanh sidebar trái của khu vực Quản trị (/admin):
  * - 7 mục điều hướng quản trị có aria-current="page" với ô icon vuông và mục active nghiêng nhẹ.
- * - Thẻ MẸO kèm linh vật Foxy ở đáy sidebar.
  * - Dưới 1024px thu gọn thành ngăn kéo (drawer).
  */
 
@@ -38,14 +34,14 @@ interface AdminSidebarProps {
   onToggleCollapsed?: () => void;
 }
 
+// 6 mục; /admin/grading chuyển hướng sang tab Thang điểm của Học vụ nên tính chung mục Học vụ
 const ADMIN_NAV_ITEMS = [
-  { href: "/admin", label: "Tổng quan", icon: LayoutDashboard, exact: true },
-  { href: "/admin/news", label: "Tin tức & nguồn", icon: Newspaper, exact: false },
-  { href: "/admin/schedule", label: "Lịch học chung", icon: CalendarDays, exact: false },
-  { href: "/admin/users", label: "Người dùng", icon: Users, exact: false },
-  { href: "/admin/courses", label: "Môn học & CTĐT", icon: BookOpen, exact: false },
-  { href: "/admin/library", label: "Thư viện tài liệu", icon: FolderKanban, exact: false },
-  { href: "/admin/grading", label: "Cấu hình thang điểm", icon: SlidersHorizontal, exact: false },
+  { href: "/admin", label: "Tổng quan", icon: LayoutDashboard, exact: true, also: [] },
+  { href: "/admin/news", label: "Tin tức", icon: Newspaper, exact: false, also: [] },
+  { href: "/admin/users", label: "Người dùng", icon: Users, exact: false, also: [] },
+  { href: "/admin/courses", label: "Học vụ", icon: BookOpen, exact: false, also: ["/admin/grading"] },
+  { href: "/admin/library", label: "Thư viện", icon: FolderKanban, exact: false, also: [] },
+  { href: "/admin/schedule", label: "Lịch lớp", icon: CalendarDays, exact: false, also: [] },
 ];
 
 export default function AdminSidebar({
@@ -68,7 +64,9 @@ export default function AdminSidebar({
 
   const isItemActive = useCallback(
     (item: (typeof ADMIN_NAV_ITEMS)[number], targetPath = effectivePath) =>
-      item.exact ? targetPath === item.href : targetPath.startsWith(item.href),
+      item.exact
+        ? targetPath === item.href
+        : [item.href, ...item.also].some((href) => targetPath.startsWith(href)),
     [effectivePath],
   );
 
@@ -90,7 +88,6 @@ export default function AdminSidebar({
     [isItemActive, onClose, pathname],
   );
 
-  const pendingDocs = MOCK_ADMIN_OVERVIEW_RESPONSE.data.pendingDocumentsCount;
 
   return (
     <aside
@@ -157,19 +154,6 @@ export default function AdminSidebar({
         </div>
       </nav>
 
-      <div className="admin-mascot">
-        <Image
-          src="/foxy/frames/stand-read/01.webp"
-          alt=""
-          width={44}
-          height={54}
-          className="admin-mascot-foxy"
-          aria-hidden="true"
-        />
-        <p className="admin-mascot-text">
-          {pendingDocs} tài liệu đang chờ duyệt. Làm xong rồi nghỉ tay nhé!
-        </p>
-      </div>
 
       <div className="admin-sidebar-footer">
         <Link href="/dashboard" className="admin-switch-btn" data-tooltip="Sang Dashboard SV" onClick={onClose}>

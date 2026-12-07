@@ -108,3 +108,33 @@ export function foxyReply(input: string): FoxyAnswer {
 
   return { text: pick(FALLBACKS), links: [L.schedule, L.gpaCalc, L.library] };
 }
+
+const A = {
+  overview: { href: "/admin", label: "Tổng quan" },
+  news: { href: "/admin/news", label: "Tin tức" },
+  users: { href: "/admin/users", label: "Người dùng" },
+  courses: { href: "/admin/courses", label: "Học vụ" },
+  library: { href: "/admin/library?status=pending", label: "Tài liệu chờ duyệt" },
+  schedule: { href: "/admin/schedule", label: "Lịch lớp" },
+};
+
+export const ADMIN_FOXY_GREETING: FoxyAnswer = {
+  text: "Chào quản trị viên, mình là Foxy. Mình chỉ đường được tới việc duyệt tài liệu, tin tức, người dùng, học vụ và lịch lớp. Bạn cần làm gì?",
+  links: [A.library, A.news, A.users, A.courses],
+};
+
+export function adminFoxyReply(input: string): FoxyAnswer {
+  const q = norm(input).trim();
+  if (has(q, ["cam on", "thank"])) return { text: "Không có gì, mình luôn ở đây!" };
+  if (has(q, ["tai lieu", "duyet", "thu vien", "tu choi"]))
+    return { text: "Vào Thư viện để duyệt hoặc từ chối tài liệu. Từ chối cần ghi lý do và khôi phục lại được.", links: [A.library] };
+  if (has(q, ["tin", "bai viet", "thong bao", "ghim"]))
+    return { text: "Trang Tin tức cho soạn, sửa, ẩn và ghim bài. Thông báo nghỉ hay dạy bù của lớp nằm ở Lịch lớp.", links: [A.news, A.schedule] };
+  if (has(q, ["nguoi dung", "tai khoan", "khoa", "quyen", "vai tro", "sinh vien"]))
+    return { text: "Trang Người dùng cho tìm, lọc, khóa hoặc mở tài khoản và đổi vai trò.", links: [A.users] };
+  if (has(q, ["mon", "hoc phan", "thang diem", "gpa", "chuong trinh"]))
+    return { text: "Học vụ gồm danh sách môn học và thang điểm. Thang điểm chỉ để xem vì đang đặt ở máy chủ.", links: [A.courses] };
+  if (has(q, ["lich", "lop", "nghi hoc", "day bu", "phong"]))
+    return { text: "Lịch lớp cho quản lý buổi học theo lớp và gửi thông báo nghỉ, dạy bù, đổi phòng.", links: [A.schedule] };
+  return { text: "Mình chưa hiểu rõ. Bạn thử hỏi về duyệt tài liệu, tin tức, người dùng, môn học hoặc lịch lớp nhé.", links: [A.overview, A.library] };
+}
