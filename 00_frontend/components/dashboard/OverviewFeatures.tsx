@@ -59,7 +59,7 @@ export default function OverviewFeatures() {
             gap: 5,
             fontSize: "0.84rem",
             fontWeight: 600,
-            color: "#8b1218",
+            color: "var(--brand-red)",
           }}
         >
           Xem góc học tập
@@ -77,7 +77,7 @@ export default function OverviewFeatures() {
               className="dash-feature-card"
             >
               <div className="dash-feature-head">
-                <Icon size={18} color="#8b1218" />
+                <Icon size={18} color="var(--text-main)" />
                 <span>{item.title}</span>
               </div>
               <p className="dash-feature-desc">{item.desc}</p>

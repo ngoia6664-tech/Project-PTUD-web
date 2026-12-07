@@ -69,10 +69,10 @@ export default function ScheduleEventForm({
     if (!courseName.trim()) return;
 
     const colorMap: Record<ScheduleEventType, string> = {
-      class: "#8b1218",
-      lab: "#2563eb",
-      self: "#7c3aed",
-      personal: "#b8893a",
+      class: "var(--sp-class)",
+      lab: "var(--sp-lab)",
+      self: "var(--sp-self)",
+      personal: "var(--sp-personal)",
     };
 
     onSubmit({

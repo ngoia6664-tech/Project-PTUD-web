@@ -112,7 +112,7 @@ export default function AdminMakeupNoticeForm({
         <div className="admin-actions admin-actions--end">
           <button
             type="submit"
-            className="admin-btn admin-btn--crimson admin-btn--sm"
+            className="admin-btn admin-btn--sm"
           >
             <Send size={14} />
             Đăng thông báo cho lớp {selectedClass}

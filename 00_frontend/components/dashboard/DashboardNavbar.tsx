@@ -4,7 +4,6 @@ import {
   type MouseEvent as ReactMouseEvent,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -12,32 +11,30 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Bell,
-  BookOpen,
-  Calculator,
   CalendarDays,
   ChevronDown,
+  ChevronsLeft,
+  ChevronsRight,
   FolderKanban,
   GraduationCap,
   Home,
   LayoutDashboard,
   LogOut,
-  Menu,
   Newspaper,
+  Search,
   ShieldCheck,
   Swords,
   UserCircle2,
-  X,
 } from "lucide-react";
 import { clearAuthToken } from "@/lib/api";
 import ThemeToggle from "./ThemeToggle";
 
 /**
- * Thanh điều hướng trên cùng (Top Navbar) khu sinh viên theo đặc tả Q4:
- * - 6 tab chính: Tổng quan, Tin tức, Lịch học, Học tập, Thư viện, Battle Royale.
- *   (Tab Học tập vẫn sáng khi ở /dashboard/gpa, /dashboard/curriculum)
- * - Giao diện pixel: style trong pixel-tokens.css (ghi đè các class dash-topbar*).
- * - Một pill đỏ duy nhất trượt giữa các tab bằng transform (--dash-indicator-ms: 600ms).
- * - Bên phải: chuông thông báo (dữ liệu mẫu) + menu avatar (dữ liệu thật từ GET /auth/me).
+ * Điều hướng khu vực sinh viên theo phong cách Neo-brutalism:
+ * - Desktop (>=1024px): Sidebar trái đen ấm gồm đúng 6 mục TOP_NAV_ITEMS + thẻ MẸO kèm Foxy đọc sách.
+ * - Trên cùng cột nội dung: ô tìm kiếm (hình thức), chuông tin tức, nút sáng/tối ThemeToggle,
+ *   và thẻ sinh viên kèm menu Hồ sơ / Admin / Home / Đăng xuất.
+ * - Điện thoại & tablet (<1024px): thanh nav đen cố định ở đáy màn hình có 6 mục + safe-area.
  */
 
 export interface NavbarUser {
@@ -51,11 +48,14 @@ interface DashboardNavbarProps {
   user: NavbarUser | null;
   unreadNewsCount: number;
   onLogout?: () => void;
+  sidebarCollapsed?: boolean;
+  onToggleSidebar?: () => void;
 }
 
 interface NavTabItem {
   href: string;
   label: string;
+  shortLabel: string;
   icon: typeof LayoutDashboard;
   exact?: boolean;
   extraPrefixes?: string[];
@@ -65,36 +65,45 @@ const TOP_NAV_ITEMS: NavTabItem[] = [
   {
     href: "/dashboard",
     label: "Tổng quan",
+    shortLabel: "Tổng quan",
     icon: LayoutDashboard,
     exact: true,
   },
-  { href: "/dashboard/news", label: "Tin tức", icon: Newspaper },
-  { href: "/dashboard/schedule", label: "Lịch học", icon: CalendarDays },
+  { href: "/dashboard/news", label: "Tin tức", shortLabel: "Tin tức", icon: Newspaper },
+  { href: "/dashboard/schedule", label: "Lịch học", shortLabel: "Lịch học", icon: CalendarDays },
   {
     href: "/dashboard/study",
     label: "Học tập",
+    shortLabel: "Học tập",
     icon: GraduationCap,
     extraPrefixes: ["/dashboard/gpa", "/dashboard/curriculum"],
   },
-  { href: "/dashboard/library", label: "Thư viện", icon: FolderKanban },
-  { href: "/battleground", label: "Battle Royale", icon: Swords },
+  { href: "/dashboard/library", label: "Thư viện", shortLabel: "Thư viện", icon: FolderKanban },
+  { href: "/battleground", label: "Battle Royale", shortLabel: "Đấu trường", icon: Swords },
 ];
-
-const useIsomorphicLayoutEffect =
-  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export default function DashboardNavbar({
   user,
   unreadNewsCount,
   onLogout,
+  sidebarCollapsed = false,
+  onToggleSidebar,
 }: DashboardNavbarProps) {
   const pathname = usePathname();
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  // Lưu tab vừa click để đổi active ngay lập tức, không chờ route tải xong
+  const [pendingNav, setPendingNav] = useState<{
+    href: string;
+    fromPathname: string;
+  } | null>(null);
+
+  const menuWrapRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   function handleLogoutClick() {
     setMenuOpen(false);
-    setDrawerOpen(false);
     if (onLogout) {
       onLogout();
       return;
@@ -104,16 +113,6 @@ export default function DashboardNavbar({
       window.location.replace("/login");
     }
   }
-  // Lưu tab vừa click để đổi active & trượt pill ngay lập tức, không chờ route tải xong
-  const [pendingNav, setPendingNav] = useState<{
-    href: string;
-    fromPathname: string;
-  } | null>(null);
-
-  const menuWrapRef = useRef<HTMLDivElement>(null);
-  const navRef = useRef<HTMLElement>(null);
-  const pillRef = useRef<HTMLSpanElement>(null);
-  const linkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
 
   const effectivePath =
     pendingNav && pendingNav.fromPathname === pathname
@@ -132,63 +131,27 @@ export default function DashboardNavbar({
     [effectivePath],
   );
 
-  // Cập nhật ngay vị trí pill tới tab theo chỉ số (không đợi requestAnimationFrame)
-  const movePillToIndex = useCallback((index: number) => {
-    const navEl = navRef.current;
-    const pillEl = pillRef.current;
-    if (!navEl || !pillEl) return;
-    const activeEl = index >= 0 ? linkRefs.current[index] : null;
-    if (!activeEl) {
-      pillEl.classList.remove("dash-nav-pill--ready");
-      return;
-    }
-    navEl.style.setProperty("--pill-x", `${activeEl.offsetLeft}px`);
-    navEl.style.setProperty("--pill-w", `${activeEl.offsetWidth}px`);
-    pillEl.classList.add("dash-nav-pill--ready");
-  }, []);
-
-  // Đo vị trí tab đang active để đồng bộ pill khi đổi route hoặc đổi kích thước
-  const syncPill = useCallback(() => {
-    const activeIndex = TOP_NAV_ITEMS.findIndex((item) => isItemActive(item));
-    movePillToIndex(activeIndex);
-  }, [isItemActive, movePillToIndex]);
-
-  useIsomorphicLayoutEffect(() => {
-    syncPill();
-    const navEl = navRef.current;
-    if (!navEl || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => syncPill());
-    observer.observe(navEl);
-    window.addEventListener("resize", syncPill, { passive: true });
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", syncPill);
-    };
-  }, [syncPill]);
-
-  // Kích hoạt trượt pill ngay lập tức khi người dùng click tab (bỏ độ trễ chờ route)
   const handleNavClick = useCallback(
-    (e: ReactMouseEvent<HTMLAnchorElement>, item: NavTabItem, idx: number) => {
+    (e: ReactMouseEvent<HTMLAnchorElement>, item: NavTabItem) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
         return;
       }
-      movePillToIndex(idx);
       setPendingNav(
         isItemActive(item, pathname)
           ? null
           : { href: item.href, fromPathname: pathname },
       );
     },
-    [isItemActive, movePillToIndex, pathname],
+    [isItemActive, pathname],
   );
 
   useEffect(() => {
-    if (!menuOpen && !drawerOpen) return;
+    if (!menuOpen && !searchOpen) return;
 
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
         setMenuOpen(false);
-        setDrawerOpen(false);
+        setSearchOpen(false);
       }
     }
 
@@ -208,114 +171,136 @@ export default function DashboardNavbar({
       window.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("mousedown", handlePointerDown);
     };
-  }, [menuOpen, drawerOpen]);
+  }, [menuOpen, searchOpen]);
+
+  const userSubtitle = user
+    ? [user.studentCode, user.className ? `Lớp ${user.className}` : ""]
+        .filter(Boolean)
+        .join(" • ") || "Sinh viên KMA"
+    : "Sinh viên KMA";
 
   return (
     <>
-      <header className="dash-topbar">
-        <div className="dash-topbar-inner">
-          {/* Logo KMA Overall */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              flex: "none",
-            }}
+      {/* Sidebar trái đen ấm (>=1024px, hỗ trợ thu gọn icon-only) */}
+      <aside className="dash-sidebar" aria-label="Điều hướng chính">
+        <div className="dash-sb-head">
+          <Link
+            href="/dashboard"
+            className="dash-sb-brand"
+            aria-label="KMA Overall — Trang tổng quan"
           >
+            <span className="dash-sb-brand-short">KMA</span>
+            <i className="dash-sb-badge">Overall</i>
+          </Link>
+
+          {onToggleSidebar && (
             <button
               type="button"
-              className="dash-mobile-toggle"
-              onClick={() => setDrawerOpen(true)}
-              aria-label="Mở menu điều hướng"
-              aria-expanded={drawerOpen}
-              aria-controls="dash-mobile-drawer"
+              className="dash-sb-toggle"
+              aria-expanded={!sidebarCollapsed}
+              aria-controls="dash-sidebar-nav"
+              aria-label={
+                sidebarCollapsed
+                  ? "Mở rộng thanh điều hướng"
+                  : "Thu gọn thanh điều hướng"
+              }
+              title={
+                sidebarCollapsed
+                  ? "Mở rộng thanh điều hướng"
+                  : "Thu gọn thanh điều hướng"
+              }
+              onClick={onToggleSidebar}
             >
-              <Menu size={20} />
+              {sidebarCollapsed ? (
+                <ChevronsRight size={18} strokeWidth={2.5} aria-hidden="true" />
+              ) : (
+                <ChevronsLeft size={18} strokeWidth={2.5} aria-hidden="true" />
+              )}
             </button>
+          )}
+        </div>
 
-            <Link href="/dashboard" className="dash-brand">
-              <svg
-                className="dash-brand-shield"
-                viewBox="0 0 36 38"
-                aria-hidden="true"
+        <nav
+          id="dash-sidebar-nav"
+          className="dash-sb-nav"
+          aria-label="Danh mục sinh viên"
+        >
+          {TOP_NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = isItemActive(item);
+            const showDot =
+              item.href === "/dashboard/news" && unreadNewsCount > 0;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={(e) => handleNavClick(e, item)}
+                aria-current={active ? "page" : undefined}
+                aria-label={item.label}
+                data-tooltip={item.label}
+                className={`dash-sb-link ${active ? "is-active" : ""}`}
               >
-                <path
-                  d="M18 2L32 7.5V18.5C32 27.2 25.8 33.4 18 36C10.2 33.4 4 27.2 4 18.5V7.5L18 2Z"
-                  fill="#8b1218"
-                  stroke="#b8893a"
-                  strokeWidth="1.6"
-                />
-                <circle cx="18" cy="15.5" r="3.6" fill="#faf6ef" />
-                <path d="M16.2 18.5h3.6l.8 7h-5.2l.8-7Z" fill="#faf6ef" />
-              </svg>
-              <span className="dash-brand-text">
-                <span className="dash-brand-name">
-                  KMA <b>Overall</b>
+                <span className="dash-sb-icon" aria-hidden="true">
+                  <Icon size={15} strokeWidth={2.4} />
+                  {showDot && <span className="dash-sb-dot" />}
                 </span>
-                <span className="dash-brand-sub">Cổng sinh viên KMA</span>
-              </span>
-            </Link>
+                <span className="dash-sb-label">{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </aside>
+
+      {/* Thanh công cụ phía trên cột nội dung */}
+      <header className="dash-topbar">
+        <div className="dash-topbar-inner">
+          <Link href="/dashboard" className="dash-topbar-brand">
+            KMA<i className="dash-sb-badge">Overall</i>
+          </Link>
+
+          <div
+            className={`dash-topbar-search ${searchOpen ? "is-open" : ""}`}
+            role="search"
+          >
+            <Search size={16} strokeWidth={2.5} aria-hidden="true" />
+            <input
+              ref={searchInputRef}
+              type="search"
+              className="dash-search-input"
+              placeholder="Tìm môn học, tin tức, tài liệu…"
+              aria-label="Tìm môn học, tin tức, tài liệu"
+            />
           </div>
 
-          {/* 5 tab chính + 1 pill trượt bằng transform */}
-          <nav
-            ref={navRef}
-            className="dash-topnav"
-            aria-label="Điều hướng chính"
-          >
-            <span ref={pillRef} className="dash-nav-pill" aria-hidden="true" />
-            {TOP_NAV_ITEMS.map((item, idx) => {
-              const Icon = item.icon;
-              const active = isItemActive(item);
-              return (
-                <Link
-                  key={item.href}
-                  ref={(el) => {
-                    linkRefs.current[idx] = el;
-                  }}
-                  href={item.href}
-                  onClick={(e) => handleNavClick(e, item, idx)}
-                  aria-current={active ? "page" : undefined}
-                  className={`dash-topnav-link ${
-                    active ? "dash-topnav-link--active" : ""
-                  }`}
-                >
-                  <Icon size={15} />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
+          <div className="dash-topbar-spacer" />
 
-          {/* Cụm góc phải: Chuông hiện số chưa đọc (Dữ liệu mẫu) + Avatar menu */}
           <div className="dash-topbar-end">
-            <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <span
-                className="dash-badge dash-badge--gold dash-demo-chip"
-                style={{
-                  fontSize: "0.68rem",
-                  padding: "2px 7px",
-                  whiteSpace: "nowrap",
-                }}
-                title="Số thông báo trên chuông hiện là dữ liệu mẫu"
-              >
-                Dữ liệu mẫu
-              </span>
-              <Link
-                href="/dashboard/news"
-                className="dash-icon-circle"
-                aria-label={`Tin tức - Dữ liệu mẫu (${unreadNewsCount} tin chưa đọc)`}
-                title={`Tin tức — Dữ liệu mẫu (${unreadNewsCount} tin chưa đọc)`}
-              >
-                <Bell size={17} />
-                {unreadNewsCount > 0 && (
-                  <span className="dash-bell-count" aria-hidden="true">
-                    {unreadNewsCount}
-                  </span>
-                )}
-              </Link>
-            </div>
+            <button
+              type="button"
+              className="dash-icon-circle dash-search-toggle"
+              aria-label="Mở ô tìm kiếm"
+              aria-expanded={searchOpen}
+              onClick={() => {
+                setSearchOpen((v) => !v);
+                window.setTimeout(() => searchInputRef.current?.focus(), 20);
+              }}
+            >
+              <Search size={17} strokeWidth={2.5} aria-hidden="true" />
+            </button>
+
+            <Link
+              href="/dashboard/news"
+              className="dash-icon-circle"
+              aria-label={`Tin tức (${unreadNewsCount} tin chưa đọc)`}
+              title={`Tin tức (${unreadNewsCount} tin chưa đọc)`}
+            >
+              <Bell size={17} strokeWidth={2.4} aria-hidden="true" />
+              {unreadNewsCount > 0 && (
+                <span className="dash-bell-count" aria-hidden="true">
+                  {unreadNewsCount}
+                </span>
+              )}
+            </Link>
 
             <ThemeToggle />
 
@@ -331,8 +316,15 @@ export default function DashboardNavbar({
                 <span className="dash-avatar-circle">
                   {user?.avatarInitials ?? "—"}
                 </span>
+                <span className="dash-user-meta">
+                  <strong className="dash-user-name">
+                    {user?.fullName || "Sinh viên"}
+                  </strong>
+                  <span className="dash-user-sub">{userSubtitle}</span>
+                </span>
                 <ChevronDown
                   size={15}
+                  strokeWidth={2.5}
                   className={`dash-chevron ${menuOpen ? "dash-chevron--open" : ""}`}
                 />
               </button>
@@ -344,19 +336,10 @@ export default function DashboardNavbar({
                 inert={!menuOpen}
               >
                 <div className="dash-dropdown-head">
-                  <strong style={{ display: "block", fontSize: "0.9rem" }}>
+                  <strong style={{ display: "block", fontSize: "0.88rem" }}>
                     {user?.fullName || "—"}
                   </strong>
-                  <span style={{ fontSize: "0.78rem" }}>
-                    {user
-                      ? [
-                          user.studentCode,
-                          user.className ? `Lớp ${user.className}` : "",
-                        ]
-                          .filter(Boolean)
-                          .join(" • ") || "—"
-                      : "—"}
-                  </span>
+                  <span style={{ fontSize: "0.76rem" }}>{userSubtitle}</span>
                 </div>
 
                 <Link
@@ -394,6 +377,7 @@ export default function DashboardNavbar({
                   style={{
                     width: "100%",
                     border: 0,
+                    background: "transparent",
                     cursor: "pointer",
                     textAlign: "left",
                     fontFamily: "inherit",
@@ -409,46 +393,8 @@ export default function DashboardNavbar({
         </div>
       </header>
 
-      {/* Ngăn kéo menu trên màn hình nhỏ / điện thoại */}
-      <div
-        className={`dash-drawer-backdrop ${
-          drawerOpen ? "dash-drawer-backdrop--open" : ""
-        }`}
-        onClick={() => setDrawerOpen(false)}
-        aria-hidden="true"
-      />
-
-      <aside
-        id="dash-mobile-drawer"
-        className={`dash-drawer ${drawerOpen ? "dash-drawer--open" : ""}`}
-        aria-label="Menu di động"
-        aria-hidden={!drawerOpen}
-        inert={!drawerOpen}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            paddingBottom: 12,
-            borderBottom: "1px solid var(--border-soft)",
-          }}
-        >
-          <strong
-            style={{ fontFamily: "var(--dash-display)", fontSize: "1.1rem" }}
-          >
-            KMA <span style={{ color: "var(--brand-red)" }}>Overall</span>
-          </strong>
-          <button
-            type="button"
-            className="dash-icon-circle"
-            onClick={() => setDrawerOpen(false)}
-            aria-label="Đóng menu"
-          >
-            <X size={17} />
-          </button>
-        </div>
-
+      {/* Thanh nav đen cố định ở đáy màn hình dưới 1024px */}
+      <nav className="dash-bottom-nav" aria-label="Điều hướng di động">
         {TOP_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = isItemActive(item);
@@ -456,109 +402,16 @@ export default function DashboardNavbar({
             <Link
               key={item.href}
               href={item.href}
+              onClick={(e) => handleNavClick(e, item)}
               aria-current={active ? "page" : undefined}
-              className={`dash-topnav-link ${
-                active ? "dash-topnav-link--active" : ""
-              }`}
-              onClick={() => setDrawerOpen(false)}
+              className={`dash-bottom-link ${active ? "is-active" : ""}`}
             >
-              <Icon size={17} />
-              <span>{item.label}</span>
+              <Icon size={18} strokeWidth={2.4} aria-hidden="true" />
+              <span>{item.shortLabel}</span>
             </Link>
           );
         })}
-
-        <div
-          style={{
-            paddingTop: 8,
-            borderTop: "1px solid var(--border-soft)",
-            display: "flex",
-            flexDirection: "column",
-            gap: 4,
-          }}
-        >
-          <span
-            style={{
-              fontSize: "0.75rem",
-              fontWeight: 700,
-              color: "var(--text-sub)",
-              padding: "4px 12px",
-              textTransform: "uppercase",
-            }}
-          >
-            Mục học tập
-          </span>
-          <Link
-            href="/dashboard/gpa"
-            className="dash-topnav-link"
-            onClick={() => setDrawerOpen(false)}
-          >
-            <Calculator size={16} />
-            <span>Tính GPA</span>
-          </Link>
-          <Link
-            href="/dashboard/curriculum"
-            className="dash-topnav-link"
-            onClick={() => setDrawerOpen(false)}
-          >
-            <BookOpen size={16} />
-            <span>Chương trình học</span>
-          </Link>
-          <Link
-            href="/dashboard/library"
-            className="dash-topnav-link"
-            onClick={() => setDrawerOpen(false)}
-          >
-            <FolderKanban size={16} />
-            <span>Thư viện tài liệu</span>
-          </Link>
-          <Link
-            href="/dashboard/profile"
-            className="dash-topnav-link"
-            onClick={() => setDrawerOpen(false)}
-          >
-            <UserCircle2 size={16} />
-            <span>Hồ sơ</span>
-          </Link>
-        </div>
-
-        <div
-          style={{
-            marginTop: "auto",
-            paddingTop: 12,
-            borderTop: "1px solid var(--border-soft)",
-            display: "flex",
-            flexDirection: "column",
-            gap: 8,
-          }}
-        >
-          <Link
-            href="/admin"
-            prefetch={false}
-            className="dash-btn dash-btn--outline-crimson dash-btn--sm"
-            onClick={() => setDrawerOpen(false)}
-          >
-            <ShieldCheck size={15} />
-            Chuyển sang Admin (Demo)
-          </Link>
-          <Link
-            href="/"
-            className="dash-btn dash-btn--sm"
-            onClick={() => setDrawerOpen(false)}
-          >
-            <Home size={15} />
-            Về Home
-          </Link>
-          <button
-            type="button"
-            className="dash-btn dash-btn--sm"
-            onClick={handleLogoutClick}
-          >
-            <LogOut size={15} />
-            Đăng xuất
-          </button>
-        </div>
-      </aside>
+      </nav>
     </>
   );
 }

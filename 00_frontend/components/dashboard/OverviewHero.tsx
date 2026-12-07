@@ -1,5 +1,5 @@
+import Link from "next/link";
 import HeroScene from "@/components/dashboard/HeroScene";
-import HeroNewsNote from "@/components/dashboard/HeroNewsNote";
 import NextClassCard from "@/components/dashboard/NextClassCard";
 import type { ScheduleEvent } from "@/lib/mock/dashboard";
 import "./overview-pixel.css";
@@ -13,15 +13,27 @@ interface OverviewHeroProps {
 
 export default function OverviewHero({ name, subtitle, nextClass }: OverviewHeroProps) {
   return (
-    <section className="ov-box ov-hero ov-hero--room" aria-label="Chào mừng">
-      <HeroScene />
+    <section className="ov-box ov-hero ov-hero--neo" aria-label="Chào mừng">
       <div className="ov-hero-body">
         <p className="ov-eyebrow">Học viện Kỹ thuật Mật mã</p>
-        <h1 className="ov-title">Chào, <span>{name}</span>!</h1>
+        <h1 className="ov-title">
+          Chào, <span>{name}</span>!
+        </h1>
         <p className="ov-sub">{subtitle}</p>
         <NextClassCard nextClass={nextClass} />
+        <div className="ov-cta">
+          <Link href="/dashboard/schedule" className="ov-btn ov-btn--primary">
+            Xem lịch tuần
+          </Link>
+          <Link href="/dashboard/study" className="ov-btn ov-btn--ghost">
+            Góc học tập
+          </Link>
+        </div>
       </div>
-      <HeroNewsNote />
+
+      <div className="ov-hero-art">
+        <HeroScene />
+      </div>
     </section>
   );
 }

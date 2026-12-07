@@ -45,6 +45,27 @@ interface ChatMsg {
 
 export default function FoxyMascot() {
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      try {
+        const saved = window.localStorage.getItem("kma-foxy-collapsed");
+        if (saved === "1") setCollapsed(true);
+        else if (saved === "0") setCollapsed(false);
+        else if (window.matchMedia("(max-width: 1023px)").matches) setCollapsed(true);
+      } catch {
+        // ignore storage errors
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try { window.localStorage.setItem("kma-foxy-collapsed", next ? "1" : "0"); } catch {}
+      return next;
+    });
+  };
   const [typing, setTyping] = useState(false);
   const [busy, setBusy] = useState(false); // Foxy đang suy nghĩ hoặc đang gõ trả lời
   const [thinking, setThinking] = useState(false);
@@ -327,7 +348,7 @@ export default function FoxyMascot() {
   }, []);
 
   return (
-    <div className="foxy-root">
+    <div className={`foxy-root${collapsed && !open ? " is-collapsed" : ""}`}>
       {open && (
         <div id="foxy-chat-panel" className="foxy-panel" role="dialog" aria-label="Trò chuyện với Foxy">
           <div className="foxy-head">
@@ -405,16 +426,32 @@ export default function FoxyMascot() {
           <span className="foxy-bubble-text">{react.message ?? DEFAULT_MSG[react.kind]}</span>
         </div>
       )}
-      <button
-        ref={btnRef}
-        type="button"
-        className="foxy-btn"
-        aria-label={open ? "Đóng trò chuyện với Foxy" : "Mở trò chuyện với Foxy"}
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <canvas ref={canvasRef} width={M.canvas.width} height={M.canvas.height} aria-hidden="true" />
-      </button>
+      <div className="foxy-dock">
+        {!open && (
+          <button
+            type="button"
+            className="foxy-collapse-tab"
+            aria-label={collapsed ? "Mở rộng Foxy" : "Thu gọn Foxy sang mép phải"}
+            title={collapsed ? "Mở rộng Foxy" : "Thu gọn Foxy"}
+            onClick={toggleCollapsed}
+          >
+            {collapsed ? "‹" : "›"}
+          </button>
+        )}
+        <button
+          ref={btnRef}
+          type="button"
+          className="foxy-btn"
+          aria-label={collapsed && !open ? "Mở rộng Foxy" : open ? "Đóng trò chuyện với Foxy" : "Mở trò chuyện với Foxy"}
+          aria-expanded={open}
+          onClick={() => {
+            if (collapsed && !open) toggleCollapsed();
+            else setOpen((v) => !v);
+          }}
+        >
+          <canvas ref={canvasRef} width={M.canvas.width} height={M.canvas.height} aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 }

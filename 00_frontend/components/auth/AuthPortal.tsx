@@ -3,25 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import AuthFoxy from "./AuthFoxy";
-import AuthScene from "./AuthScene";
-import AuthPaperLife from "./AuthPaperLife";
+import { shatterCard, snapPop, SHATTER_MS } from "./shatterCard";
+import AuthTerminal, { KMA_LINES, LOGIN_LINES, type TermRun } from "./AuthTerminal";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
-  BookOpen,
   Check,
   ChevronDown,
   CircleHelp,
   Eye,
   EyeOff,
-  GraduationCap,
-  KeyRound,
   Lock,
   Mail,
-  Newspaper,
-  Swords,
-  Users,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -30,7 +24,6 @@ import GoogleGlyph from "@/components/auth/GoogleGlyph";
 import { ApiError, apiFetch, setAuthToken } from "@/lib/api";
 import "./auth.css";
 import "./auth-portal.css";
-import "./auth-responsive.css";
 
 interface AuthPortalProps {
   initialMode: "login" | "register";
@@ -46,47 +39,10 @@ interface RegisterResponse {
   ok?: boolean;
 }
 
+type Phase = "idle" | "verifying" | "stamp" | "snap" | "shatter";
+const TERM_MQ = "(min-width: 1024px) and (min-height: 560px)";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MAJOR_OPTIONS = ["CNTT", "ATTT", "DTVT"] as const;
-const RAIN_CHARS = "KMA01✦#*§∆Ω∑";
-
-const ORBIT_ITEMS = [
-  {
-    label: "Học tập",
-    tip: "Tính GPA & theo dõi tiến độ học tập",
-    title: "Học tập • Quản lý GPA",
-    desc: "Dán bảng điểm KMA để tính GPA tích lũy, theo dõi tiến độ tín chỉ và mục tiêu học kỳ.",
-    Icon: GraduationCap,
-  },
-  {
-    label: "Thư viện",
-    tip: "Tài liệu, giáo trình & đề thi KMA",
-    title: "Thư viện • Kho tài liệu KMA",
-    desc: "Tổng hợp giáo trình, slide bài giảng và ngân hàng đề thi các môn chuyên ngành.",
-    Icon: BookOpen,
-  },
-  {
-    label: "Đấu trường",
-    tip: "Thử thách CTF & bảng xếp hạng",
-    title: "Đấu trường • Thử thách CTF",
-    desc: "Luyện tập bảo mật, giải bài tập mật mã và leo bảng xếp hạng cùng sinh viên Học viện.",
-    Icon: Swords,
-  },
-  {
-    label: "Tin tức",
-    tip: "Thông báo & tin tức Học viện",
-    title: "Tin tức • Cập nhật Học viện",
-    desc: "Thông báo đào tạo, học bổng, lịch thi và sự kiện mới nhất đồng bộ trực tiếp.",
-    Icon: Newspaper,
-  },
-  {
-    label: "Cộng đồng",
-    tip: "Kết nối & trao đổi sinh viên KMA",
-    title: "Cộng đồng • Kết nối sinh viên",
-    desc: "Hỏi đáp môn học, chia sẻ kinh nghiệm thực tập và tìm đồng đội làm đồ án.",
-    Icon: Users,
-  },
-] as const;
 
 type PwLevel = "" | "weak" | "medium" | "strong";
 
@@ -122,9 +78,9 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
   const [submittingLogin, setSubmittingLogin] = useState(false);
 
   // Unlock animation state
-  const [chargePct, setChargePct] = useState(0);
-  const [unlockPhase, setUnlockPhase] = useState<"idle" | "charging" | "unlocked">("idle");
-  const [showBloom, setShowBloom] = useState(false);
+  // Các pha chuỗi đăng nhập: idle → verifying → stamp (dấu cộp) → snap (Foxy búng tay) → shatter (cả trang vỡ thành mảnh + chuyển trang).
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [termRun, setTermRun] = useState<TermRun | null>(null);
 
   // Register 2-step state
   const [regStep, setRegStep] = useState<1 | 2>(1);
@@ -148,53 +104,19 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
   const [glanceKey, setGlanceKey] = useState(0);
   const [snapKey, setSnapKey] = useState(0);
   const [shaking, setShaking] = useState(false);
-  const [passFocused, setPassFocused] = useState(false);
-  const [shieldTapped, setShieldTapped] = useState(false);
-  const [overdrive, setOverdrive] = useState(false);
   const [kmaMatched, setKmaMatched] = useState(0);
-  const [peekInfo, setPeekInfo] = useState<{ title: string; desc: string } | null>(null);
 
   // DOM & animation refs
   const stageRef = useRef<HTMLDivElement>(null);
-  const visualRef = useRef<HTMLElement>(null);
-  const cipherRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const seamPulseRef = useRef<SVGPathElement>(null);
-  const shockARef = useRef<HTMLDivElement>(null);
-  const shockBRef = useRef<HTMLDivElement>(null);
-  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const pop = useRef<ReturnType<typeof snapPop> | null>(null);
   const majorBoxRef = useRef<HTMLDivElement>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const soundEnabledRef = useRef(true);
   const isActiveRef = useRef(true);
-  const unlockPhaseRef = useRef<"idle" | "charging" | "unlocked">("idle");
-  const dialDegRef = useRef(0);
   const lastPwLevelRef = useRef<PwLevel>("");
-  const shieldClicksRef = useRef<number[]>([]);
-  const peekTimerRef = useRef<number | null>(null);
-  const overdriveTimerRef = useRef<number | null>(null);
-  const redirectTimerRef = useRef<number | null>(null);
+  const seqTimers = useRef<number[]>([]);
+  const termSeq = useRef(0);
 
-  const orbitRef = useRef({
-    angle: -Math.PI / 2,
-    speed: 0.3,
-    targetSpeed: 0.3,
-    radiusFactor: 1,
-    targetRadius: 1,
-    cardScale: 1,
-    targetScale: 1,
-    cardOpacity: 1,
-    targetOpacity: 1,
-    charge: 0,
-    hoverSlowdown: false,
-    isDragging: false,
-    lastDragAngle: 0,
-    lastDragTime: 0,
-    dragVelocity: 0,
-  });
-
-  const rainActiveUntilRef = useRef(0);
-  const sparksRef = useRef<Array<{ x: number; y: number; vx: number; vy: number; life: number; size: number }>>([]);
 
   const pwEval = mode === "register" ? evaluatePassword(regPassword) : { level: "" as PwLevel, text: "" };
   const pwLit =
@@ -204,15 +126,6 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
   useEffect(() => {
     soundEnabledRef.current = soundEnabled;
   }, [soundEnabled]);
-
-  useEffect(() => {
-    unlockPhaseRef.current = unlockPhase;
-  }, [unlockPhase]);
-
-  // Đồng bộ biến CSS --mode-shift theo mode và nút Back/Forward của trình duyệt
-  useEffect(() => {
-    stageRef.current?.style.setProperty("--mode-shift", mode === "login" ? "0" : "1");
-  }, [mode]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -280,65 +193,10 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
     }
   }, []);
 
-  const fireShockwave = useCallback((both: boolean) => {
-    const a = shockARef.current;
-    if (a) {
-      a.classList.remove("is-firing");
-      void a.offsetWidth;
-      a.classList.add("is-firing");
-    }
-    if (both && shockBRef.current) {
-      const b = shockBRef.current;
-      b.classList.remove("is-firing");
-      void b.offsetWidth;
-      b.classList.add("is-firing");
-    }
-  }, []);
-
-  const boostSeamPulse = useCallback(() => {
-    const el = seamPulseRef.current;
-    if (!el) return;
-    el.classList.remove("is-boost");
-    void el.getBoundingClientRect();
-    el.classList.add("is-boost");
-    window.setTimeout(() => el.classList.remove("is-boost"), 760);
-  }, []);
-
-  const spawnShieldSparks = useCallback((count = 28) => {
-    const rect = visualRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const cx = rect.width / 2;
-    const cy = rect.height / 2;
-    for (let i = 0; i < count; i++) {
-      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
-      const spd = 120 + Math.random() * 190;
-      sparksRef.current.push({
-        x: cx,
-        y: cy,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd,
-        life: 1,
-        size: 1.6 + Math.random() * 1.8,
-      });
-    }
-  }, []);
-
-  const nudgeDial = useCallback((deg = 12) => {
-    dialDegRef.current += deg;
-    stageRef.current?.style.setProperty("--dial-deg", `${dialDegRef.current}deg`);
-    playTick(480 + (dialDegRef.current % 120), 0.022, 0.018);
-  }, [playTick]);
-
   const triggerShake = useCallback(() => {
     setShaking(false);
     window.requestAnimationFrame(() => setShaking(true));
     window.setTimeout(() => setShaking(false), 400);
-  }, []);
-
-  const showPeek = useCallback((title: string, desc: string, durationMs = 3600) => {
-    setPeekInfo({ title, desc });
-    if (peekTimerRef.current !== null) window.clearTimeout(peekTimerRef.current);
-    peekTimerRef.current = window.setTimeout(() => setPeekInfo(null), durationMs);
   }, []);
 
   // Next.js 16 <Activity> reset guard (chống kẹt state khi đăng xuất quay lại /login)
@@ -350,16 +208,7 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
       setCapsLockOn(false);
       setLoginFeedback(null);
       setSubmittingLogin(false);
-      setUnlockPhase("idle");
-      setChargePct(0);
-      setShowBloom(false);
-      const o = orbitRef.current;
-      o.charge = 0;
-      o.targetSpeed = 0.3;
-      o.targetRadius = 1;
-      o.targetScale = 1;
-      o.targetOpacity = 1;
-      stageRef.current?.style.setProperty("--charge", "0");
+      setPhase("idle");
     };
 
     const handlePageShow = (ev: PageTransitionEvent) => {
@@ -370,20 +219,18 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
     return () => {
       isActiveRef.current = false;
       window.removeEventListener("pageshow", handlePageShow);
-      if (peekTimerRef.current !== null) window.clearTimeout(peekTimerRef.current);
-      if (overdriveTimerRef.current !== null) window.clearTimeout(overdriveTimerRef.current);
-      if (redirectTimerRef.current !== null) window.clearTimeout(redirectTimerRef.current);
+      seqTimers.current.forEach((t) => window.clearTimeout(t));
+      seqTimers.current = [];
       resetAll();
     };
   }, []);
 
-  // Đóng dropdown Ngành học & Quick Peek khi click ra ngoài
+  // Đóng dropdown Ngành học khi click ra ngoài
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
       if (majorBoxRef.current && !majorBoxRef.current.contains(e.target as Node)) {
         setMajorOpen(false);
       }
-      setPeekInfo(null);
     };
     document.addEventListener("click", onDocClick);
     return () => document.removeEventListener("click", onDocClick);
@@ -406,372 +253,82 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
         buf = "";
         setKmaMatched(3);
         window.setTimeout(() => setKmaMatched(0), 1200);
-        rainActiveUntilRef.current = performance.now() + 4200;
-        fireShockwave(true);
+        setTermRun({ id: ++termSeq.current, lines: KMA_LINES });
         playUnlockChime();
-        orbitRef.current.speed = 5.4;
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [fireShockwave, playUnlockChime]);
-
-  // Vòng lặp chính: 5 Card quỹ đạo + Bụi vàng chòm sao + Mưa KMA + Pháo hoa vàng
-  useEffect(() => {
-    const visualEl = visualRef.current;
-    const canvas = canvasRef.current;
-    if (!visualEl || !canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    let tx = 0;
-    let ty = 0;
-    let mx = 0;
-    let my = 0;
-    let pointerX = 0;
-    let pointerY = 0;
-    let pointerActive = false;
-
-    const motes = Array.from({ length: 44 }, () => ({
-      x: Math.random(),
-      y: Math.random(),
-      r: Math.random() * 1.45 + 0.5,
-      vy: -(Math.random() * 0.00024 + 0.0001),
-      vx: (Math.random() - 0.5) * 0.00014,
-      a: Math.random() * 0.42 + 0.16,
-    }));
-
-    const rainDrops = Array.from({ length: 30 }, (_, i) => ({
-      col: (i + 0.5) / 30,
-      y: Math.random() * -1,
-      speed: 0.34 + Math.random() * 0.42,
-      len: 4 + (i % 4),
-      chars: Array.from({ length: 7 }, (_, j) => RAIN_CHARS[(i + j) % RAIN_CHARS.length]),
-    }));
-
-    const resizeCanvas = () => {
-      const rect = visualEl.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-
-    const getPointerAngle = (e: PointerEvent) => {
-      const rect = cipherRef.current?.getBoundingClientRect();
-      if (!rect) return 0;
-      return Math.atan2(e.clientY - (rect.top + rect.height / 2), e.clientX - (rect.left + rect.width / 2));
-    };
-
-    const onPointerDown = (e: PointerEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        unlockPhaseRef.current !== "idle" ||
-        target?.closest(".kma-portal-shield") ||
-        target?.closest(".kma-portal-card") ||
-        target?.closest("button") ||
-        target?.closest("a")
-      ) {
-        return;
-      }
-      const o = orbitRef.current;
-      o.isDragging = true;
-      visualEl.classList.add("is-dragging");
-      o.lastDragAngle = getPointerAngle(e);
-      o.lastDragTime = performance.now();
-      o.dragVelocity = 0;
-      visualEl.setPointerCapture(e.pointerId);
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      const rect = visualEl.getBoundingClientRect();
-      pointerX = e.clientX - rect.left;
-      pointerY = e.clientY - rect.top;
-      pointerActive = true;
-      tx = Math.max(-0.5, Math.min(0.5, pointerX / rect.width - 0.5));
-      ty = Math.max(-0.5, Math.min(0.5, pointerY / rect.height - 0.5));
-
-      const o = orbitRef.current;
-      if (o.isDragging && unlockPhaseRef.current === "idle") {
-        const now = performance.now();
-        const cur = getPointerAngle(e);
-        let delta = cur - o.lastDragAngle;
-        if (delta > Math.PI) delta -= Math.PI * 2;
-        if (delta < -Math.PI) delta += Math.PI * 2;
-        o.angle += delta;
-        const dtSec = Math.max(0.008, (now - o.lastDragTime) / 1000);
-        o.dragVelocity = Math.max(-10, Math.min(10, delta / dtSec));
-        o.lastDragAngle = cur;
-        o.lastDragTime = now;
-      }
-    };
-
-    const endDrag = () => {
-      const o = orbitRef.current;
-      if (!o.isDragging) return;
-      o.isDragging = false;
-      visualEl.classList.remove("is-dragging");
-      if (unlockPhaseRef.current === "idle" && Math.abs(o.dragVelocity) > 0.2) {
-        o.speed = o.dragVelocity;
-      }
-    };
-
-    const onPointerLeave = () => {
-      tx = 0;
-      ty = 0;
-      pointerActive = false;
-    };
-
-    visualEl.addEventListener("pointerdown", onPointerDown);
-    visualEl.addEventListener("pointermove", onPointerMove);
-    visualEl.addEventListener("pointerup", endDrag);
-    visualEl.addEventListener("pointercancel", endDrag);
-    visualEl.addEventListener("pointerleave", onPointerLeave);
-    window.addEventListener("resize", resizeCanvas);
-    resizeCanvas();
-
-    let lastTs = performance.now();
-    let rafId = 0;
-
-    const frame = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
-      lastTs = now;
-
-      mx += (tx - mx) * 0.08;
-      my += (ty - my) * 0.08;
-      stageRef.current?.style.setProperty("--mx", mx.toFixed(4));
-      stageRef.current?.style.setProperty("--my", my.toFixed(4));
-
-      const o = orbitRef.current;
-      if (!o.isDragging) {
-        const desiredSpeed = unlockPhaseRef.current === "idle" && o.hoverSlowdown ? 0.1 : o.targetSpeed;
-        const damp = Math.abs(o.speed - desiredSpeed) > 1.2 ? 2.4 : 6.5;
-        o.speed += (desiredSpeed - o.speed) * Math.min(1, dt * damp);
-        o.angle += o.speed * dt;
-      }
-      o.radiusFactor += (o.targetRadius - o.radiusFactor) * Math.min(1, dt * 10);
-      o.cardScale += (o.targetScale - o.cardScale) * Math.min(1, dt * 10);
-      o.cardOpacity += (o.targetOpacity - o.cardOpacity) * Math.min(1, dt * 12);
-
-      const stageRect = cipherRef.current?.getBoundingClientRect();
-      if (stageRect) {
-        const ringSize = Math.min(470, stageRect.width * 0.94);
-        const baseR = ringSize * (188 / 440);
-        const rx = baseR * o.radiusFactor;
-        const ry = baseR * 0.94 * o.radiusFactor;
-        const count = ORBIT_ITEMS.length;
-
-        for (let i = 0; i < count; i++) {
-          const card = cardRefs.current[i];
-          if (!card) continue;
-          const theta = o.angle + (i * Math.PI * 2) / count;
-          const x = Math.cos(theta) * rx;
-          const y = Math.sin(theta) * ry;
-          const depthScale = 0.94 + ((Math.sin(theta) + 1) / 2) * 0.11;
-          const finalScale = depthScale * o.cardScale;
-          card.style.transform = `translate3d(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px), 0) scale(${finalScale.toFixed(3)})`;
-          card.style.opacity = o.cardOpacity.toFixed(3);
-          card.style.zIndex = String(Math.round(10 + Math.sin(theta) * 5));
-        }
-      }
-
-      const rect = visualEl.getBoundingClientRect();
-      ctx.clearRect(0, 0, rect.width, rect.height);
-      const boost = 1 + o.charge * 8;
-
-      for (const m of motes) {
-        m.x += m.vx * boost;
-        m.y += m.vy * boost;
-        if (m.y < -0.02) m.y = 1.02;
-        if (m.x < -0.02) m.x = 1.02;
-        if (m.x > 1.02) m.x = -0.02;
-
-        let px = m.x * rect.width;
-        let py = m.y * rect.height;
-
-        if (pointerActive) {
-          const dx = px - pointerX;
-          const dy = py - pointerY;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 125 && dist > 1) {
-            const push = (1 - dist / 125) * 10;
-            px += (dx / dist) * push;
-            py += (dy / dist) * push;
-            ctx.beginPath();
-            ctx.moveTo(px, py);
-            ctx.lineTo(pointerX, pointerY);
-            ctx.strokeStyle = `rgba(247, 231, 188, ${(1 - dist / 125) * 0.25})`;
-            ctx.lineWidth = 0.8;
-            ctx.stroke();
-          }
-        }
-
-        ctx.beginPath();
-        ctx.arc(px, py, m.r + o.charge * 1.1, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(247, 231, 188, ${Math.min(0.9, m.a + o.charge * 0.45)})`;
-        ctx.fill();
-      }
-
-      if (now < rainActiveUntilRef.current) {
-        const remain = Math.min(1, (rainActiveUntilRef.current - now) / 900);
-        ctx.font = "600 13px monospace";
-        for (const d of rainDrops) {
-          d.y += d.speed * dt;
-          if (d.y > 1.18) {
-            d.y = -0.1;
-            d.chars[0] = RAIN_CHARS[Math.floor(Math.random() * RAIN_CHARS.length)];
-          }
-          const rxPos = d.col * rect.width;
-          for (let k = 0; k < d.len; k++) {
-            const ryPos = d.y * rect.height - k * 17;
-            if (ryPos < -16 || ryPos > rect.height + 16) continue;
-            const fade = (1 - k / d.len) * remain;
-            ctx.fillStyle = k === 0
-              ? `rgba(255, 252, 235, ${(0.88 * remain).toFixed(3)})`
-              : `rgba(233, 196, 106, ${(0.52 * fade).toFixed(3)})`;
-            ctx.fillText(d.chars[k % d.chars.length], rxPos, ryPos);
-          }
-        }
-      }
-
-      const sparks = sparksRef.current;
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const s = sparks[i];
-        s.x += s.vx * dt;
-        s.y += s.vy * dt;
-        s.vx *= 0.94;
-        s.vy *= 0.94;
-        s.life -= dt * 1.35;
-        if (s.life <= 0) {
-          sparks.splice(i, 1);
-          continue;
-        }
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.size * s.life, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 245, 210, ${s.life.toFixed(3)})`;
-        ctx.fill();
-      }
-
-      rafId = window.requestAnimationFrame(frame);
-    };
-
-    rafId = window.requestAnimationFrame(frame);
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      visualEl.removeEventListener("pointerdown", onPointerDown);
-      visualEl.removeEventListener("pointermove", onPointerMove);
-      visualEl.removeEventListener("pointerup", endDrag);
-      visualEl.removeEventListener("pointercancel", endDrag);
-      visualEl.removeEventListener("pointerleave", onPointerLeave);
-      window.removeEventListener("resize", resizeCanvas);
-    };
-  }, []);
+  }, [playUnlockChime]);
 
   function switchMode(nextMode: "login" | "register") {
-    if (nextMode === mode || unlockPhase !== "idle") return;
+    if (nextMode === mode || phase !== "idle") return;
     if (mode === "login" && nextMode === "register") setGlanceKey((k) => k + 1);
     setMode(nextMode);
     setLoginFeedback(null);
     setRegFeedback(null);
-    stageRef.current?.style.setProperty("--mode-shift", nextMode === "login" ? "0" : "1");
-    boostSeamPulse();
     playTick(nextMode === "login" ? 620 : 500, 0.04, 0.035);
     if (typeof window !== "undefined") {
       window.history.replaceState(null, "", nextMode === "login" ? "/login" : "/register");
     }
   }
 
-  function handleShieldClick(e: React.MouseEvent) {
-    e.stopPropagation();
-    if (unlockPhase !== "idle") return;
-    setShieldTapped(true);
-    window.setTimeout(() => setShieldTapped(false), 160);
-
-    const now = performance.now();
-    shieldClicksRef.current = shieldClicksRef.current.filter((t) => now - t < 1200);
-    shieldClicksRef.current.push(now);
-
-    if (shieldClicksRef.current.length >= 3) {
-      shieldClicksRef.current = [];
-      fireShockwave(true);
-      spawnShieldSparks(30);
-      playUnlockChime();
-      orbitRef.current.speed = 6.2;
-      orbitRef.current.radiusFactor = 1.15;
-      setOverdrive(true);
-      if (overdriveTimerRef.current !== null) window.clearTimeout(overdriveTimerRef.current);
-      overdriveTimerRef.current = window.setTimeout(() => setOverdrive(false), 1600);
-    } else {
-      fireShockwave(false);
-      orbitRef.current.radiusFactor = 1.1;
-      orbitRef.current.speed += 1.4;
-      playTick(620, 0.03, 0.03);
-    }
-  }
-
-  function runUnlockAndRedirect() {
-    const prefersReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) {
+  // Chuỗi thành công dùng chung cho đường thật và bản mô phỏng dev (simulate: không push, tự về trạng thái đầu để xem lại)
+  // Mốc (ms từ lúc dấu rơi): 0 dấu → 550 Foxy búng → 1060 khung búng: starburst + sóng + cả trang vỡ + push → (mô phỏng) +SHATTER_MS+300 reset
+  function runSuccessSequence(simulate: boolean) {
+    const later = (fn: () => void, ms: number) => {
+      seqTimers.current.push(
+        window.setTimeout(() => {
+          if (isActiveRef.current) fn();
+        }, ms),
+      );
+    };
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const foxyEl = () => stageRef.current?.querySelector<HTMLElement>(".kma-foxy-auth") ?? null;
+    // khung búng: starburst + sóng, Foxy bản sao lên lớp riêng trên các mảnh
+    const snapMoment = () => {
+      const f = foxyEl();
+      if (!f) return;
+      pop.current = snapPop(f);
+      playTick(1500, 0.03, 0.05);
+    };
+    const go = () => {
+      if (!reduced) snapMoment();
+      setPhase("shatter");
+      if (!reduced && stageRef.current) {
+        shatterCard(stageRef.current, foxyEl(), !simulate, pop.current?.ghost);
+      }
+      if (process.env.NODE_ENV !== "production" && simulate) {
+        later(() => {
+          pop.current?.restore();
+          pop.current = null;
+          setPhase("idle");
+          setLoginFeedback(null);
+          setSubmittingLogin(false);
+        }, SHATTER_MS + 300);
+        return;
+      }
       router.push("/dashboard");
-      return;
-    }
-
-    setUnlockPhase("charging");
-    boostSeamPulse();
-    playTick(720, 0.05, 0.04);
-
-    const totalMs = 1480;
-    const start = performance.now();
-
-    const step = (now: number) => {
-      if (!isActiveRef.current) return;
-      const raw = Math.min(1, (now - start) / totalMs);
-      const eased = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;
-      const pct = Math.round(eased * 100);
-
-      const o = orbitRef.current;
-      o.charge = eased;
-      stageRef.current?.style.setProperty("--charge", eased.toFixed(4));
-      setChargePct(pct);
-
-      if (raw < 0.64) {
-        const p1 = raw / 0.64;
-        o.targetSpeed = 0.3 + p1 * p1 * 7.4;
-        o.targetRadius = 1 + Math.sin(p1 * Math.PI) * 0.06;
-        o.targetScale = 1;
-        o.targetOpacity = 1;
-      } else {
-        const p2 = (raw - 0.64) / 0.36;
-        const converge = p2 * p2 * (3 - 2 * p2);
-        o.targetSpeed = 7.8 + converge * 3.8;
-        o.targetRadius = Math.max(0, 1 - converge);
-        o.targetScale = Math.max(0.16, 1 - converge * 0.84);
-        o.targetOpacity = Math.max(0, 1 - Math.max(0, (p2 - 0.55) / 0.45));
-      }
-
-      if (raw < 1) {
-        window.requestAnimationFrame(step);
-      } else {
-        setUnlockPhase("unlocked");
-        setChargePct(100);
-        fireShockwave(true);
-        playUnlockChime();
-        redirectTimerRef.current = window.setTimeout(() => {
-          if (!isActiveRef.current) return;
-          setShowBloom(true);
-          redirectTimerRef.current = window.setTimeout(() => {
-            if (isActiveRef.current) router.push("/dashboard");
-          }, 420);
-        }, 420);
-      }
     };
 
-    window.requestAnimationFrame(step);
+    setPhase("stamp");
+    playUnlockChime();
+    if (reduced) {
+      later(() => setPhase("shatter"), 250);
+      later(go, 400);
+      return;
+    }
+    if (window.matchMedia(TERM_MQ).matches) setTermRun({ id: ++termSeq.current, lines: LOGIN_LINES, charMs: 14, holdMs: 1800 });
+    later(() => {
+      setPhase("snap");
+      setSnapKey((k) => k + 1);
+    }, 550);
+    later(go, 1060); // khung búng của clip snap ≈ 480ms sau khi Foxy bắt đầu: starburst + sóng + vỡ trang cùng lúc, không hit-stop
   }
 
   async function handleLoginSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (submittingLogin || unlockPhase !== "idle") return;
+    if (submittingLogin || phase !== "idle") return;
     setLoginFeedback(null);
 
     const cleanEmail = loginEmail.trim();
@@ -792,6 +349,7 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
     }
 
     setSubmittingLogin(true);
+    setPhase("verifying");
     try {
       const data = await apiFetch<LoginResponse>("/auth/login", {
         method: "POST",
@@ -804,17 +362,19 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
       if (!data?.token) {
         setLoginFeedback({ type: "error", text: "Phản hồi đăng nhập từ máy chủ không hợp lệ." });
         setSubmittingLogin(false);
+        setPhase("idle");
         triggerShake();
         return;
       }
 
       setAuthToken(data.token);
-      runUnlockAndRedirect();
+      runSuccessSequence(false);
     } catch (err) {
       if (!isActiveRef.current) return;
       const msg = err instanceof ApiError ? err.message : "Đăng nhập thất bại. Vui lòng thử lại.";
       setLoginFeedback({ type: "error", text: msg });
       setSubmittingLogin(false);
+      setPhase("idle");
       triggerShake();
     }
   }
@@ -847,11 +407,7 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
 
     setStepAnimDir(nextStep === 2 ? "right" : "left");
     setRegStep(nextStep);
-    boostSeamPulse();
     if (nextStep === 2) {
-      fireShockwave(false);
-      orbitRef.current.speed += 2.6;
-      nudgeDial(36);
       window.setTimeout(() => playTick(740, 0.045, 0.04), 75);
     } else {
       playTick(480, 0.032, 0.03);
@@ -913,10 +469,7 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
       });
 
       if (!isActiveRef.current) return;
-      fireShockwave(true);
-      spawnShieldSparks(32);
       playUnlockChime();
-      boostSeamPulse();
       setLoginEmail(cleanEmail);
       setRegStep(1);
       setSubmittingReg(false);
@@ -929,7 +482,6 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
         type: "success",
         text: res?.message || "Tạo tài khoản thành công! Mời bạn đăng nhập.",
       });
-      showPeek("✦ Đăng ký thành công!", "Tài khoản sinh viên KMA đã sẵn sàng — mời bạn đăng nhập.", 4000);
     } catch (err) {
       if (!isActiveRef.current) return;
       const msg = err instanceof ApiError ? err.message : "Đăng ký không thành công. Vui lòng thử lại.";
@@ -939,31 +491,11 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
     }
   }
 
-  function handleMagneticMove(e: React.PointerEvent<HTMLButtonElement>) {
-    const btn = e.currentTarget;
-    if (btn.disabled || unlockPhase !== "idle") return;
-    const rect = btn.getBoundingClientRect();
-    const relX = e.clientX - rect.left;
-    const relY = e.clientY - rect.top;
-    const dx = (relX / rect.width - 0.5) * 8;
-    const dy = (relY / rect.height - 0.5) * 5;
-    btn.style.transform = `translate3d(${dx.toFixed(1)}px, ${(dy - 1.5).toFixed(1)}px, 0)`;
-    btn.style.setProperty("--sx", `${relX.toFixed(1)}px`);
-    btn.style.setProperty("--sy", `${relY.toFixed(1)}px`);
-  }
-
-  function handleMagneticLeave(e: React.PointerEvent<HTMLButtonElement>) {
-    e.currentTarget.style.transform = "";
-  }
-
   function handleRegPasswordChange(val: string) {
     setRegPassword(val);
     if (regFeedback) setRegFeedback(null);
-    nudgeDial(12);
     const nextEval = evaluatePassword(val);
     if (nextEval.level === "strong" && lastPwLevelRef.current !== "strong") {
-      fireShockwave(false);
-      boostSeamPulse();
       playTick(880, 0.06, 0.04);
     }
     lastPwLevelRef.current = nextEval.level;
@@ -972,7 +504,6 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
   function handleStudentCodeChange(val: string) {
     setRegStudentCode(val);
     if (regFeedback) setRegFeedback(null);
-    nudgeDial(12);
     const upper = val.trim().toUpperCase();
     if (upper.startsWith("CT") && regMajor !== "CNTT") setRegMajor("CNTT");
     else if (upper.startsWith("AT") && regMajor !== "ATTT") setRegMajor("ATTT");
@@ -981,10 +512,7 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
 
   const stageClasses = [
     "kma-portal-stage",
-    unlockPhase === "charging" ? "is-charging" : "",
-    unlockPhase === "unlocked" ? "is-unlocked" : "",
-    overdrive ? "is-overdrive" : "",
-    passFocused ? "is-pass-focus" : "",
+    phase !== "idle" ? `is-${phase}` : "",
     anyPassRevealed ? "is-pass-revealed" : "",
     pwEval.level ? `pw-${pwEval.level}` : "",
   ]
@@ -994,304 +522,107 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
   return (
     <>
       <div ref={stageRef} className={stageClasses}>
-        {/* 1. NỀN SVG DUY NHẤT PHỦ 100% TRANG (TỶ LỆ 58:42 + ĐƯỜNG CONG S) */}
-        <svg className="kma-portal-bg-svg" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <radialGradient id="kpCrimsonVelvet" cx="29%" cy="50%" r="55%">
-              <stop offset="0%" stopColor="#8b141e" />
-              <stop offset="52%" stopColor="#5d0b13" />
-              <stop offset="100%" stopColor="#2c0409" />
-            </radialGradient>
-            {/* Đường chân trời: đỏ → cam ấm → kem, chạy chéo (thay đường nối dọc) */}
-            <linearGradient id="kpHorizon" gradientUnits="userSpaceOnUse" x1="0" y1="350" x2="1440" y2="527">
-              <stop offset="0.3" stopColor="#7d121b" stopOpacity="0" />
-              <stop offset="0.46" stopColor="#b0343a" stopOpacity="0.9" />
-              <stop offset="0.6" stopColor="#e5a07f" />
-              <stop offset="0.72" stopColor="#f6dcb6" />
-              <stop offset="0.84" stopColor="#fbf1de" />
-              <stop offset="1" stopColor="#fcf8f0" />
-            </linearGradient>
-            <filter id="kpCurveShadow" x="-10%" y="-5%" width="120%" height="110%">
-              <feDropShadow dx="-14" dy="0" stdDeviation="20" floodColor="#190205" floodOpacity="0.46" />
-            </filter>
-          </defs>
-
-          <rect width="1440" height="900" fill="url(#kpCrimsonVelvet)" />
-
-          <g stroke="#e9c46a" fill="none" opacity="0.065">
-            <circle cx="415" cy="450" r="265" strokeWidth="0.9" strokeDasharray="2 6" />
-            <circle cx="415" cy="450" r="320" strokeWidth="0.8" />
-            <circle cx="415" cy="450" r="375" strokeWidth="0.8" strokeDasharray="14 8" />
-            <circle cx="415" cy="450" r="430" strokeWidth="0.7" strokeDasharray="3 10" />
-          </g>
-
-          <g stroke="#e9c46a" fill="none" opacity="0.28">
-            <path d="M 0,740 C 170,765 320,825 490,900" strokeWidth="1.2" />
-            <path d="M 0,782 C 165,805 310,852 440,900" strokeWidth="0.9" opacity="0.72" />
-            <path d="M 0,824 C 145,840 270,872 375,900" strokeWidth="0.7" opacity="0.52" />
-          </g>
-
-          <rect width="1440" height="900" fill="url(#kpHorizon)" />
-        </svg>
-
-        {/* Sương nhiều tầng: mỗi tầng chuyển đỏ → kem ở một chỗ khác nhau, làm vùng nối loang tự nhiên */}
-        {[1, 2, 3, 4].map((n) => (
-          <i key={n} className={`kma-portal-fog kma-portal-fog--${n}`} aria-hidden="true" />
-        ))}
-        <AuthScene />
-        <AuthPaperLife />
-
-        {/* 2. VIGNETTE 4 MÉP TOÀN TRANG */}
-        <div className="kma-portal-vignette" aria-hidden="true" />
-
-        {/* 3. MÀN CHUYỂN MƯỢT SANG DASHBOARD */}
-        <div className={`kma-portal-bloom ${showBloom ? "is-visible" : ""}`} aria-hidden="true">
-          <div className="kma-portal-bloom-box">
-            <svg width="46" height="48" viewBox="0 0 36 38" fill="none" style={{ margin: "0 auto" }}>
-              <path
-                d="M18 2L32 7.5V18.5C32 27.2 25.8 33.4 18 36C10.2 33.4 4 27.2 4 18.5V7.5L18 2Z"
-                fill="#8b1218"
-                stroke="#b8893a"
-                strokeWidth="1.7"
-              />
-              <path d="m12.5 19.5 3.8 3.8 7.5-8.2" stroke="#faf6ef" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        {/* Thanh đen mỏng: logo + Trợ giúp / Âm thanh / Trang chủ */}
+        <header className="kma-portal-topbar">
+          <Link href="/" className="kma-portal-logo" aria-label="KMA Overall, về trang chủ">
+            <svg className="kma-portal-logo-shield" viewBox="0 0 36 38" aria-hidden="true">
+              <path d="M18 2L32 7.5V18.5C32 27.2 25.8 33.4 18 36C10.2 33.4 4 27.2 4 18.5V7.5L18 2Z" fill="#8b1218" stroke="#fff7e8" strokeWidth="2" />
+              <circle cx="18" cy="15.5" r="3.4" fill="#fff7e8" />
+              <path d="M16.2 18.5h3.6l.8 6.8h-5.2l.8-6.8Z" fill="#fff7e8" />
             </svg>
-            <h3>
-              Chào mừng vào <span>Cổng sinh viên KMA</span>
-            </h3>
-            <p>Đang chuyển sang Dashboard...</p>
-          </div>
-        </div>
-
-        {/* ================================================================
-            NỬA TRÁI: KHIÊN 3D + 5 CARD QUỸ ĐẠO
-            ================================================================ */}
-        <section ref={visualRef} className="kma-portal-visual" aria-label="Biểu tượng và 5 phân hệ KMA Overall">
-          <canvas ref={canvasRef} className="kma-portal-canvas" />
-
-          <div className="kma-portal-top-left">
-            <Link href="/" className="kma-portal-home-btn" aria-label="Quay về trang chủ">
+            <span>KMA</span>
+            <b>Overall</b>
+          </Link>
+          <nav className="kma-portal-topbar-actions" aria-label="Tiện ích">
+            <button type="button" className="kma-portal-top-btn" aria-label="Trợ giúp" onClick={() => setActiveModal("help")}>
+              <CircleHelp size={14} aria-hidden="true" />
+              <span>Trợ giúp</span>
+            </button>
+            <button
+              type="button"
+              className="kma-portal-top-btn"
+              onClick={() => {
+                setSoundEnabled((v) => {
+                  const next = !v;
+                  soundEnabledRef.current = next;
+                  if (next) playTick(660, 0.04, 0.035);
+                  return next;
+                });
+              }}
+              aria-label={soundEnabled ? "Tắt âm thanh hiệu ứng" : "Bật âm thanh hiệu ứng"}
+            >
+              {soundEnabled ? <Volume2 size={14} aria-hidden="true" /> : <VolumeX size={14} aria-hidden="true" />}
+              <span>{soundEnabled ? "Âm thanh: Bật" : "Âm thanh: Tắt"}</span>
+            </button>
+            <Link href="/" className="kma-portal-top-btn" aria-label="Quay về trang chủ">
               <ArrowLeft size={14} aria-hidden="true" />
               <span>Trang chủ</span>
             </Link>
+          </nav>
+        </header>
 
+        <main className="kma-portal-main">
+          {/* Bên trái: đặt thẳng lên nền, không khung */}
+          <section className="kma-portal-intro" aria-label="Giới thiệu KMA Overall">
+            <h1 className="kma-portal-hero-title">
+              Học, <mark>chia sẻ</mark> và kết nối
+            </h1>
+            <p className="kma-portal-hero-desc">
+              Cổng sinh viên Học viện Kỹ thuật Mật mã: tính GPA, xem lộ trình, lịch học và tin học vụ ở một nơi.
+            </p>
+            <ul className="kma-portal-chips" aria-label="Tính năng chính">
+              <li>GPA</li>
+              <li>Lịch học</li>
+              <li>Thư viện</li>
+            </ul>
             <div className="kma-portal-kma-hint" aria-hidden="true">
-              <span>✦ Gõ phím</span>
+              <span>Gõ phím</span>
               <kbd className={kmaMatched >= 1 ? "is-lit" : ""}>K</kbd>
               <kbd className={kmaMatched >= 2 ? "is-lit" : ""}>M</kbd>
               <kbd className={kmaMatched >= 3 ? "is-lit" : ""}>A</kbd>
               <span>để xem hiệu ứng mật mã</span>
             </div>
-          </div>
+            <AuthTerminal run={termRun} />
+          </section>
 
-          <button
-            type="button"
-            className="kma-portal-sound-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              setSoundEnabled((v) => {
-                const next = !v;
-                soundEnabledRef.current = next;
-                if (next) playTick(660, 0.04, 0.035);
-                return next;
-              });
-            }}
-            aria-label={soundEnabled ? "Tắt âm thanh hiệu ứng" : "Bật âm thanh hiệu ứng"}
-          >
-            {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
-            <span>{soundEnabled ? "Âm thanh: Bật" : "Âm thanh: Tắt"}</span>
-          </button>
-
-          <div ref={cipherRef} className="kma-portal-cipher">
-            <div className="kma-portal-glow" aria-hidden="true" />
-            <div ref={shockARef} className="kma-portal-shockwave" aria-hidden="true" />
-            <div ref={shockBRef} className="kma-portal-shockwave kma-portal-shockwave--b" aria-hidden="true" />
-
-            <svg className="kma-portal-svg" viewBox="0 0 440 440" fill="none" aria-hidden="true">
-              <defs>
-                <pattern id="kpDither" width="6" height="6" patternUnits="userSpaceOnUse">
-                  <rect width="3" height="3" fill="rgba(120, 70, 20, 0.14)" />
-                  <rect x="3" y="3" width="3" height="3" fill="rgba(120, 70, 20, 0.14)" />
-                </pattern>
-                <linearGradient id="kpShieldFace" x1="120" y1="95" x2="320" y2="345" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#fffaf0" />
-                  <stop offset="38%" stopColor="#f4e4be" />
-                  <stop offset="76%" stopColor="#e4c890" />
-                  <stop offset="100%" stopColor="#cfa968" />
-                </linearGradient>
-                <linearGradient id="kpShieldBevel" x1="125" y1="100" x2="315" y2="340" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#fffef9" />
-                  <stop offset="45%" stopColor="#f2dcab" />
-                  <stop offset="100%" stopColor="#b48742" />
-                </linearGradient>
-                <linearGradient id="kpKeyholeDepth" x1="220" y1="175" x2="220" y2="270" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#4e060b" />
-                  <stop offset="55%" stopColor="#760d14" />
-                  <stop offset="100%" stopColor="#58080e" />
-                </linearGradient>
-                <linearGradient id="kpOrbitGold" x1="40" y1="40" x2="400" y2="400" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#f7e7bc" stopOpacity="0.88" />
-                  <stop offset="50%" stopColor="#e9c46a" stopOpacity="0.48" />
-                  <stop offset="100%" stopColor="#f7e7bc" stopOpacity="0.88" />
-                </linearGradient>
-              </defs>
-
-              <circle cx="220" cy="220" r="188" stroke="url(#kpOrbitGold)" strokeWidth="1.15" opacity="0.75" />
-              <circle className="kma-portal-pw-arc" cx="220" cy="220" r="158" stroke="#f7e7bc" strokeWidth="2.4" strokeLinecap="round" fill="none" />
-
-              <g className="kma-portal-ring-cw">
-                <circle cx="220" cy="220" r="168" stroke="rgba(247,231,188,0.32)" strokeWidth="1" strokeDasharray="3 9" />
-                <circle cx="220" cy="32" r="4" fill="#fff3cf" />
-                <circle cx="408" cy="220" r="3.5" fill="#e9c46a" />
-                <circle cx="220" cy="408" r="4" fill="#fff3cf" />
-                <circle cx="32" cy="220" r="3.5" fill="#e9c46a" />
-              </g>
-
-              <g className="kma-portal-ring-mode">
-                <circle cx="220" cy="220" r="144" stroke="rgba(233,196,106,0.35)" strokeWidth="1" strokeDasharray="52 24" />
-                <path d="M220 20l2.2 8.2 8.2 2.2-8.2 2.2-2.2 8.2-2.2-8.2-8.2-2.2 8.2-2.2Z" fill="#fff5d4" opacity="0.92" />
-                <path d="M220 398l2.2 8.2 8.2 2.2-8.2 2.2-2.2 8.2-2.2-8.2-8.2-2.2 8.2-2.2Z" fill="#fff5d4" opacity="0.86" />
-                <circle cx="352" cy="118" r="3.8" fill="#f7e7bc" />
-                <circle cx="88" cy="322" r="3.8" fill="#f7e7bc" />
-              </g>
-
-              <g className="kma-portal-ring-ccw">
-                <circle cx="220" cy="220" r="122" stroke="rgba(247,231,188,0.22)" strokeWidth="1" strokeDasharray="10 10" />
-              </g>
-
-              <g
-                className={`kma-portal-shield ${shieldTapped ? "is-tapped" : ""}`}
-                onClick={handleShieldClick}
-                role="button"
-                aria-label="Khiên mật mã KMA"
-              >
-                <path d="M220 100 L318 142 C314 236 284 294 220 338 C156 294 126 236 122 142 L220 100 Z" fill="url(#kpShieldBevel)" />
-                <path d="M220 110 L308 148 C304 234 277 286 220 326 C163 286 136 234 132 148 L220 110 Z" fill="url(#kpShieldFace)" stroke="rgba(164, 120, 48, 0.34)" strokeWidth="1.2" />
-                <path d="M220 110 L308 148 C304 234 277 286 220 326 C163 286 136 234 132 148 L220 110 Z" fill="url(#kpDither)" />
-                <path d="M220 120 L298 154 C294 230 270 278 220 315 C170 278 146 230 142 154 L220 120 Z" fill="none" stroke="rgba(255, 252, 240, 0.58)" strokeWidth="1" />
-                <g className="kma-portal-lock">
-                  <circle className="kma-portal-key-fill" cx="220" cy="196" r="24" />
-                  <path className="kma-portal-key-fill" d="M206 212 H234 L242 268 H198 L206 212 Z" />
-                  <circle cx="220" cy="196" r="24" fill="none" stroke="rgba(255, 248, 224, 0.42)" strokeWidth="1.1" />
-                </g>
-              </g>
-            </svg>
-
-            <div className="kma-portal-orbit">
-              {ORBIT_ITEMS.map((item, idx) => {
-                const Icon = item.Icon;
-                const isCharged = overdrive || (unlockPhase !== "idle" && chargePct >= idx * 14);
-                return (
-                  <div
-                    key={item.label}
-                    ref={(el) => {
-                      cardRefs.current[idx] = el;
-                    }}
-                    className={`kma-portal-card ${isCharged ? "is-charged" : ""}`}
-                    data-tip={item.tip}
-                    onPointerEnter={() => {
-                      orbitRef.current.hoverSlowdown = true;
-                    }}
-                    onPointerLeave={() => {
-                      orbitRef.current.hoverSlowdown = false;
-                    }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (unlockPhase !== "idle") return;
-                      playTick(680, 0.035, 0.035);
-                      showPeek(item.title, item.desc);
-                    }}
-                  >
-                    <span className="kma-portal-card-ico">
-                      <Icon size={16} strokeWidth={1.75} />
-                    </span>
-                    <span className="kma-portal-card-label">{item.label}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {pwEval.level && !peekInfo && (
-            <div className={`kma-portal-pw-badge is-visible kma-portal-pw-badge--${pwEval.level}`} aria-live="polite">
-              <span className="kma-portal-pw-dot" aria-hidden="true" />
-              <span>{pwEval.text}</span>
-            </div>
-          )}
-
-          <div className={`kma-portal-peek ${peekInfo ? "is-visible" : ""}`} aria-live="polite">
-            <div className="kma-portal-peek-title">{peekInfo?.title}</div>
-            <div className="kma-portal-peek-desc">{peekInfo?.desc}</div>
-          </div>
-        </section>
-
-        {/* ================================================================
-            NỬA PHẢI: FORM EDITORIAL TRỰC TIẾP TRÊN GIẤY DÓ
-            ================================================================ */}
-        <section className="kma-portal-form-col" aria-label="Biểu mẫu xác thực">
-          {/* Bản điện thoại: nút Trang chủ nằm ngay trong cột form (khối khiên đã ẩn) */}
-          <Link href="/" className="kma-portal-home-btn kma-portal-home-btn--mobile" aria-label="Quay về trang chủ">
-            <ArrowLeft size={14} aria-hidden="true" />
-            <span>Trang chủ</span>
-          </Link>
-          <div className="kma-portal-form-center">
+          {/* Bên phải: thẻ form */}
+          <section className="kma-portal-form-col" aria-label="Biểu mẫu xác thực">
             <div className={`kma-portal-wrap ${shaking ? "is-shaking" : ""}`}>
+              <span className="kma-portal-tag" aria-hidden="true">Cổng sinh viên</span>
+              {(phase === "stamp" || phase === "snap" || phase === "shatter") && (
+                <span className="kma-portal-stamp" role="status">Đã xác thực ✓</span>
+              )}
 
-              {/* Brand căn giữa */}
-              <div className="kma-portal-brand">
-                <Link href="/" className="kma-portal-brand-row">
-                  <svg className="kma-portal-brand-shield" viewBox="0 0 36 38" aria-hidden="true">
-                    <path d="M18 2L32 7.5V18.5C32 27.2 25.8 33.4 18 36C10.2 33.4 4 27.2 4 18.5V7.5L18 2Z" fill="#8b1218" stroke="#d4a959" strokeWidth="1.8" />
-                    <circle cx="18" cy="15.5" r="3.4" fill="#faf3e4" />
-                    <path d="M16.2 18.5h3.6l.8 6.8h-5.2l.8-6.8Z" fill="#faf3e4" />
-                  </svg>
-                  <span className="kma-portal-brand-name">
-                    KMA <b>Overall</b>
-                  </span>
-                </Link>
-                <span className="kma-portal-brand-sub">Cổng sinh viên Học viện Kỹ thuật Mật mã</span>
-              </div>
-
-              <div className="kma-portal-star-div" aria-hidden="true">
-                <svg viewBox="0 0 16 16"><path d="M8 0l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" /></svg>
-              </div>
-
-              <h1 className="kma-portal-title">
+              <h2 className="kma-portal-title">
                 {mode === "login" ? (
-                  <>Chào mừng <span>trở lại</span></>
+                  <>Chào mừng <mark>trở lại</mark></>
                 ) : (
-                  <>Tạo tài khoản <span>mới</span></>
+                  <>Tạo tài khoản <mark>mới</mark></>
                 )}
-              </h1>
+              </h2>
 
-              <div className="kma-portal-star-div" aria-hidden="true">
-                <svg viewBox="0 0 16 16"><path d="M8 0l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" /></svg>
-              </div>
-
-              {/* Segmented Pill Switcher */}
               <div className="kma-portal-tabs-wrap">
-              <AuthFoxy glanceKey={glanceKey} snapKey={snapKey} />
-              <div className="kma-portal-tabs" data-mode={mode} role="tablist">
-                <button
-                  type="button"
-                  className={`kma-portal-tab ${mode === "login" ? "is-active" : ""}`}
-                  role="tab"
-                  aria-selected={mode === "login"}
-                  onClick={() => switchMode("login")}
-                >
-                  Đăng nhập
-                </button>
-                <button
-                  type="button"
-                  className={`kma-portal-tab ${mode === "register" ? "is-active" : ""}`}
-                  role="tab"
-                  aria-selected={mode === "register"}
-                  onClick={() => switchMode("register")}
-                >
-                  Đăng ký
-                </button>
-                <span className="kma-portal-tab-rail" aria-hidden="true" />
-              </div>
+                <AuthFoxy glanceKey={glanceKey} snapKey={snapKey} />
+                <div className="kma-portal-tabs" data-mode={mode} role="tablist">
+                  <button
+                    type="button"
+                    className={`kma-portal-tab ${mode === "login" ? "is-active" : ""}`}
+                    role="tab"
+                    aria-selected={mode === "login"}
+                    onClick={() => switchMode("login")}
+                  >
+                    Đăng nhập
+                  </button>
+                  <button
+                    type="button"
+                    className={`kma-portal-tab ${mode === "register" ? "is-active" : ""}`}
+                    role="tab"
+                    aria-selected={mode === "register"}
+                    onClick={() => switchMode("register")}
+                  >
+                    Đăng ký
+                  </button>
+                </div>
               </div>
 
               {/* FORM ĐĂNG NHẬP */}
@@ -1322,9 +653,8 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                           onChange={(e) => {
                             setLoginEmail(e.target.value);
                             if (loginFeedback) setLoginFeedback(null);
-                            nudgeDial(12);
                           }}
-                          disabled={submittingLogin || unlockPhase !== "idle"}
+                          disabled={submittingLogin || phase !== "idle"}
                         />
                       </div>
                     </div>
@@ -1343,12 +673,9 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                           onChange={(e) => {
                             setLoginPassword(e.target.value);
                             if (loginFeedback) setLoginFeedback(null);
-                            nudgeDial(12);
                           }}
-                          onFocus={() => setPassFocused(true)}
-                          onBlur={() => setPassFocused(false)}
                           onKeyUp={(e) => setCapsLockOn(e.getModifierState("CapsLock"))}
-                          disabled={submittingLogin || unlockPhase !== "idle"}
+                          disabled={submittingLogin || phase !== "idle"}
                         />
                         <button
                           type="button"
@@ -1358,7 +685,7 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                             playTick(600, 0.025, 0.025);
                           }}
                           aria-label={showLoginPass ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                          disabled={submittingLogin || unlockPhase !== "idle"}
+                          disabled={submittingLogin || phase !== "idle"}
                         >
                           {showLoginPass ? <EyeOff size={16} /> : <Eye size={16} />}
                         </button>
@@ -1376,7 +703,7 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                           type="checkbox"
                           checked={remember}
                           onChange={(e) => setRemember(e.target.checked)}
-                          disabled={submittingLogin || unlockPhase !== "idle"}
+                          disabled={submittingLogin || phase !== "idle"}
                         />
                         <span>Ghi nhớ đăng nhập</span>
                       </label>
@@ -1384,35 +711,19 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                         type="button"
                         className="kma-portal-link"
                         onClick={() => setActiveModal("forgot")}
-                        disabled={submittingLogin || unlockPhase !== "idle"}
+                        disabled={submittingLogin || phase !== "idle"}
                       >
                         Quên mật khẩu?
                       </button>
                     </div>
 
-                    <button
-                      type="submit"
-                      className={`kma-portal-btn ${unlockPhase === "charging" ? "is-charging" : ""} ${unlockPhase === "unlocked" ? "is-unlocked" : ""}`}
-                      onPointerMove={handleMagneticMove}
-                      onPointerLeave={handleMagneticLeave}
-                      disabled={submittingLogin || unlockPhase !== "idle"}
-                    >
-                      <span className="kma-portal-btn-sheen" aria-hidden="true" />
-                      {unlockPhase !== "idle" && (
-                        <span className="kma-portal-energy-fill" style={{ width: `${chargePct}%` }} aria-hidden="true" />
-                      )}
+                    <button type="submit" className="kma-portal-btn" disabled={submittingLogin || phase !== "idle"}>
                       <span className="kma-portal-btn-inner">
-                        {unlockPhase !== "idle" && <KeyRound size={16} />}
-                        <span>
-                          {unlockPhase === "charging"
-                            ? "Đang nạp năng lượng mở khóa"
-                            : unlockPhase === "unlocked"
-                              ? "Đã mở khóa • Vào Cổng sinh viên!"
-                              : submittingLogin
-                                ? "Đang xác thực..."
-                                : "Đăng nhập"}
-                        </span>
-                        {unlockPhase !== "idle" && <span className="kma-portal-pct">{chargePct}%</span>}
+                        {phase === "idle"
+                          ? "Đăng nhập"
+                          : phase === "verifying"
+                            ? "ĐANG XÁC THỰC…"
+                            : "Đã xác thực ✓"}
                       </span>
                     </button>
                   </div>
@@ -1428,7 +739,7 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                         text: "Đăng nhập bằng Google hiện chưa được hỗ trợ. Vui lòng dùng email và mật khẩu.",
                       })
                     }
-                    disabled={submittingLogin || unlockPhase !== "idle"}
+                    disabled={submittingLogin || phase !== "idle"}
                   >
                     <GoogleGlyph />
                     <span>Tiếp tục với Google</span>
@@ -1489,7 +800,6 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                             value={regEmail}
                             onChange={(e) => {
                               setRegEmail(e.target.value);
-                              nudgeDial(12);
                             }}
                           />
                         </div>
@@ -1507,8 +817,6 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                             autoComplete="new-password"
                             value={regPassword}
                             onChange={(e) => handleRegPasswordChange(e.target.value)}
-                            onFocus={() => setPassFocused(true)}
-                            onBlur={() => setPassFocused(false)}
                             onKeyUp={(e) => setCapsLockOn(e.getModifierState("CapsLock"))}
                           />
                           <button
@@ -1548,10 +856,7 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                             value={regConfirm}
                             onChange={(e) => {
                               setRegConfirm(e.target.value);
-                              nudgeDial(12);
                             }}
-                            onFocus={() => setPassFocused(true)}
-                            onBlur={() => setPassFocused(false)}
                           />
                           <button
                             type="button"
@@ -1570,11 +875,8 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                       <button
                         type="button"
                         className="kma-portal-btn"
-                        onPointerMove={handleMagneticMove}
-                        onPointerLeave={handleMagneticLeave}
                         onClick={() => goRegStep(2)}
                       >
-                        <span className="kma-portal-btn-sheen" aria-hidden="true" />
                         <span className="kma-portal-btn-inner">Tiếp tục →</span>
                       </button>
                     </div>
@@ -1591,7 +893,6 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                           value={regFullName}
                           onChange={(e) => {
                             setRegFullName(e.target.value);
-                            nudgeDial(12);
                           }}
                           disabled={submittingReg}
                         />
@@ -1620,7 +921,6 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                             value={regClassName}
                             onChange={(e) => {
                               setRegClassName(e.target.value);
-                              nudgeDial(12);
                             }}
                             disabled={submittingReg}
                           />
@@ -1656,7 +956,6 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                                     onClick={() => {
                                       setRegMajor(opt);
                                       setMajorOpen(false);
-                                      nudgeDial(12);
                                     }}
                                   >
                                     <span>{opt}</span>
@@ -1680,7 +979,6 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                             onChange={(e) => {
                               setRegAdmissionYear(e.target.value);
                               if (regFeedback) setRegFeedback(null);
-                              nudgeDial(12);
                             }}
                             disabled={submittingReg}
                           />
@@ -1719,11 +1017,8 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                           type="submit"
                           className="kma-portal-btn"
                           style={{ marginTop: 0 }}
-                          onPointerMove={handleMagneticMove}
-                          onPointerLeave={handleMagneticLeave}
                           disabled={submittingReg}
                         >
-                          <span className="kma-portal-btn-sheen" aria-hidden="true" />
                           <span className="kma-portal-btn-inner">
                             {submittingReg ? "Đang tạo tài khoản..." : "Đăng ký tài khoản"}
                           </span>
@@ -1741,17 +1036,9 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                 </form>
               )}
             </div>
-          </div>
+          </section>
+        </main>
 
-          <footer className="kma-portal-footer">
-            <span className="kma-portal-footer-links">
-              <button type="button" className="kma-portal-footer-btn" onClick={() => setActiveModal("help")}>
-                <CircleHelp size={14} aria-hidden="true" />
-                Trợ giúp
-              </button>
-            </span>
-          </footer>
-        </section>
       </div>
 
       <AuthLegalModals

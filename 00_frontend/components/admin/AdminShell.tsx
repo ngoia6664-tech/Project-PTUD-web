@@ -22,6 +22,9 @@ interface AdminShellProps {
   fontClassName?: string;
 }
 
+const SIDEBAR_STORAGE_KEY = "kma-sidebar-admin";
+const COMPACT_DESKTOP_QUERY = "(min-width: 1024px) and (max-width: 1279px)";
+
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
@@ -30,12 +33,48 @@ export default function AdminShell({
   fontClassName = "",
 }: AdminShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   // Dùng lại cơ chế theme sáng/tối chung localStorage["kma-theme"] từ dashboard
   useIsomorphicLayoutEffect(() => {
     applyTheme(resolveTheme());
     return () => document.documentElement.removeAttribute("data-theme");
   }, []);
+
+  // Khôi phục trạng thái thu gọn sidebar (≥1024px). Script trong app/admin/layout.tsx đã đặt
+  // thuộc tính trên <html> trước khi vẽ; ở đây chỉ đồng bộ state cho nút « / ».
+  useIsomorphicLayoutEffect(() => {
+    const root = document.documentElement;
+    const mql = window.matchMedia(COMPACT_DESKTOP_QUERY);
+    const sync = () => {
+      let collapsed = mql.matches;
+      try {
+        const stored = localStorage.getItem(SIDEBAR_STORAGE_KEY);
+        if (stored === "1" || stored === "0") collapsed = stored === "1";
+      } catch {
+        /* localStorage không khả dụng */
+      }
+      root.dataset.adminSidebar = collapsed ? "collapsed" : "expanded";
+      setSidebarCollapsed(collapsed);
+    };
+    sync();
+    mql.addEventListener("change", sync);
+    return () => {
+      mql.removeEventListener("change", sync);
+      delete root.dataset.adminSidebar;
+    };
+  }, []);
+
+  function handleToggleSidebar() {
+    const next = !sidebarCollapsed;
+    setSidebarCollapsed(next);
+    document.documentElement.dataset.adminSidebar = next ? "collapsed" : "expanded";
+    try {
+      localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? "1" : "0");
+    } catch {
+      /* bỏ qua nếu không lưu được */
+    }
+  }
 
   // Dữ liệu giả tài khoản quản trị (sau này thay bằng fetch /api/admin/me)
   const profile = MOCK_ADMIN_PROFILE_RESPONSE.data;
@@ -56,6 +95,8 @@ export default function AdminShell({
       <div className="admin-layout">
         <AdminSidebar
           isOpen={sidebarOpen}
+          collapsed={sidebarCollapsed}
+          onToggleCollapsed={handleToggleSidebar}
           onClose={() => setSidebarOpen(false)}
         />
 

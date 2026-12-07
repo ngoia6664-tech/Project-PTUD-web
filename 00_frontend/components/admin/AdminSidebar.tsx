@@ -17,6 +17,8 @@ import {
   LayoutDashboard,
   Newspaper,
   SlidersHorizontal,
+  ChevronsLeft,
+  ChevronsRight,
   Users,
   X,
 } from "lucide-react";
@@ -32,6 +34,8 @@ import { MOCK_ADMIN_OVERVIEW_RESPONSE } from "@/lib/mock/admin";
 interface AdminSidebarProps {
   isOpen: boolean;
   onClose: () => void;
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
 }
 
 const ADMIN_NAV_ITEMS = [
@@ -44,7 +48,12 @@ const ADMIN_NAV_ITEMS = [
   { href: "/admin/grading", label: "Cấu hình thang điểm", icon: SlidersHorizontal, exact: false },
 ];
 
-export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
+export default function AdminSidebar({
+  isOpen,
+  onClose,
+  collapsed = false,
+  onToggleCollapsed,
+}: AdminSidebarProps) {
   const pathname = usePathname();
   // Lưu mục vừa click để đổi active ngay lập tức, không chờ route tải xong
   const [pendingNav, setPendingNav] = useState<{
@@ -95,6 +104,24 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
           </span>
         </Link>
 
+        {onToggleCollapsed && (
+          <button
+            type="button"
+            className="admin-sb-toggle"
+            aria-expanded={!collapsed}
+            aria-controls="admin-sidebar-nav"
+            aria-label={collapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng"}
+            title={collapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng"}
+            onClick={onToggleCollapsed}
+          >
+            {collapsed ? (
+              <ChevronsRight size={18} strokeWidth={2.5} aria-hidden="true" />
+            ) : (
+              <ChevronsLeft size={18} strokeWidth={2.5} aria-hidden="true" />
+            )}
+          </button>
+        )}
+
         <button
           type="button"
           className="admin-sidebar-close"
@@ -105,7 +132,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
         </button>
       </div>
 
-      <nav className="admin-nav" aria-label="Danh mục quản trị">
+      <nav id="admin-sidebar-nav" className="admin-nav" aria-label="Danh mục quản trị">
         <div className="admin-nav-list">
           {ADMIN_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -116,13 +143,14 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
+                data-tooltip={item.label}
                 className={`admin-nav-link ${active ? "is-active" : ""}`}
                 onClick={(e) => handleNavClick(e, item)}
               >
                 <span className="admin-nav-icon" aria-hidden="true">
                   <Icon size={15} strokeWidth={2.4} />
                 </span>
-                <span>{item.label}</span>
+                <span className="admin-nav-label">{item.label}</span>
               </Link>
             );
           })}
@@ -144,17 +172,17 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       </div>
 
       <div className="admin-sidebar-footer">
-        <Link href="/dashboard" className="admin-switch-btn" onClick={onClose}>
+        <Link href="/dashboard" className="admin-switch-btn" data-tooltip="Sang Dashboard SV" onClick={onClose}>
           <span className="admin-actions">
-            <ArrowLeftRight size={15} />
-            Sang Dashboard SV
+            <ArrowLeftRight size={15} aria-hidden="true" />
+            <span className="admin-nav-label">Sang Dashboard SV</span>
           </span>
-          <span>Demo</span>
+          <span className="admin-nav-label">Demo</span>
         </Link>
 
-        <Link href="/" className="admin-home-btn" onClick={onClose}>
-          <Home size={15} />
-          <span>Về trang Home</span>
+        <Link href="/" className="admin-home-btn" data-tooltip="Về trang Home" onClick={onClose}>
+          <Home size={15} aria-hidden="true" />
+          <span className="admin-nav-label">Về trang Home</span>
         </Link>
       </div>
     </aside>

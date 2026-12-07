@@ -1,0 +1,157 @@
+/* ==========================================================================
+   Dải 4 thẻ số liệu Neo-brutalism dùng chung (Tin tức, Lịch học...)
+   Dùng lại token màu & đổ bóng nhẹ từ pixel-tokens.css.
+   ========================================================================== */
+
+.dash-stats-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.dash-strip-card {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  min-height: 88px;
+  padding: 14px 16px;
+  min-width: 0;
+  border: var(--bd-1) solid var(--border-strong);
+  border-radius: 0;
+  box-shadow: var(--sh-1);
+  color: var(--dash-ink-fixed);
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.dash-stats-strip--compact .dash-strip-card {
+  min-height: 84px;
+  gap: 12px;
+}
+
+.dash-strip-card:hover {
+  transform: translate(-2px, -3px) rotate(-0.6deg);
+  box-shadow: var(--sh-1-hover);
+}
+
+.dash-strip-card--c1 {
+  background: var(--dash-c1);
+}
+
+.dash-strip-card--c2 {
+  background: var(--dash-c2);
+}
+
+.dash-strip-card--c3 {
+  background: var(--dash-c3);
+}
+
+.dash-strip-card--c4 {
+  background: var(--dash-c4);
+}
+
+.dash-strip-card--alert {
+  background: var(--brand-red);
+  color: var(--dash-cream);
+}
+
+.dash-strip-tag {
+  position: absolute;
+  top: -11px;
+  right: 10px;
+  padding: 1px 7px;
+  background: var(--sel-bg);
+  color: var(--sel-ink);
+  border: var(--bd-3) solid var(--border-strong);
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  transform: rotate(3deg);
+}
+
+.dash-strip-tag--alt {
+  background: var(--dash-cream);
+  color: var(--dash-ink-on-gold);
+  transform: rotate(-3.5deg);
+}
+
+.dash-strip-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dash-strip-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  line-height: 1.25;
+}
+
+.dash-strip-val {
+  flex: none;
+  font-family: var(--font-head);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.7px;
+}
+
+.dash-strip-sub {
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.3;
+  opacity: 0.9;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+}
+
+.dash-strip-skel {
+  display: inline-block;
+  width: 60px;
+  height: 28px;
+  background: var(--bg-skeleton-ink);
+}
+
+@media (max-width: 1279px) {
+  .dash-stats-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 767px) {
+  .dash-strip-card {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .dash-strip-val {
+    font-size: 1.68rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-strip-card {
+    transition: none;
+  }
+
+  .dash-strip-card:hover {
+    transform: none;
+  }
+}

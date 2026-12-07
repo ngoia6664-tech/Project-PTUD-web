@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Award, BookOpenCheck, GraduationCap, TrendingUp } from "lucide-react";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import { TOTAL_PROGRAM_CREDITS, semesterFromAdmissionYear } from "@/lib/mock/dashboard";
 import "./overview-pixel.css";
@@ -22,7 +23,12 @@ interface OverviewStatsProps {
   admissionYear?: number | null;
 }
 
-export default function OverviewStats({ summary, loading, error, admissionYear }: OverviewStatsProps) {
+export default function OverviewStats({
+  summary,
+  loading,
+  error,
+  admissionYear,
+}: OverviewStatsProps) {
   const hasData = !loading && !error && summary !== null;
   const gpa = hasData ? Number(summary.GPA) : NaN;
   const credits = hasData ? Number(summary.totalCredits) : NaN;
@@ -32,17 +38,31 @@ export default function OverviewStats({ summary, loading, error, admissionYear }
   // Tính sau khi mount: new Date() khi prerender bị Next chặn và làm lệch HTML.
   const [sem, setSem] = useState<number | null>(null);
   useEffect(() => {
-    const t = window.setTimeout(() => setSem(semesterFromAdmissionYear(admissionYear)), 0);
+    const t = window.setTimeout(
+      () => setSem(semesterFromAdmissionYear(admissionYear)),
+      0,
+    );
     return () => window.clearTimeout(t);
   }, [admissionYear]);
   const skel = <span className="ov-skel" aria-hidden="true" />;
 
   return (
-    <section className="ov-box ov-strip" aria-label="Chỉ số học tập tổng quan" aria-busy={loading}>
-      <Link href="/dashboard/curriculum" className="ov-stat">
-        <span className="ov-lv" aria-hidden="true">Lv.{sem ?? "?"}</span>
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div className="ov-lbl">Học kỳ {sem ?? "—"} • EXP {pct !== null ? `${pct}%` : "—"}</div>
+    <section
+      className="ov-stats-grid"
+      aria-label="Chỉ số học tập tổng quan"
+      aria-busy={loading}
+    >
+      <Link href="/dashboard/curriculum" className="ov-stat-card ov-stat-card--c1">
+        <span className="ov-stat-tag">HỌC KỲ</span>
+        <span className="ov-stat-head">
+          <GraduationCap size={15} strokeWidth={2.5} aria-hidden="true" />
+          Học kỳ
+        </span>
+        <div className="ov-stat-val">HK {sem ?? "—"}</div>
+        <div className="ov-stat-foot">
+          <span className="ov-stat-sub">
+            EXP {pct !== null ? `${pct}%` : "—"} chương trình
+          </span>
           <div
             className="ov-exp"
             role="progressbar"
@@ -56,46 +76,72 @@ export default function OverviewStats({ summary, loading, error, admissionYear }
         </div>
       </Link>
 
-      <Link href="/dashboard/gpa" className="ov-stat">
-        <div>
-          <div className="ov-val">
-            {loading ? skel : Number.isFinite(gpa) ? <AnimatedNumber value={gpa} decimals={2} /> : "—"}
-          </div>
-          <div className="ov-lbl">GPA (/ 4.00)</div>
-          {!loading && !error && summary === null && (
-            <div className="ov-note">Chưa có bảng điểm, vào Học tập để dán bảng điểm</div>
-          )}
-          {!loading && error && <div className="ov-note">Không tải được điểm</div>}
-        </div>
-      </Link>
-
-      <Link href="/dashboard/gpa" className="ov-stat">
-        <div>
-          <div className="ov-val">
-            {loading ? skel : Number.isFinite(credits) ? (
-              <>
-                <AnimatedNumber value={credits} />
-                <small>/{TOTAL_PROGRAM_CREDITS}</small>
-              </>
-            ) : "—"}
-          </div>
-          <div className="ov-lbl">Tín chỉ tích lũy</div>
-        </div>
-      </Link>
-
-      <Link href="/dashboard/curriculum" className="ov-stat">
-        <span className="ov-donut">
-          <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true">
-            <circle cx="24" cy="24" r="19" fill="none" stroke="var(--bg-sub, #F5E8D3)" strokeWidth="5" />
-            <circle
-              cx="24" cy="24" r="19" fill="none" stroke="var(--brand-red, #8B0D26)" strokeWidth="5"
-              strokeLinecap="round" pathLength={100} strokeDasharray="100"
-              strokeDashoffset={100 - (pct ?? 0)} transform="rotate(-90 24 24)"
-            />
-          </svg>
-          <b>{pct !== null ? `${pct}%` : "—"}</b>
+      <Link href="/dashboard/gpa" className="ov-stat-card ov-stat-card--c2">
+        <span className="ov-stat-tag ov-stat-tag--alt">THANG 4.0</span>
+        <span className="ov-stat-head">
+          <Award size={15} strokeWidth={2.5} aria-hidden="true" />
+          GPA tích lũy
         </span>
-        <div className="ov-lbl">Tiến độ tốt nghiệp</div>
+        <div className="ov-stat-val">
+          {loading ? (
+            skel
+          ) : Number.isFinite(gpa) ? (
+            <AnimatedNumber value={gpa} decimals={2} />
+          ) : (
+            "—"
+          )}
+        </div>
+        <div className="ov-stat-foot">
+          <span className="ov-stat-sub">Điểm trung bình (/ 4.00)</span>
+          {!loading && !error && summary === null && (
+            <div className="ov-note">
+              Chưa có bảng điểm, vào Học tập để dán bảng điểm
+            </div>
+          )}
+          {!loading && error && (
+            <div className="ov-note">Không tải được điểm</div>
+          )}
+        </div>
+      </Link>
+
+      <Link href="/dashboard/gpa" className="ov-stat-card ov-stat-card--c3">
+        <span className="ov-stat-tag">TÍN CHỈ</span>
+        <span className="ov-stat-head">
+          <BookOpenCheck size={15} strokeWidth={2.5} aria-hidden="true" />
+          Tín chỉ
+        </span>
+        <div className="ov-stat-val">
+          {loading ? (
+            skel
+          ) : Number.isFinite(credits) ? (
+            <>
+              <AnimatedNumber value={credits} />
+              <small>/{TOTAL_PROGRAM_CREDITS}</small>
+            </>
+          ) : (
+            "—"
+          )}
+        </div>
+        <div className="ov-stat-foot">
+          <span className="ov-stat-sub">
+            Trên tổng {TOTAL_PROGRAM_CREDITS} tín chỉ toàn khóa
+          </span>
+        </div>
+      </Link>
+
+      <Link href="/dashboard/curriculum" className="ov-stat-card ov-stat-card--c4">
+        <span className="ov-stat-tag ov-stat-tag--alt">LỘ TRÌNH</span>
+        <span className="ov-stat-head">
+          <TrendingUp size={15} strokeWidth={2.5} aria-hidden="true" />
+          Tiến độ
+        </span>
+        <div className="ov-stat-val">{pct !== null ? `${pct}%` : "—"}</div>
+        <div className="ov-stat-foot">
+          <span className="ov-stat-sub">Hoàn thành khung chương trình</span>
+          <div className="ov-exp" aria-hidden="true">
+            <i style={{ width: `${pct ?? 0}%` }} />
+          </div>
+        </div>
       </Link>
     </section>
   );
