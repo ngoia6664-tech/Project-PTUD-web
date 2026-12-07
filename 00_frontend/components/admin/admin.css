@@ -14,8 +14,9 @@
   /* Giữ bảng màu fallback cũ của trạng thái dữ liệu khi dùng chung token. */
   --state-border: var(--border-state-strong-fallback);
   --state-line: var(--border-state-fallback);
-  --state-noti-bg: var(--state-error-fallback);
-  --state-noti-text: var(--state-error-text-fallback);
+  /* Bóng "!" và viền lỗi dùng pastel hồng: nút Thử lại là điểm đỏ duy nhất */
+  --state-noti-bg: var(--tag-noti-bg);
+  --state-noti-text: var(--tag-noti-text);
 
   /* Token màu sáng (khớp mock data-red="1") */
   --admin-bg: var(--bg-page);
@@ -968,7 +969,7 @@ html[data-theme="dark"] .admin-btn--danger:hover {
   width: 100%;
   padding: 8px 11px;
   border-radius: 0;
-  border: var(--admin-bw) solid var(--admin-border);
+  border: 2px solid var(--admin-border);
   background: var(--bg-input-warm);
   color: var(--admin-ink);
   font-size: 0.84rem;
@@ -1539,6 +1540,11 @@ html[data-theme="dark"] .admin-stat-sticker--alt {
 
 .admin-table tbody tr:hover {
   background: color-mix(in srgb, var(--admin-gold) 30%, transparent);
+}
+
+/* Tối: nền vàng pha làm chữ phụ/nút Khóa dưới 4.5:1, dùng nền phụ */
+html[data-theme="dark"] .admin-table tbody tr:hover {
+  background: var(--bg-sub);
 }
 
 .admin-table tbody tr:hover td:first-child {
