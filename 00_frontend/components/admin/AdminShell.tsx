@@ -9,6 +9,7 @@ import {
   MOCK_ADMIN_NOTICES_RESPONSE,
   MOCK_ADMIN_OVERVIEW_RESPONSE,
   MOCK_ADMIN_PROFILE_RESPONSE,
+  MOCK_ADMIN_USERS_RESPONSE,
 } from "@/lib/mock/admin";
 
 /**
@@ -80,14 +81,17 @@ export default function AdminShell({
   const profile = MOCK_ADMIN_PROFILE_RESPONSE.data;
   const overview = MOCK_ADMIN_OVERVIEW_RESPONSE.data;
   const noticeCount = MOCK_ADMIN_NOTICES_RESPONSE.data.length;
+  const users = MOCK_ADMIN_USERS_RESPONSE.data;
+  const lockedCount = users.filter((u) => u.status === "locked").length;
 
+  // Cùng nguồn với các trang danh sách để số trên ticker khớp số trong bảng
   const tickerItems = [
     `● ${overview.pendingDocumentsCount} tài liệu chờ duyệt`,
-    `✱ ${noticeCount} thông báo nghỉ / đổi phòng tuần này`,
-    `● ${overview.fetchedNewsCount} tin kéo về gần đây`,
-    `✱ +${overview.newUsersThisMonth} tài khoản mới tháng này`,
-    "● Đồng bộ nguồn tin lúc 07:30",
-    `✱ ${overview.totalUsers.toLocaleString("vi-VN")} người dùng`,
+    `✱ ${noticeCount} thông báo nghỉ / đổi phòng`,
+    `● ${overview.fetchedNewsCount} bài viết`,
+    `✱ ${users.length} tài khoản mẫu`,
+    `● ${lockedCount} tài khoản đang khóa`,
+    "✱ Dữ liệu mẫu, rời trang là mất",
   ];
 
   return (

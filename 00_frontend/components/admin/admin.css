@@ -85,6 +85,14 @@
   --admin-sidebar-w: 244px;
   --admin-header-h: 68px;
 
+  /* 3 cấp viền/bóng (color-rules.md); trùng tên token dashboard để KmaSelect dùng được */
+  --bd-1: 3px;
+  --bd-2: 2px;
+  --bd-3: 2px;
+  --sh-1: 4px 4px 0 var(--shadow-color);
+  --sh-2: 2px 2px 0 var(--shadow-color);
+  --sh-1-hover: 6px 7px 0 var(--shadow-color);
+
   position: relative;
   isolation: isolate;
   min-height: 100vh;
@@ -111,15 +119,6 @@
 @keyframes admin-tick {
   to {
     transform: translateX(-50%);
-  }
-}
-
-@keyframes admin-hl {
-  from {
-    background-size: 0 100%;
-  }
-  to {
-    background-size: 100% 100%;
   }
 }
 
@@ -429,8 +428,8 @@
   top: -12px;
   left: 8px;
   padding: 2px 7px;
-  background: var(--admin-crimson);
-  color: var(--admin-cream);
+  background: var(--gold-bright);
+  color: var(--dash-ink-on-gold);
   font-size: 0.65rem;
   font-weight: 900;
   letter-spacing: 0.5px;
@@ -588,31 +587,6 @@
   box-shadow: var(--admin-shadow);
 }
 
-.admin-header-meta {
-  min-width: 0;
-}
-
-.admin-header-title {
-  font-family: var(--admin-head);
-  font-size: 1rem;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: -0.2px;
-  color: var(--admin-ink);
-  margin: 0;
-  line-height: 1.25;
-  white-space: normal;
-  overflow-wrap: break-word;
-}
-
-.admin-header-sub {
-  margin: 1px 0 0;
-  font-size: 0.76rem;
-  color: var(--admin-muted);
-  white-space: normal;
-  line-height: 1.35;
-}
-
 .admin-header-right {
   display: flex;
   align-items: center;
@@ -703,41 +677,157 @@
   gap: 18px;
 }
 
-/* ---------------- Tiêu đề trang (Arial Black + highlight quét vàng) ---------------- */
+/* ---------------- Đầu trang: ô icon có khung + tiêu đề serif lớn (AdminPageHead) ---------------- */
 .admin-page-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
+}
+
+.admin-page-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.admin-page-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 60px;
+  height: 60px;
+  background: var(--admin-c1);
+  color: var(--admin-ink-fixed);
+  border: var(--bd-2) solid var(--admin-border);
+  box-shadow: var(--sh-2);
+}
+
+.admin-page-text {
+  min-width: 0;
 }
 
 .admin-page-title {
-  font-family: var(--admin-head);
-  font-size: clamp(1.38rem, 2.5vw, 1.75rem);
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: -0.3px;
+  margin: 0;
+  font-family: var(--font-admin-display), var(--font-serif), Georgia, serif;
+  font-size: clamp(2rem, 1.4rem + 1.6vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   color: var(--admin-ink);
-  margin: 0 0 4px;
-  line-height: 1.22;
-}
-
-.admin-page-title span {
-  background-image: linear-gradient(var(--admin-gold), var(--admin-gold));
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-  color: var(--dash-ink-on-gold);
-  padding: 1px 8px;
-  margin: 0 -2px;
-  display: inline-block;
-  animation: admin-hl 0.6s var(--admin-ease) both;
+  overflow-wrap: anywhere;
 }
 
 .admin-page-desc {
-  margin: 0;
-  font-size: 0.84rem;
+  margin: 4px 0 0;
+  font-size: 0.88rem;
   color: var(--admin-muted);
+}
+
+.admin-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Nhãn "Dữ liệu mẫu" ở thanh trên: pastel vàng chữ mực (thông tin, không phải cảnh báo đỏ) */
+.admin-mock-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: var(--admin-c1);
+  color: var(--admin-ink-fixed);
+  border: 2px solid var(--border-strong);
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.admin-mock-label > svg {
+  flex: none;
+}
+
+/* ---------------- Thanh lọc chung: tìm kiếm + KmaSelect + đếm kết quả ---------------- */
+.admin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-filters .admin-search-wrap {
+  flex: 1 1 240px;
+}
+
+.admin-filters .kma-select {
+  flex: 0 1 190px;
+  min-width: 150px;
+}
+
+.admin-filters .admin-search-input {
+  height: 44px;
+}
+
+.admin-count {
+  margin-left: auto;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--admin-ink);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- Dialog (BottomSheet) trong admin: góc vuông, cấp 2 ---------------- */
+.admin-root .kma-bottom-sheet {
+  border: var(--bd-2) solid var(--admin-border);
+  border-radius: 0;
+  box-shadow: var(--sh-1);
+  background: var(--admin-surface);
+  color: var(--admin-ink);
+}
+
+.admin-root .kma-bottom-sheet-header h2 {
+  font-family: var(--font-admin-display), var(--font-serif), Georgia, serif;
+  font-size: 1.4rem;
+}
+
+.admin-root .kma-bottom-sheet-close {
+  border: 2px solid var(--admin-border);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@media (min-width: 768px) {
+  .admin-root .kma-bottom-sheet:has(.admin-dialog-form--wide) {
+    width: min(640px, calc(100% - 48px));
+  }
+}
+
+.admin-dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.admin-dialog-msg {
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.admin-dialog-msg p {
+  margin: 0;
+}
+
+.admin-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
 }
 
 /* ---------------- Thẻ Card Neo-brutalism (cấp 2: viền 2px + bóng 2px, thẻ tĩnh không hover nhấc) ---------------- */
@@ -928,8 +1018,7 @@ html[data-theme="dark"] .admin-btn--danger:hover {
   white-space: nowrap;
   background: var(--admin-surface-warm);
   color: var(--admin-ink);
-  border: 2px solid var(--admin-border);
-  transform: rotate(-1.5deg);
+  border: 1px solid var(--admin-border);
 }
 
 .admin-badge--crimson {
@@ -1316,7 +1405,7 @@ html[data-theme="dark"] .admin-stat-sticker--alt {
 }
 
 .admin-line-pt--peak {
-  fill: var(--admin-crimson);
+  fill: var(--admin-gold);
 }
 
 .admin-line-val {
@@ -1548,7 +1637,7 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
 }
 
 .admin-table tbody tr:hover td:first-child {
-  box-shadow: inset 5px 0 0 var(--admin-crimson);
+  box-shadow: inset 4px 0 0 var(--admin-border);
 }
 
 .admin-two-col {
@@ -1793,7 +1882,6 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
     padding: 14px 16px 40px;
   }
 
-  .admin-header-sub,
   .admin-header-role-pill {
     display: none;
   }
@@ -1881,36 +1969,53 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
   min-width: 220px;
 }
 
+/* Dưới 768px mọi bảng admin thành thẻ xếp dọc (mở rộng từ thẻ mobile của thư viện), không cuộn ngang */
 @media (max-width: 767px) {
-  .admin-table--library thead {
+  .admin-table-wrap {
+    overflow-x: visible;
+  }
+
+  .admin-table thead {
     display: none;
   }
 
-  .admin-table--library,
-  .admin-table--library tbody,
-  .admin-table--library tr,
-  .admin-table--library td {
+  .admin-table,
+  .admin-table tbody,
+  .admin-table tr,
+  .admin-table td {
     display: block;
-    width: 100%;
+    width: 100% !important;
     min-width: 0 !important;
   }
 
-  .admin-table--library tr {
+  .admin-table tr {
     padding: 12px;
-    border-bottom: 2px solid var(--admin-border);
+    border-bottom: 1px solid var(--admin-border);
   }
 
-  .admin-table--library tr:last-child {
+  .admin-table tr:last-child {
     border-bottom: 0;
   }
 
-  .admin-table--library td {
-    padding: 4px 0;
+  .admin-table td {
+    padding: 3px 0;
     border: 0;
+    white-space: normal;
   }
 
-  .admin-table--library td:last-child {
-    padding-top: 8px;
+  .admin-table td[data-label]::before {
+    content: attr(data-label) ": ";
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: var(--admin-muted);
+  }
+
+  .admin-table td.admin-cell-actions {
+    padding-top: 10px;
+  }
+
+  .admin-table tbody tr:hover td:first-child {
+    box-shadow: none;
   }
 }
 
@@ -1940,10 +2045,6 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
     grid-template-columns: 1fr;
   }
 
-  .admin-header-title {
-    font-size: 0.9rem;
-  }
-
   .admin-card {
     padding: 14px;
   }
@@ -1962,10 +2063,6 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
-  }
-
-  .admin-page-title span {
-    background-size: 100% 100% !important;
   }
 
   .admin-ticker-track {
@@ -1992,8 +2089,3 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
   }
 }
 
-/* Bản tối: nhãn MẸO dùng vàng thay vì nền đỏ (DC04) */
-html[data-theme="dark"] .admin-mascot::before {
-  background: var(--gold);
-  color: var(--dash-ink-on-gold);
-}

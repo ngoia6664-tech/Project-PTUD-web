@@ -66,7 +66,7 @@ export default function AdminUsersPage() {
       u.fullName.toLowerCase().includes(keyword) ||
       u.code.toLowerCase().includes(keyword) ||
       u.email.toLowerCase().includes(keyword) ||
-      u.classOrDept.toLowerCase().includes(keyword)
+      u.className.toLowerCase().includes(keyword)
     );
   });
 

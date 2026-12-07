@@ -22,7 +22,6 @@ interface AdminUsersTableProps {
 const ROLE_OPTIONS: { value: "all" | UserRole; label: string }[] = [
   { value: "all", label: "Tất cả vai trò" },
   { value: "student", label: "Sinh viên" },
-  { value: "lecturer", label: "Giảng viên" },
   { value: "admin", label: "Quản trị viên" },
 ];
 
@@ -87,7 +86,7 @@ export default function AdminUsersTable({
                     <strong style={{ display: "block" }}>{user.fullName}</strong>
                     <span className="admin-subtext">{user.email}</span>
                   </td>
-                  <td>{user.classOrDept}</td>
+                  <td>{user.className} • {user.major}</td>
                   <td>
                     <select
                       className="admin-select admin-select--compact"
@@ -98,7 +97,6 @@ export default function AdminUsersTable({
                       aria-label={`Đổi vai trò cho ${user.fullName}`}
                     >
                       <option value="student">Sinh viên</option>
-                      <option value="lecturer">Giảng viên</option>
                       <option value="admin">Quản trị viên</option>
                     </select>
                   </td>
