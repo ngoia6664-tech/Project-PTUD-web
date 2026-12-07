@@ -47,7 +47,7 @@ export default function HomeFaqCta() {
             <span>Dữ liệu điểm của tôi được lưu ở đâu, có an toàn không?</span>
             <FaqChevron />
           </summary>
-          <p>Bảng điểm bạn nhập thử trên trang chủ chỉ tính tạm trên trình duyệt. Khi đăng nhập, dữ liệu được gắn riêng với tài khoản của bạn trên hệ thống KMA Overall và không chia sẻ công khai.</p>
+          <p>Bảng điểm bạn nhập thử trên trang chủ chỉ tính tạm trên trình duyệt. Khi đăng nhập, dữ liệu được lưu theo tài khoản của bạn trên máy chủ của dự án (đây là bài tập lớn nên chưa áp dụng các chuẩn bảo mật khắt khe).</p>
         </details>
 
         <details>
@@ -55,7 +55,7 @@ export default function HomeFaqCta() {
             <span>Điểm GPA được tính theo công thức nào?</span>
             <FaqChevron />
           </summary>
-          <p>Hệ thống quy đổi điểm chữ sang thang 4 (A+ = 4.0, A = 3.7, B+ = 3.5, B = 3.0, C+ = 2.5, C = 2.0, D+ = 1.5, D = 1.0, F = 0) rồi tính trung bình có trọng số theo số tín chỉ từng học phần.</p>
+          <p>Hệ thống quy đổi điểm chữ sang thang 4 (A+ = 4.0, A = 3.8, B+ = 3.5, B = 3.0, C+ = 2.4, C = 2.0, D+ = 1.5, D = 1.0, F = 0) rồi tính trung bình có trọng số theo số tín chỉ từng học phần.</p>
         </details>
 
         <details>

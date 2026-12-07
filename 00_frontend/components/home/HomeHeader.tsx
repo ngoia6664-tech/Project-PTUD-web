@@ -11,6 +11,7 @@ export default function HomeHeader() {
         KMA<i>Overall</i>
       </a>
       <nav aria-label="Mục lục">
+        <a href="#tintuc">Tin tức</a>
         <a href="#hoctap">Học tập</a>
         <a href="#lich">Lịch &amp; Tài liệu</a>
         <a href="#battleground">Đấu trường</a>
@@ -26,6 +27,7 @@ export default function HomeHeader() {
       <details className="home-menu">
         <summary>Mục lục</summary>
         <div>
+          <a href="#tintuc">Tin tức</a>
           <a href="#hoctap">Học tập</a>
           <a href="#lich">Lịch &amp; Tài liệu</a>
           <a href="#battleground">Đấu trường</a>

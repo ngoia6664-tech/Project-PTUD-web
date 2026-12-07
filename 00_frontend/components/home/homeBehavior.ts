@@ -28,7 +28,7 @@ const TAG_SETS: [string, string, number, number, number][][] = [
   [["TA2-304", "y", -52, -82, 6], ["07:00 CA1", "b", 54, -84, -7], ["ĐÚNG GIỜ ✓", "g", -30, -30, -4], ["KMA.EDU", "", 62, -32, 5]],
   [["GIẢI TÍCH.PDF", "y", -56, -86, -6], ["ĐỀ THI K18", "g", 54, -82, 7], ["ĐÃ DUYỆT ✓", "b", -24, -34, 4], ["SLIDE.PPT", "", 60, -30, -5]],
 ];
-const G: Record<string, number> = { "A+": 4.0, A: 3.7, "B+": 3.5, B: 3.0, "C+": 2.5, C: 2.0, "D+": 1.5, D: 1.0, F: 0.0 };
+const G: Record<string, number> = { "A+": 4.0, A: 3.8, "B+": 3.5, B: 3.0, "C+": 2.4, C: 2.0, "D+": 1.5, D: 1.0, F: 0.0 };
 const KMA_SAMPLE: [string, string, number][] = [
   ["Mật mã học ứng dụng", "A", 3],
   ["An toàn mạng máy tính", "A+", 3],
@@ -64,6 +64,7 @@ const SHIFTS: Record<string, { pose: string; rows: [string, string, string, stri
 };
 const RAIL_SECTIONS: [string, string][] = [
   ["cong", "CỔNG KMA"],
+  ["tintuc", "TIN TỨC"],
   ["hoctap", "HỌC TẬP"],
   ["lich", "LỊCH & TÀI LIỆU"],
   ["battleground", "ĐẤU TRƯỜNG"],
