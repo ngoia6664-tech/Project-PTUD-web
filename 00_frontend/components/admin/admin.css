@@ -66,9 +66,6 @@
   --admin-nav-act-sh: var(--dash-nav-act-sh);
   --admin-nav-act-icon-bg: var(--dash-nav-act-icon-bg);
   --admin-nav-act-icon-ink: var(--dash-nav-act-icon-ink);
-  --admin-mascot-bg: var(--bg-mascot);
-  --admin-mascot-bd: var(--border-strong);
-  --admin-mascot-ink: var(--text-main);
 
   /* Kiểu chữ, viền, bóng cứng & kích thước */
   --admin-head:
@@ -130,12 +127,6 @@
   to {
     opacity: 1;
     transform: translateY(0) rotate(0deg);
-  }
-}
-
-@keyframes admin-peek {
-  50% {
-    transform: translateY(-5px);
   }
 }
 
@@ -409,52 +400,8 @@
   outline-offset: 2px;
 }
 
-/* Thẻ MẸO + linh vật Foxy ở đáy sidebar */
-.admin-mascot {
-  margin-top: 30px;
-  padding: 12px 10px 10px;
-  border: var(--admin-bw) solid var(--admin-mascot-bd);
-  background: var(--admin-mascot-bg);
-  color: var(--admin-mascot-ink);
-  font-size: 0.76rem;
-  font-weight: 600;
-  line-height: 1.4;
-  position: relative;
-}
-
-.admin-mascot::before {
-  content: "MẸO";
-  position: absolute;
-  top: -12px;
-  left: 8px;
-  padding: 2px 7px;
-  background: var(--gold-bright);
-  color: var(--dash-ink-on-gold);
-  font-size: 0.65rem;
-  font-weight: 900;
-  letter-spacing: 0.5px;
-  transform: rotate(-3deg);
-  border: 2px solid var(--border-strong);
-}
-
-.admin-mascot-foxy {
-  position: absolute;
-  right: 4px;
-  top: -34px;
-  width: 44px;
-  height: 54px;
-  object-fit: contain;
-  pointer-events: none;
-  filter: drop-shadow(2px 2px 0 var(--shadow-hard));
-  animation: admin-peek 3.2s ease-in-out infinite;
-}
-
-.admin-mascot-text {
-  margin: 0;
-  padding-right: 42px;
-}
-
 .admin-sidebar-footer {
+  margin-top: auto;
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -1889,9 +1836,6 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
   }
 
   :root[data-admin-sidebar="collapsed"] .admin-brand-badge,
-  :root[data-admin-sidebar="collapsed"] .admin-mascot {
-    display: none;
-  }
 
   :root[data-admin-sidebar="collapsed"] :is(.admin-nav-link, .admin-switch-btn, .admin-home-btn) {
     position: relative;
@@ -2073,3 +2017,6 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
   }
 }
 
+.admin-root {
+  --kma-bottom-offset: 12px;
+}

@@ -3,6 +3,8 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import "./admin.css";
 import AdminSidebar from "./AdminSidebar";
+import FoxyMascot from "@/components/dashboard/FoxyMascot";
+import { ADMIN_FOXY_GREETING, adminFoxyReply } from "@/lib/foxyChat";
 import AdminHeader from "./AdminHeader";
 import { applyTheme, resolveTheme } from "@/components/dashboard/ThemeToggle";
 import {
@@ -128,6 +130,11 @@ export default function AdminShell({
             onOpenMenu={() => setSidebarOpen(true)}
           />
           <main className="admin-content">{children}</main>
+          <FoxyMascot
+            greeting={ADMIN_FOXY_GREETING}
+            reply={adminFoxyReply}
+            placeholder="Hỏi Foxy về duyệt tài liệu, tin tức…"
+          />
         </div>
       </div>
     </div>

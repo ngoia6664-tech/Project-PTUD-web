@@ -43,7 +43,15 @@ interface ChatMsg {
   links?: FoxyAnswer["links"];
 }
 
-export default function FoxyMascot() {
+export default function FoxyMascot({
+  greeting = FOXY_GREETING,
+  reply = foxyReply,
+  placeholder = "Hỏi Foxy về lịch học, GPA, tài liệu…",
+}: {
+  greeting?: FoxyAnswer;
+  reply?: (input: string) => FoxyAnswer;
+  placeholder?: string;
+} = {}) {
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
@@ -121,7 +129,7 @@ export default function FoxyMascot() {
   // Lời chào đầu tiên khi mở panel lần đầu; dọn timer khi rời trang
   useEffect(() => {
     if (open && messages.length === 0) {
-      const g = FOXY_GREETING;
+      const g = greeting;
       setMessages([{ id: ++idRef.current, role: "foxy", text: g.text, shown: g.text.length, links: g.links }]);
     }
     if (open) setTimeout(() => inputRef.current?.focus(), 0);
@@ -145,7 +153,7 @@ export default function FoxyMascot() {
     // Foxy "suy nghĩ" một nhịp rồi mới trả lời; câu dài thì nghĩ lâu hơn một chút
     const wait = reduced ? 250 : 650 + Math.min(text.length * 18, 600) + Math.random() * 450;
     timers.current.push(setTimeout(() => {
-      const ans = foxyReply(text);
+      const ans = reply(text);
       const id = ++idRef.current;
       setThinking(false);
       setMessages((m) => [...m, { id, role: "foxy", text: ans.text, shown: reduced ? ans.text.length : 0, links: ans.links }]);
@@ -160,7 +168,7 @@ export default function FoxyMascot() {
       };
       timers.current.push(setTimeout(tick, 120));
     }, wait));
-  }, [busy]);
+  }, [busy, reply]);
 
 
   // Đếm 60s không tương tác thì ngủ; mọi tương tác thì đánh thức
@@ -402,7 +410,7 @@ export default function FoxyMascot() {
               ref={inputRef}
               className="foxy-input"
               type="text"
-              placeholder={busy ? "Foxy đang trả lời…" : "Hỏi Foxy về lịch học, GPA, tài liệu…"}
+              placeholder={busy ? "Foxy đang trả lời…" : placeholder}
               aria-label="Câu hỏi cho Foxy"
               value={draft}
               maxLength={300}

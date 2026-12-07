@@ -5,7 +5,6 @@ import {
   useCallback,
   useState,
 } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -21,12 +20,10 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { MOCK_ADMIN_OVERVIEW_RESPONSE } from "@/lib/mock/admin";
 
 /**
  * Thanh sidebar trái của khu vực Quản trị (/admin):
  * - 7 mục điều hướng quản trị có aria-current="page" với ô icon vuông và mục active nghiêng nhẹ.
- * - Thẻ MẸO kèm linh vật Foxy ở đáy sidebar.
  * - Dưới 1024px thu gọn thành ngăn kéo (drawer).
  */
 
@@ -91,7 +88,6 @@ export default function AdminSidebar({
     [isItemActive, onClose, pathname],
   );
 
-  const pendingDocs = MOCK_ADMIN_OVERVIEW_RESPONSE.data.pendingDocumentsCount;
 
   return (
     <aside
@@ -158,21 +154,6 @@ export default function AdminSidebar({
         </div>
       </nav>
 
-      <div className="admin-mascot">
-        <Image
-          src="/foxy/frames/stand-read/01.webp"
-          alt=""
-          width={44}
-          height={54}
-          className="admin-mascot-foxy"
-          aria-hidden="true"
-        />
-        <p className="admin-mascot-text">
-          {pendingDocs > 0
-            ? `${pendingDocs} tài liệu đang chờ duyệt. Làm xong rồi nghỉ tay nhé!`
-            : "Không còn tài liệu chờ duyệt. Nghỉ tay chút nhé!"}
-        </p>
-      </div>
 
       <div className="admin-sidebar-footer">
         <Link href="/dashboard" className="admin-switch-btn" data-tooltip="Sang Dashboard SV" onClick={onClose}>
