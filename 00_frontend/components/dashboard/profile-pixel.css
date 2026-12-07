@@ -30,7 +30,7 @@
   transform: translate(1px, 1px);
 }
 
-.dash-root .pg-profile :focus-visible {
+.dash-root .pg-profile :is(a, button, summary, [role="button"]):focus-visible {
   outline: 3px solid var(--border-strong);
   outline-offset: 2px;
 }
@@ -65,7 +65,7 @@
   height: 50px;
   padding-bottom: 5px;
   background: var(--gold-bright);
-  color: var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
   clip-path: polygon(0 0, 100% 0, 100% 64%, 88% 64%, 88% 80%, 72% 80%, 72% 90%, 50% 100%, 28% 90%, 28% 80%, 12% 80%, 12% 64%, 0 64%);
   font: 700 0.82rem/1 var(--font-mono);
 }
@@ -95,7 +95,7 @@
   height: 49px;
   padding-bottom: 5px;
   background: var(--gold-bright);
-  color: var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
   clip-path: polygon(50% 0%, 96% 18%, 90% 74%, 50% 100%, 10% 74%, 4% 18%);
   font: 700 0.72rem/1 var(--font-mono);
 }

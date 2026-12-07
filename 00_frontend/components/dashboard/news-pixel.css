@@ -51,7 +51,7 @@
   display: inline-block;
   padding: 1px 8px;
   background: var(--gold);
-  color: var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
 }
 
 .news-page-sub {
@@ -69,15 +69,16 @@
   height: 42px;
   padding: 0 10px;
   border: var(--bd-3) solid var(--border-strong);
-  background: var(--bg-card);
+  background: var(--bg-input);
   color: var(--text-sub);
   box-shadow: none;
 }
 
 .news-search-box:focus-within {
-  box-shadow: var(--sh-3-hover);
-  outline: 3px solid var(--brand-red);
-  outline-offset: 2px;
+  outline: none;
+  border-color: var(--focus-ring);
+  box-shadow: inset 0 0 0 1px var(--focus-ring);
+  transform: none;
 }
 
 .news-search-input {
@@ -149,8 +150,8 @@
 }
 
 .news-cat-tab.is-active {
-  background: var(--dash-ink-fixed);
-  color: var(--gold-bright);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
   box-shadow: var(--sh-2);
 }
 
@@ -209,8 +210,8 @@
 }
 
 .news-filter-chip.is-active {
-  background: var(--dash-ink-fixed);
-  color: var(--gold-bright);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
   box-shadow: var(--sh-2);
 }
 
@@ -245,8 +246,8 @@
 }
 
 .news-view-btn.is-active {
-  background: var(--dash-ink-fixed);
-  color: var(--gold-bright);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
   box-shadow: var(--sh-2);
 }
 
@@ -256,7 +257,7 @@
   height: 9px;
   border-radius: 50%;
   background: var(--brand-red);
-  border: 2px solid var(--dash-ink-fixed);
+  border: 2px solid var(--border-strong);
   flex: none;
   display: inline-block;
 }
@@ -266,7 +267,7 @@
   align-items: center;
   gap: 4px;
   padding: 1px 8px;
-  border: var(--bd-hair) solid var(--dash-ink-fixed);
+  border: var(--bd-hair) solid var(--border-strong);
   font-size: 0.7rem;
   font-weight: 800;
   color: var(--dash-ink-fixed);
@@ -305,7 +306,7 @@
 .news-alert {
   margin-bottom: 12px;
   padding: 10px 14px;
-  border: 3px solid var(--dash-ink-fixed);
+  border: 3px solid var(--border-strong);
   background: var(--dash-c2);
   color: var(--dash-ink-fixed);
   font-size: 0.84rem;
@@ -374,7 +375,7 @@
   padding: 2px 9px;
   background: var(--brand-red);
   color: var(--dash-cream);
-  border: 2px solid var(--dash-ink-fixed);
+  border: 2px solid var(--border-strong);
   font-family: var(--font-head);
   font-size: 0.72rem;
   font-weight: 900;
@@ -401,7 +402,7 @@
   padding: 10px 12px;
   background: var(--bg-card);
   color: var(--text-main);
-  border: var(--bd-hair) solid var(--dash-ink-fixed);
+  border: var(--bd-hair) solid var(--border-strong);
   box-shadow: none;
 }
 
@@ -411,7 +412,7 @@
 }
 
 .news-pinned-row.is-selected {
-  outline: 3px solid var(--brand-red);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -534,12 +535,8 @@
 }
 
 .news-card.is-selected {
-  outline: 3px solid var(--brand-red);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
-}
-
-html[data-theme="dark"] .news-card.is-selected {
-  outline-color: var(--gold-bright);
 }
 
 .news-card-top {
@@ -676,15 +673,15 @@ html[data-theme="dark"] .news-card.is-selected {
 .news-mini-btn.is-active {
   background: var(--dash-c3);
   color: var(--dash-ink-fixed);
-  border-color: var(--dash-ink-fixed);
+  border-color: var(--border-strong);
 }
 
 /* Xem chi tiết nổi bật hơn thao tác phụ */
 .news-detail-btn,
 .news-close-cta {
   background: var(--gold-bright);
-  color: var(--dash-ink-fixed);
-  border-color: var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
+  border-color: var(--border-strong);
   box-shadow: var(--sh-2);
 }
 
@@ -873,7 +870,7 @@ html[data-theme="dark"] .news-card.is-selected {
 
 .news-saved-badge {
   padding: 1px 8px;
-  border: 2px solid var(--dash-ink-fixed);
+  border: 2px solid var(--border-strong);
   background: var(--dash-c3);
   color: var(--dash-ink-fixed);
   font-family: var(--font-mono);
@@ -941,7 +938,7 @@ html[data-theme="dark"] .news-card.is-selected {
   align-items: center;
   gap: 5px;
   padding: 4px 9px;
-  border: 2px solid var(--dash-ink-fixed);
+  border: 2px solid var(--border-strong);
   background: var(--dash-c3);
   color: var(--dash-ink-fixed);
   font-size: 0.72rem;
@@ -1057,7 +1054,7 @@ html[data-theme="dark"] .news-card.is-selected {
 
 .news-detail-tab.is-active {
   background: var(--gold);
-  color: var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
   box-shadow: var(--dash-shadow-ctrl);
 }
 
@@ -1116,7 +1113,7 @@ html[data-theme="dark"] .news-card.is-selected {
   position: fixed;
   inset: 0;
   z-index: 70;
-  background: rgba(20, 12, 10, 0.62);
+  background: var(--bg-news-backdrop);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1158,18 +1155,14 @@ html[data-theme="dark"] .news-card.is-selected {
   border-radius: 0;
   border: 3px solid var(--border-strong);
   background: var(--gold);
-  color: var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
   font-weight: 800;
   box-shadow: var(--dash-shadow-ctrl);
 }
 
 .pg-news :is(button, a):focus-visible {
-  outline: 3px solid var(--brand-red);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
-}
-
-html[data-theme="dark"] .pg-news :is(button, a):focus-visible {
-  outline-color: var(--gold-bright);
 }
 
 /* ---------------- Responsive (<1024px & Điện thoại) ---------------- */
@@ -1248,4 +1241,10 @@ html[data-theme="dark"] .pg-news :is(button, a):focus-visible {
   .news-saved-item:hover {
     transform: none !important;
   }
+}
+
+/* Bản tối: chip "Mới" là nhãn phân loại pastel, không phải điểm đỏ (DC04) */
+html[data-theme="dark"] .news-chip--new {
+  background: var(--dash-c2);
+  color: var(--text-on-pastel);
 }

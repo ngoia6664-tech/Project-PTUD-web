@@ -31,7 +31,7 @@
   padding: 9px 11px;
   border: 2px solid var(--border-strong);
   border-radius: 8px;
-  background: var(--bg-card);
+  background: var(--bg-input);
   color: var(--text-main);
   font: 400 0.84rem/1.45 var(--font-sans);
   box-shadow: none;
@@ -39,10 +39,10 @@
 }
 .pg-profile :is(.dash-input, .dash-select):hover:not(:disabled) { border-color: var(--border-strong); }
 .pg-profile :is(.dash-input, .dash-select):is(:focus, :focus-visible) {
-  border-color: var(--gold);
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
-  box-shadow: none;
+  outline: none;
+  border-color: var(--focus-ring);
+  box-shadow: inset 0 0 0 1px var(--focus-ring);
+  transform: none;
 }
 .pg-profile .dash-input::placeholder { color: var(--text-sub); opacity: 1; }
 .pg-profile .dash-select option { background: var(--bg-card); color: var(--text-main); }
@@ -55,7 +55,7 @@
 }
 .pg-profile :is(.dash-btn, .dash-ghost-action, .kma-state-btn),
 .pg-profile :is(.dash-btn, .dash-ghost-action, .kma-state-btn):is(:hover, :active) {
-  border: 1.5px solid var(--border);
+  border: 2px solid var(--border);
   border-radius: 8px;
   background: var(--bg-card);
   color: var(--text-main);
@@ -81,7 +81,7 @@
 .pg-profile :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .pg-profile .dash-toast {
   background: var(--bg-sub);
-  border: 1.5px solid var(--green-done);
+  border: 1px solid var(--green-done);
   border-radius: 8px;
   color: var(--text-main);
   animation: none;
@@ -174,7 +174,7 @@
   padding: 8px 12px;
   border: 3px solid var(--border-strong);
   border-radius: 0;
-  background: var(--bg-card);
+  background: var(--bg-input);
   color: var(--text-main);
   box-shadow: var(--dash-shadow-ctrl);
   font: 600 0.86rem / 1.45 var(--font-sans);
@@ -184,8 +184,8 @@
   margin-right: 10px;
   padding: 4px 10px;
   background: var(--gold-bright);
-  color: var(--dash-ink-fixed);
-  border: 2px solid var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
+  border: 2px solid var(--border-strong);
   border-radius: 0;
   font-family: var(--font-sans);
   font-weight: 800;
@@ -200,11 +200,11 @@
   gap: 6px;
   min-height: 38px;
   padding: 7px 14px;
-  border: 3px solid var(--border-strong);
+  border: 2px solid var(--border-strong);
   border-radius: 0;
   background: var(--bg-card);
   color: var(--text-main);
-  box-shadow: var(--dash-shadow-ctrl);
+  box-shadow: none;
   font-family: var(--font-sans);
   font-size: 0.82rem;
   font-weight: 800;
@@ -251,7 +251,7 @@
   min-height: 40px;
   border: 3px solid var(--border-strong);
   border-radius: 0;
-  background: var(--bg-card);
+  background: var(--bg-input);
   color: var(--text-main);
   box-shadow: var(--dash-shadow-ctrl);
   font-family: var(--font-sans);
@@ -277,8 +277,8 @@
 }
 
 .pg-library .kma-select-option[aria-selected="true"] {
-  background: var(--dash-ink-fixed);
-  color: var(--gold-bright);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
 }
 
 .pg-library .kma-bottom-sheet {
@@ -290,7 +290,7 @@
 }
 
 .pg-library .kma-bottom-sheet-header {
-  border-bottom: 3px solid var(--border-strong);
+  border-bottom: 2px solid var(--border-strong);
 }
 
 .pg-library .kma-bottom-sheet-close {
@@ -409,14 +409,14 @@
 }
 
 .pg-library .dash-chip.library-favorites[aria-pressed="true"] {
-  background: var(--dash-ink-fixed);
-  color: var(--gold-bright);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
   border-color: var(--border-strong);
 }
 
 .pg-library .dash-chip.library-favorites[aria-pressed="true"]:hover {
-  background: var(--dash-cta-red-hover);
-  color: var(--dash-cream);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
 }
 
 .pg-library .dash-chip.library-favorites[aria-pressed="true"] > svg {
@@ -451,7 +451,7 @@
   flex-wrap: wrap;
   gap: 8px;
   padding-top: 8px;
-  border-top: 2px dashed var(--border-soft);
+  border-top: 1px solid var(--border-soft);
   color: var(--text-sub);
   font-size: 0.76rem;
   font-weight: 800;
@@ -466,8 +466,8 @@
   padding: 3px 9px;
   border: 2px solid var(--border-strong);
   border-radius: 0;
-  background: var(--dash-ink-fixed);
-  color: var(--gold-bright);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
   box-shadow: var(--dash-shadow-ctrl);
   font-family: var(--font-sans);
   font-size: 0.75rem;
@@ -582,9 +582,9 @@
   padding: 12px 10px;
   background: var(--subject-bg);
   color: var(--dash-ink-fixed);
-  border: 3px solid var(--dash-ink-fixed);
+  border: 3px solid var(--border-strong);
   border-radius: 0;
-  box-shadow: 2px 2px 0 rgba(41, 29, 25, 0.5);
+  box-shadow: 2px 2px 0 var(--shadow-ink-soft);
   text-align: left;
   letter-spacing: 0;
 }
@@ -649,9 +649,9 @@
   gap: 4px;
   padding: 2px 8px;
   background: var(--gold-bright);
-  color: var(--dash-ink-fixed);
-  border: 2px solid var(--dash-ink-fixed);
-  box-shadow: 2px 2px 0 rgba(41, 29, 25, 0.55);
+  color: var(--dash-ink-on-gold);
+  border: 2px solid var(--border-strong);
+  box-shadow: 2px 2px 0 var(--shadow-ink-medium);
   font-family: var(--font-head);
   font-size: 0.65rem;
   font-weight: 900;
@@ -666,7 +666,7 @@
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  border: 2px solid var(--dash-ink-fixed);
+  border: 2px solid var(--border-strong);
   font-family: var(--font-mono);
   font-size: 0.7rem;
   font-weight: 900;
@@ -687,10 +687,6 @@
 .pg-library .library-type-chip--exam {
   background: var(--dash-c2);
   color: var(--dash-ink-fixed);
-}
-
-html[data-theme="dark"] .pg-library .library-type-chip--exam {
-  border-color: var(--border-strong);
 }
 
 .pg-library .library-type-chip--doc {
@@ -772,7 +768,7 @@ html[data-theme="dark"] .pg-library .library-type-chip--exam {
   flex-wrap: wrap;
   gap: 8px;
   padding-top: 12px;
-  border-top: 2px dashed var(--border-soft);
+  border-top: 1px solid var(--border-soft);
 }
 
 .pg-library .library-doc-utilities {
@@ -816,13 +812,13 @@ html[data-theme="dark"] .pg-library .library-type-chip--exam {
 }
 
 .pg-library .dash-doc-actions .library-card-favorite[aria-pressed="true"] {
-  background: var(--dash-c2);
-  color: var(--dash-ink-fixed);
-  border-color: var(--dash-ink-fixed);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
+  border-color: var(--border-strong);
 }
 
 .pg-library .dash-doc-actions .library-card-favorite[aria-pressed="true"] > svg {
-  color: var(--brand-red);
+  color: var(--gold-bright);
 }
 
 /* Nút phụ Xem chi tiết trên từng thẻ: nền kem, viền mực cấp 3, không bóng mặc định */
@@ -910,8 +906,8 @@ html[data-theme="dark"] .pg-library .library-type-chip--exam {
 }
 
 .pg-library .library-page-button[aria-current="page"] {
-  background: var(--dash-ink-fixed);
-  color: var(--gold-bright);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
   border-color: var(--border-strong);
 }
 
@@ -940,8 +936,8 @@ html[data-theme="dark"] .pg-library .library-type-chip--exam {
 
 .pg-library .kma-state-box .kma-state-icon {
   background: var(--gold-bright);
-  color: var(--dash-ink-fixed);
-  border: 2px solid var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
+  border: 2px solid var(--border-strong);
   border-radius: 0;
 }
 

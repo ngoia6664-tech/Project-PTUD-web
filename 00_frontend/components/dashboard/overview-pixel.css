@@ -4,6 +4,8 @@
    ========================================================================== */
 
 .ov-stack {
+  --ov-progress-bg: var(--bg-overview-progress);
+  --ov-arena-muted: var(--text-arena-muted);
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -29,7 +31,7 @@
   gap: 6px;
   padding: 8px 14px;
   border-radius: 0;
-  border: var(--bd-3) solid var(--dash-ink-fixed);
+  border: var(--bd-3) solid var(--border-strong);
   font-size: 0.83rem;
   font-weight: 800;
   text-decoration: none;
@@ -80,20 +82,8 @@
   .ov-sched-row,
   .ov-arena-cta
 ):focus-visible {
-  outline: 3px solid var(--brand-red);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
-}
-
-html[data-theme="dark"]
-  :is(
-    .ov-btn,
-    .ov-link,
-    .ov-stat-card,
-    .ov-news-row,
-    .ov-sched-row,
-    .ov-arena-cta
-  ):focus-visible {
-  outline-color: var(--gold-bright);
 }
 
 /* ---------------- 4 thẻ số liệu pastel ngay dưới hero ---------------- */
@@ -152,9 +142,9 @@ html[data-theme="dark"]
   top: -12px;
   right: 12px;
   padding: 2px 8px;
-  background: var(--dash-ink-fixed);
-  color: var(--gold-bright);
-  border: var(--bd-3) solid var(--dash-ink-fixed);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
+  border: var(--bd-3) solid var(--border-strong);
   font-size: 0.66rem;
   font-weight: 900;
   letter-spacing: 0.4px;
@@ -164,7 +154,7 @@ html[data-theme="dark"]
 
 .ov-stat-tag--alt {
   background: var(--dash-cream);
-  color: var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
   transform: rotate(-4deg);
 }
 
@@ -212,8 +202,8 @@ html[data-theme="dark"]
 .ov-exp {
   width: 100%;
   height: 10px;
-  background: rgba(255, 252, 245, 0.72);
-  border: 2px solid var(--dash-ink-fixed);
+  background: var(--ov-progress-bg);
+  border: 2px solid var(--border-strong);
   overflow: hidden;
 }
 
@@ -234,7 +224,7 @@ html[data-theme="dark"]
   display: inline-block;
   width: 72px;
   height: 30px;
-  background: rgba(41, 29, 25, 0.16);
+  background: color-mix(in srgb, var(--dash-ink-fixed) 16%, transparent);
   vertical-align: middle;
 }
 
@@ -306,7 +296,7 @@ html[data-theme="dark"] .ov-link {
 .ov-badge {
   display: inline-block;
   padding: 1px 8px;
-  border: var(--bd-hair) solid var(--dash-ink-fixed);
+  border: var(--bd-hair) solid var(--border-strong);
   background: var(--dash-c1);
   color: var(--dash-ink-fixed);
   font-family: var(--font-sans);
@@ -346,9 +336,9 @@ html[data-theme="dark"] .ov-link {
   flex: none;
   padding: 5px 0;
   text-align: center;
-  border: var(--bd-hair) solid var(--dash-ink-fixed);
+  border: var(--bd-hair) solid var(--border-strong);
   background: var(--gold);
-  color: var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
   font-family: var(--font-mono);
   font-size: 0.78rem;
   font-weight: 900;
@@ -408,7 +398,7 @@ html[data-theme="dark"] .ov-link {
 .ov-pill {
   display: inline-block;
   padding: 2px 7px;
-  border: var(--bd-hair) solid var(--dash-ink-fixed);
+  border: var(--bd-hair) solid var(--border-strong);
   font-size: 0.68rem;
   font-weight: 800;
   color: var(--dash-ink-fixed);
@@ -455,7 +445,7 @@ html[data-theme="dark"] .ov-link {
   gap: 16px;
   flex-wrap: wrap;
   padding: 18px 20px;
-  background: linear-gradient(135deg, #1d1411 0%, #33231d 100%);
+  background: linear-gradient(135deg, var(--dash-sidebar-bg) 0%, var(--dash-sidebar-bg-2) 100%);
   color: var(--dash-cream);
   border: var(--bd-2) solid var(--border-strong);
   border-radius: 0;
@@ -463,7 +453,7 @@ html[data-theme="dark"] .ov-link {
 }
 
 html[data-theme="dark"] .ov-arena {
-  background: linear-gradient(135deg, #160e1e 0%, #241830 100%);
+  background: linear-gradient(135deg, var(--arena-bg) 0%, var(--dash-sidebar-bg-2) 100%);
   box-shadow: var(--sh-2);
 }
 
@@ -490,7 +480,7 @@ html[data-theme="dark"] .ov-arena {
   margin: 0;
   font-size: 0.82rem;
   font-weight: 600;
-  color: #f5dec0;
+  color: var(--ov-arena-muted);
 }
 
 .ov-arena-cta {
@@ -498,15 +488,15 @@ html[data-theme="dark"] .ov-arena {
   align-items: center;
   justify-content: center;
   padding: 10px 18px;
-  border: 3px solid var(--dash-ink-fixed);
+  border: 3px solid var(--border-strong);
   background: var(--gold-bright);
-  color: var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
   font-family: var(--font-head);
   font-size: 0.85rem;
   font-weight: 900;
   text-transform: uppercase;
   text-decoration: none;
-  box-shadow: 2px 2px 0 var(--dash-ink-fixed);
+  box-shadow: 2px 2px 0 var(--shadow-hard);
   white-space: nowrap;
   transition:
     transform 0.12s ease,
@@ -515,12 +505,12 @@ html[data-theme="dark"] .ov-arena {
 
 .ov-arena-cta:hover {
   transform: translate(-2px, -2px);
-  box-shadow: 3px 3px 0 var(--dash-ink-fixed);
+  box-shadow: 3px 3px 0 var(--shadow-hard);
 }
 
 .ov-arena-cta:active {
   transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 var(--dash-ink-fixed);
+  box-shadow: 1px 1px 0 var(--shadow-hard);
 }
 
 /* ---------------- Responsive Tổng quan ---------------- */
@@ -623,4 +613,57 @@ html[data-theme="dark"] .ov-arena {
   html[data-kma-from-login] .ov-stack > :nth-child(3) { animation-delay: 120ms; }
   html[data-kma-from-login] .ov-stack > :nth-child(4) { animation-delay: 180ms; }
   html[data-kma-from-login] .ov-stack > :nth-child(5) { animation-delay: 240ms; }
+}
+
+/* Hiệu chỉnh lần 3 chỉ cho bản sáng; giữ kiểu tối hiện có. */
+html:not([hidden]) .ov-stack {
+  --ov-progress-bg: color-mix(in srgb, var(--bg-card) 72%, transparent);
+  --ov-arena-muted: var(--dash-cream);
+}
+
+html:not([hidden]) .ov-hero--neo .ov-title span {
+  color: var(--dash-ink-fixed);
+}
+
+html:not([hidden]) .ov-stack :is(.ov-exp > i, .sj-bar i) {
+  background: var(--sel-bg);
+}
+
+html:not([hidden]) .ov-stack :is(.sj-here-tag, .ov-ticket-label--live) {
+  background: var(--sel-bg);
+  color: var(--sel-ink);
+}
+
+html:not([hidden]) .ov-stack .sj-flag-icon {
+  color: var(--dash-ink-fixed);
+}
+
+html:not([hidden]) .ov-stack .ov-pill--new {
+  background: var(--dash-c2);
+  color: var(--dash-ink-fixed);
+}
+
+html:not([hidden]) .ov-stack .ov-news-row:hover {
+  box-shadow: inset 4px 0 0 var(--shadow-hard);
+}
+
+/* Thử lại tin lỗi là hành động phụ, có thể cùng xuất hiện với CTA của hero. */
+html:not([hidden]) .ov-stack .kma-state-btn {
+  background: var(--bg-card);
+  color: var(--dash-ink-fixed);
+  border: var(--bd-3) solid var(--border-strong);
+  box-shadow: none;
+}
+
+html:not([hidden]) .ov-stack .kma-state-btn:hover {
+  box-shadow: var(--sh-3-hover);
+}
+
+html:not([hidden]) .ov-stack :is(.ov-stat-tag, .ov-stat-head, .ov-panel-title, .ov-arena h2) {
+  letter-spacing: 0px;
+}
+
+html[data-theme="dark"] .ov-pill--new {
+  background: var(--dash-c2);
+  color: var(--text-on-pastel);
 }

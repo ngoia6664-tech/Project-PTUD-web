@@ -45,14 +45,14 @@
   max-width: 420px;
   min-height: 40px;
   padding: 0 10px;
-  background: var(--bg-card);
+  background: var(--bg-input);
   color: var(--text-sub);
   border: 3px solid var(--border-strong);
   box-shadow: var(--dash-shadow-ctrl);
 }
 
 .curr-search:focus-within {
-  box-shadow: 3px 3px 0 var(--brand-red);
+  box-shadow: 3px 3px 0 var(--focus-ring);
   transform: translate(-1px, -1px);
 }
 
@@ -156,14 +156,14 @@
 }
 
 .curr-chip.is-active {
-  background: var(--dash-ink-fixed);
-  color: var(--gold-bright);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
   border-color: var(--border-strong);
 }
 
 .curr-chip.is-active:hover {
-  background: var(--dash-ink-fixed);
-  color: var(--gold-bright);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
   transform: none;
 }
 
@@ -268,9 +268,9 @@ html[data-theme="dark"] .curr-sem--current {
   align-items: center;
   padding: 2px 8px;
   background: var(--gold-bright);
-  color: var(--dash-ink-fixed);
-  border: 2px solid var(--dash-ink-fixed);
-  box-shadow: 2px 2px 0 rgba(41, 29, 25, 0.6);
+  color: var(--dash-ink-on-gold);
+  border: 2px solid var(--border-strong);
+  box-shadow: none;
   font-family: var(--font-head);
   font-size: 0.66rem;
   font-weight: 900;
@@ -469,7 +469,7 @@ html[data-theme="dark"] .curr-table tbody tr:hover {
   justify-content: center;
   min-width: 36px;
   padding: 2px 7px;
-  border: 2px solid var(--dash-ink-fixed);
+  border: 2px solid var(--border-strong);
   font-family: var(--font-mono);
   font-size: 0.76rem;
   font-weight: 900;
@@ -496,10 +496,6 @@ html[data-theme="dark"] .curr-table tbody tr:hover {
   color: var(--brand-red);
 }
 
-html[data-theme="dark"] .curr-grade-chip--d {
-  border-color: var(--border-strong);
-}
-
 .curr-grade-chip--empty {
   background: var(--bg-sub);
   color: var(--text-sub);
@@ -512,7 +508,7 @@ html[data-theme="dark"] .curr-grade-chip--d {
   align-items: center;
   justify-content: center;
   padding: 3px 9px;
-  border: 2px solid var(--dash-ink-fixed);
+  border: 2px solid var(--border-strong);
   font-size: 0.72rem;
   font-weight: 900;
   white-space: nowrap;
@@ -553,7 +549,7 @@ html[data-theme="dark"] .curr-grade-chip--d {
   border: 3px solid var(--border-strong);
   border-radius: 0;
   background: var(--gold-bright);
-  color: var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
   box-shadow: var(--dash-shadow-ctrl);
   font-weight: 800;
 }

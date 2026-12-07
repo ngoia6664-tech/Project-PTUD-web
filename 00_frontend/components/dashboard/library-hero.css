@@ -34,8 +34,8 @@
 
 .pg-library .library-hero-title span {
   background: var(--gold-bright);
-  color: var(--dash-ink-fixed);
-  border: 2px solid var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
+  border: 2px solid var(--border-strong);
 }
 
 .pg-library .library-hero-subtitle {
@@ -54,9 +54,9 @@
   width: 100%;
   min-height: 46px;
   padding: 0 12px;
-  background: var(--bg-card);
+  background: var(--bg-input);
   color: var(--text-sub);
-  border: 3px solid var(--dash-ink-fixed);
+  border: 3px solid var(--border-strong);
   border-radius: 0;
   box-shadow: var(--dash-shadow-ctrl);
   transition:
@@ -66,7 +66,7 @@
 
 .pg-library .library-hero-search:focus-within {
   transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0 var(--brand-red);
+  box-shadow: 3px 3px 0 var(--focus-ring);
 }
 
 .pg-library .library-hero-search > svg {
@@ -120,7 +120,7 @@
   padding: 8px 16px;
   background: var(--dash-cta-red);
   color: var(--dash-cream);
-  border: 3px solid var(--dash-ink-fixed);
+  border: 3px solid var(--border-strong);
   border-radius: 0;
   box-shadow: var(--dash-shadow-ctrl);
   font-family: var(--font-sans);
@@ -219,8 +219,8 @@
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  border: 2px solid var(--dash-ink-fixed);
-  box-shadow: 2px 2px 0 rgba(41, 29, 25, 0.55);
+  border: 2px solid var(--border-strong);
+  box-shadow: 2px 2px 0 var(--shadow-ink-medium);
   font-family: var(--font-head);
   font-size: 0.65rem;
   font-weight: 900;
@@ -264,7 +264,7 @@
   justify-content: space-between;
   gap: 8px;
   padding-top: 6px;
-  border-top: 1.5px dashed var(--border-soft);
+  border-top: 1px dashed var(--border-soft);
 }
 
 .pg-library .library-suggest-code {

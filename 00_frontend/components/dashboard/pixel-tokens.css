@@ -1,74 +1,16 @@
 /* ==========================================================================
    KMA Overall — Token Neo-brutalism Light/Dark cho Dashboard sinh viên.
+   - Token màu sáng dùng chung đặt tại ../ui/theme-colors.css; giữ tên gốc.
    - Đổi giá trị token gốc (--bg-card, --text-main, --border-strong, --gold...)
      để toàn bộ dashboard đồng bộ bảng màu kem/mực/đỏ rượu/vàng.
-   - Đổ bóng nhẹ đã chốt: sáng rgba(41, 29, 25, 0.6), tối #941c36;
+   - Đổ bóng nhẹ đã chốt: sáng rgba(41, 29, 25, 0.6), tối #0d0907 (token ở ../ui/theme-colors.css);
      thẻ 3px/4px, nút & input 2px, hover nổi 6px 7px, nhấn 1px.
    - Khung chung: sidebar đen ấm bên trái (>=1024px), thanh nav đáy (<1024px),
      dải ticker đen phía trên nội dung và thanh công cụ trên cùng.
    ========================================================================== */
 
 :root {
-  --bg-page: #fff7e8;
-  --bg-card: #fffcf5;
-  --bg-sub: #f5e8d3;
-  --bg-hero-wall: #ffd979;
-  --brand-red: #8b0d26;
-  --brand-red-dark: #580b1c;
-  --brand-red-hover: #b91f3c;
-  --gold: #d8a63c;
-  --gold-bright: #ffd979;
-  --gold-ink: #6b480c;
-  --border: #291d19;
-  --border-strong: #291d19;
-  --border-soft: rgba(41, 29, 25, 0.28);
-  --text-main: #291d19;
-  --text-sub: #6b594d;
-  --green-done: #3b7d40;
-  --nav-active-bg: #ffd979;
-  --nav-active-text: #291d19;
-  --hero-accent-name: #8b0d26;
-  --arena-bg: #1d1411;
-  --arena-dark: #5d0819;
-  --tag-noti-bg: #eba7a4;
-  --tag-noti-text: #291d19;
-  --tag-news-bg: #c7ed9f;
-  --tag-news-text: #291d19;
-  --tag-event-bg: #ffd979;
-  --tag-event-text: #291d19;
-
-  --sky-top: #c7ecfa;
-  --sky-mid: #dff5fc;
-  --sky-bot: #f0fafd;
-
-  --plat-done-top: #c7ed9f;
-  --plat-done-bot: #99d467;
-  --plat-done-side: #5c9d3c;
-  --plat-done-border: #3b732b;
-  --plat-curr-top: #ffe693;
-  --plat-curr-bot: #f7be49;
-  --plat-curr-side: #c67c1a;
-  --plat-curr-border: #8a4f0a;
-  --plat-fut-top: #fbf1df;
-  --plat-fut-bot: #e7d0b0;
-  --plat-fut-side: #b8946d;
-  --plat-fut-border: #8c6a47;
-
-  /* Token bổ sung Neo-brutalism riêng cho khu sinh viên */
-  --dash-ink-fixed: #291d19;
-  --dash-cream: #fff7e8;
-  --dash-c1: #ffd979;
-  --dash-c2: #eba7a4;
-  --dash-c3: #c7ed9f;
-  --dash-c4: #c7ecfa;
-  --dash-dot: rgba(125, 86, 22, 0.11);
-
-  /* Đỏ nút chính đồng bộ trang đăng nhập (nền phẳng #8b0d26, không gradient) */
-  --dash-cta-red: var(--brand-red);
-  --dash-cta-red-hover: var(--brand-red-hover);
-
-  /* Phân cấp viền & bóng 3 cấp (color-rules.md) — chỉ dùng số nguyên px */
-  --shadow-color: rgba(41, 29, 25, 0.6);
+  /* Token màu dùng chung: ../ui/theme-colors.css, nạp qua app/globals.css. */
   --bd-1: 3px;
   --bd-2: 2px;
   --bd-3: 2px;
@@ -77,9 +19,6 @@
   --sh-2: 2px 2px 0 var(--shadow-color);
   --sh-1-hover: 6px 7px 0 var(--shadow-color);
   --sh-3-hover: 2px 2px 0 var(--shadow-color);
-
-  /* Alias tương thích ngược cho các trang chưa chuyển đợt 3 cấp */
-  --dash-shadow-color: var(--shadow-color);
   --dash-shadow-card: var(--sh-2);
   --dash-shadow-card-lg: var(--sh-1);
   --dash-shadow-ctrl: var(--sh-2);
@@ -89,85 +28,12 @@
   /* Sidebar đen ấm & Ticker */
   --dash-sidebar-w: 236px;
   --content-max: 1440px;
-  --dash-sidebar-bg: #1d1411;
-  --dash-sidebar-bg-2: #33231d;
-  --dash-sidebar-glow: #8b0d26;
-  --dash-sidebar-ink: #fff7e8;
-  --dash-ticker-bg: #1d1411;
-  --dash-nav-hover: rgba(255, 247, 232, 0.11);
-  --dash-nav-icon-bg: rgba(255, 247, 232, 0.16);
-  --dash-nav-act-bg: #ffd979;
-  --dash-nav-act-ink: #291d19;
-  --dash-nav-act-bd: #291d19;
-  --dash-nav-act-sh: #291d19;
-  --dash-nav-act-icon-bg: #291d19;
-  --dash-nav-act-icon-ink: #ffd979;
 
   --font-head:
     "Arial Black", var(--font-dash-body), "Segoe UI", system-ui, sans-serif;
   --font-serif: var(--font-kma-display), "Lora", Georgia, serif;
   --font-sans: "Segoe UI", var(--font-dash-body), system-ui, sans-serif;
   --font-mono: var(--font-kma-mono), "JetBrains Mono", ui-monospace, monospace;
-}
-
-html[data-theme="dark"] {
-  color-scheme: dark;
-  --bg-page: #13111c;
-  --bg-card: #211a26;
-  --bg-sub: #30212d;
-  --bg-hero-wall: #ffda8a;
-  --brand-red: #b91f3c;
-  --brand-red-dark: #510d20;
-  --brand-red-hover: #d12848;
-  --gold: #dfb55e;
-  --gold-bright: #ffda8a;
-  --gold-ink: #ffda8a;
-  --border: #a97d56;
-  --border-strong: #a97d56;
-  --border-soft: rgba(169, 125, 86, 0.36);
-  --text-main: #fff0d8;
-  --text-sub: #b8a99d;
-  --green-done: #71b875;
-  --nav-active-bg: #dfb55e;
-  --nav-active-text: #291d19;
-  --hero-accent-name: #ffda8a;
-  --arena-bg: #160e1e;
-  --arena-dark: #510d20;
-  --tag-noti-bg: #d98891;
-  --tag-noti-text: #291d19;
-  --tag-news-bg: #a3db7d;
-  --tag-news-text: #291d19;
-  --tag-event-bg: #ffda8a;
-  --tag-event-text: #291d19;
-
-  --sky-top: #26101d;
-  --sky-mid: #4b1927;
-  --sky-bot: #6b2331;
-
-  --dash-c1: #ffda8a;
-  --dash-c2: #d98891;
-  --dash-c3: #a3db7d;
-  --dash-c4: #9ccbe0;
-  --dash-dot: rgba(255, 218, 138, 0.07);
-
-  /* Theme tối giữ bóng đỏ rượu #941c36 */
-  --dash-cta-red: linear-gradient(180deg, #b91f3c 0%, #8b0d26 100%);
-  --dash-cta-red-hover: linear-gradient(180deg, #d12848 0%, #9c161e 100%);
-  --shadow-color: #941c36;
-  --dash-shadow-color: var(--shadow-color);
-
-  --dash-sidebar-bg: #160e1e;
-  --dash-sidebar-bg-2: #241830;
-  --dash-sidebar-glow: #941c36;
-  --dash-ticker-bg: #160e1e;
-  --dash-nav-hover: rgba(255, 255, 255, 0.1);
-  --dash-nav-icon-bg: rgba(255, 247, 232, 0.14);
-  --dash-nav-act-bg: #dfb55e;
-  --dash-nav-act-ink: #291d19;
-  --dash-nav-act-bd: #fff7e8;
-  --dash-nav-act-sh: #b91f3c;
-  --dash-nav-act-icon-bg: #291d19;
-  --dash-nav-act-icon-ink: #ffda8a;
 }
 
 /* Lớp tiện ích 3 cấp thị giác dùng chung */
@@ -235,17 +101,10 @@ html[data-theme="dark"] {
 }
 
 html[data-theme="dark"] .dash-root {
-  --dash-crimson: var(--brand-red-hover);
-  --dash-crimson-soft: rgba(185, 31, 60, 0.22);
-  --dash-gold-soft: rgba(223, 181, 94, 0.18);
+  --dash-crimson-soft: rgba(176, 26, 50, 0.22);
+  --dash-gold-soft: rgba(227, 185, 92, 0.18);
   --dash-jade: var(--green-done);
-  --dash-jade-soft: rgba(113, 184, 117, 0.18);
-  background-image:
-    radial-gradient(60% 40% at 50% 8%, rgba(148, 28, 54, 0.24), transparent 72%),
-    radial-gradient(var(--dash-dot) 1.4px, transparent 1.6px);
-  background-size:
-    100% 100%,
-    18px 18px;
+  --dash-jade-soft: rgba(140, 199, 127, 0.18);
 }
 
 /* --------------------------------------------------------------------------
@@ -333,9 +192,9 @@ html[data-theme="dark"] .dash-sidebar {
   height: 44px;
   flex: none;
   padding: 0;
-  border: 2px solid rgba(255, 247, 232, 0.35);
+  border: 2px solid var(--border-sidebar-control);
   border-radius: 0;
-  background: rgba(255, 247, 232, 0.08);
+  background: var(--bg-sidebar-control);
   color: var(--dash-sidebar-ink);
   cursor: pointer;
   transition:
@@ -345,8 +204,8 @@ html[data-theme="dark"] .dash-sidebar {
 
 .dash-sb-toggle:hover {
   background: var(--gold-bright);
-  color: var(--dash-ink-fixed);
-  border-color: var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
+  border-color: var(--border-strong);
 }
 
 .dash-sb-icon {
@@ -431,8 +290,8 @@ html[data-theme="dark"] .dash-sidebar {
       top: 50%;
       transform: translateY(-50%) translateX(-4px);
       padding: 5px 10px;
-      background: var(--dash-ink-fixed);
-      color: var(--gold-bright);
+      background: var(--sel-bg);
+      color: var(--sel-ink);
       border: 2px solid var(--gold-bright);
       box-shadow: var(--sh-2);
       font-size: 0.78rem;
@@ -459,11 +318,11 @@ html[data-theme="dark"] .dash-sidebar {
   margin-left: 5px;
   padding: 1px 7px;
   background: var(--gold-bright);
-  color: var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
   font-style: normal;
   font-size: 0.92rem;
   font-weight: 900;
-  border: 2px solid var(--dash-ink-fixed);
+  border: 2px solid var(--border-strong);
   transform: rotate(-3deg);
 }
 
@@ -613,15 +472,16 @@ html[data-theme="dark"] .dash-sidebar {
   height: 42px;
   padding: 0 12px;
   border: var(--bd-3) solid var(--border-strong);
-  background: var(--bg-card);
+  background: var(--bg-input);
   color: var(--text-sub);
   box-shadow: none;
 }
 
 .dash-topbar-search:focus-within {
-  box-shadow: var(--sh-3-hover);
-  outline: 3px solid var(--brand-red);
-  outline-offset: 2px;
+  outline: none;
+  border-color: var(--focus-ring);
+  box-shadow: inset 0 0 0 1px var(--focus-ring);
+  transform: none;
 }
 
 .dash-search-input {
@@ -677,7 +537,7 @@ html[data-theme="dark"] .dash-sidebar {
   transform: translate(-1px, -1px);
   box-shadow: var(--sh-3-hover);
   background: var(--gold-bright);
-  color: var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
   border-color: var(--border-strong);
 }
 
@@ -696,7 +556,7 @@ html[data-theme="dark"] .dash-sidebar {
   border-radius: 0;
   background: var(--brand-red);
   color: var(--dash-cream);
-  border: 2px solid var(--dash-ink-fixed);
+  border: 2px solid var(--border-strong);
   font-family: var(--font-mono);
   font-size: 0.66rem;
   font-weight: 800;
@@ -739,7 +599,7 @@ html[data-theme="dark"] .dash-sidebar {
   border-radius: 0;
   border: 2px solid var(--border-strong);
   background: var(--gold);
-  color: var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
   font-family: var(--font-head);
   font-size: 0.72rem;
   font-weight: 900;
@@ -791,7 +651,7 @@ html[data-theme="dark"] .dash-sidebar {
 
 .dash-dropdown-item:hover {
   background: var(--gold-bright);
-  color: var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
 }
 
 .dash-search-toggle {

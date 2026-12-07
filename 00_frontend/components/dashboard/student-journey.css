@@ -67,7 +67,7 @@
   padding: 1px 6px;
   background: var(--brand-red);
   color: var(--dash-cream);
-  border: 2px solid var(--dash-ink-fixed);
+  border: 2px solid var(--border-strong);
   font-size: 0.62rem;
   font-weight: 900;
   letter-spacing: 0.4px;
@@ -143,14 +143,10 @@ html[data-theme="dark"] .sj-flag-icon {
 }
 
 .sj-node.is-selected {
-  outline: 3px solid var(--brand-red);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
   transform: translate(-2px, -3px);
   box-shadow: var(--dash-shadow-card-lg);
-}
-
-html[data-theme="dark"] .sj-node.is-selected {
-  outline-color: var(--gold-bright);
 }
 
 .sj-node-top {
@@ -208,7 +204,7 @@ html[data-theme="dark"] .sj-node.is-selected {
 .sj-gpa-chip {
   display: inline-block;
   padding: 2px 8px;
-  border: 2px solid var(--dash-ink-fixed);
+  border: 2px solid var(--border-strong);
   font-size: 0.7rem;
   font-weight: 800;
   color: var(--dash-ink-fixed);
@@ -338,7 +334,7 @@ html[data-theme="dark"] .sj-course-code {
 .sj-grade-pill {
   display: inline-block;
   padding: 1px 8px;
-  border: 2px solid var(--dash-ink-fixed);
+  border: 2px solid var(--border-strong);
   background: var(--dash-c3);
   color: var(--dash-ink-fixed);
   font-weight: 900;

@@ -31,11 +31,11 @@
     min-height: 44px;
     margin: 0;
     padding: 0 10px;
-    border: 3px solid var(--border-strong);
+    border: 2px solid var(--border-strong);
     border-radius: 0;
-    background: var(--bg-card);
+    background: var(--bg-input);
     color: var(--text-sub);
-    box-shadow: var(--dash-shadow-ctrl);
+    box-shadow: none;
   }
 
   .dash-root .pg-library.library-mobile .library-mobile-search > svg {
@@ -56,7 +56,8 @@
   }
 
   .dash-root .pg-library.library-mobile .library-mobile-search:focus-within {
-    box-shadow: 3px 3px 0 var(--brand-red);
+    box-shadow: none;
+    outline: 2px solid var(--gold);
   }
 
   .dash-root .pg-library.library-mobile .library-mobile-filter-button {
@@ -66,11 +67,11 @@
     gap: 6px;
     min-height: 44px;
     padding: 8px 12px;
-    border: 3px solid var(--border-strong);
+    border: 2px solid var(--border-strong);
     border-radius: 0;
     background: var(--gold-bright);
-    color: var(--dash-ink-fixed);
-    box-shadow: var(--dash-shadow-ctrl);
+    color: var(--dash-ink-on-gold);
+    box-shadow: none;
     font-size: 0.82rem;
     font-weight: 900;
     white-space: nowrap;
@@ -140,18 +141,12 @@
 
   .dash-root .pg-library.library-mobile .library-mobile-filter-actions .kma-mobile-control {
     min-height: 44px;
-    border: 3px solid var(--border-strong);
+    border: 2px solid var(--border-strong);
     border-radius: 0;
     background: var(--bg-card);
     color: var(--text-main);
-    box-shadow: var(--dash-shadow-ctrl);
+    box-shadow: none;
     font-weight: 800;
-  }
-
-  .dash-root .pg-library.library-mobile .library-mobile-apply {
-    border-color: var(--border-strong);
-    background: var(--brand-red);
-    color: var(--dash-cream);
   }
 
   /* Thẻ tài liệu xếp dọc gọn, bìa thành thanh ngang nhỏ */

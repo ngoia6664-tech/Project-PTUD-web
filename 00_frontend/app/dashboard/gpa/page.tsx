@@ -199,6 +199,15 @@ export default function DashboardGpaPage() {
   } | null>(null);
   const [isResultStale, setIsResultStale] = useState(false);
   const [targetGpa, setTargetGpa] = useState(3.6);
+  // Lỗi tải dữ liệu đã lưu từ server; loadKey tăng lên để "Thử lại"
+  const [loadError, setLoadError] = useState(false);
+  const [loadKey, setLoadKey] = useState(0);
+
+  // Giữ bản mới nhất của rows để "Thử lại" không ghi đè các dòng người dùng đã nhập
+  const rowsRef = useRef<GpaCourseRow[]>([]);
+  useEffect(() => {
+    rowsRef.current = rows;
+  }, [rows]);
 
   // Tự động tải bảng điểm đã lưu và GPA tóm tắt từ server khi vào trang
   useEffect(() => {
@@ -211,11 +220,16 @@ export default function DashboardGpaPage() {
       ]);
       if (cancelled) return;
 
+      setLoadError(
+        snapshotRes.status === "rejected" || summaryRes.status === "rejected",
+      );
+
       if (snapshotRes.status === "fulfilled") {
         const savedCourses = Array.isArray(snapshotRes.value?.courses)
           ? snapshotRes.value.courses
           : [];
-        if (savedCourses.length > 0) {
+        // Bảng đã có dòng (người dùng nhập dở) thì không ghi đè
+        if (savedCourses.length > 0 && rowsRef.current.length === 0) {
           const nextTinChi: Record<string, string> = {};
           const restoredRows: GpaCourseRow[] = savedCourses.map((c, idx) => {
             const safeMon = typeof c.mon === "string" ? c.mon : "";
@@ -270,7 +284,7 @@ export default function DashboardGpaPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadKey]);
 
   /**
    * Kiểm tra toàn bộ danh sách môn bằng hàm validateRow(row) dùng chung cho cả
@@ -981,6 +995,22 @@ export default function DashboardGpaPage() {
                   disabled={parsing}
                 />
               </label>
+
+              {loadError && (
+                <div role="alert" className="gpa-banner gpa-banner--error">
+                  <AlertCircle size={16} strokeWidth={2.4} aria-hidden="true" />
+                  <div className="gpa-banner-body">
+                    <span>Không tải được bảng điểm đã lưu.</span>
+                    <button
+                      type="button"
+                      className="dash-btn dash-btn--sm"
+                      onClick={() => setLoadKey((k) => k + 1)}
+                    >
+                      Thử lại
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {parseError && (
                 <div role="alert" className="gpa-banner gpa-banner--error">

@@ -63,9 +63,9 @@
   top: -11px;
   right: 10px;
   padding: 1px 7px;
-  background: var(--dash-ink-fixed);
-  color: var(--gold-bright);
-  border: var(--bd-3) solid var(--dash-ink-fixed);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
+  border: var(--bd-3) solid var(--border-strong);
   font-size: 0.64rem;
   font-weight: 900;
   letter-spacing: 0.4px;
@@ -75,7 +75,7 @@
 
 .dash-strip-tag--alt {
   background: var(--dash-cream);
-  color: var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
   transform: rotate(-3.5deg);
 }
 
@@ -125,7 +125,7 @@
   display: inline-block;
   width: 60px;
   height: 28px;
-  background: rgba(41, 29, 25, 0.16);
+  background: var(--bg-skeleton-ink);
 }
 
 @media (max-width: 1279px) {

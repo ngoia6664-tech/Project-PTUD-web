@@ -4,11 +4,11 @@
 :where(.dash-card-head) { position: relative; }
 :where(.dash-card-head)::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 2px; pointer-events: none;
-  background: repeating-linear-gradient(90deg, var(--border-soft, #dfc8a6) 0 6px, transparent 6px 10px);
+  background: repeating-linear-gradient(90deg, var(--border-soft, var(--border-state-fallback)) 0 6px, transparent 6px 10px);
 }
 :where(.dash-card-head)::before {
   content: ""; position: absolute; left: 0; bottom: -9px; width: 4px; height: 4px; z-index: 1; pointer-events: none;
-  background: var(--gold, #d8a63c);
+  background: var(--gold);
 }
 
 /* (2) Chip / tag: góc vuông bậc thang 2px, giữ màu */
@@ -21,19 +21,24 @@
 :where(.dash-bar-track, .sem-bar, .sh-progress) { position: relative; }
 :where(.dash-bar-track:not(:has(> span)), .sem-bar, .sh-progress)::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), var(--bg-card, #fffcf5) calc(10% - 2px) 10%);
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), var(--bg-card) calc(10% - 2px) 10%);
 }
 
 /* (4) Nút: bóng 'nhấn' 2px, lún khi :active (trừ disabled) */
-:where(.dash-btn, .dash-ghost-action):not(:disabled, [aria-disabled="true"]) { box-shadow: 0 2px 0 var(--border-soft, #dfc8a6); }
+:where(.dash-btn, .dash-ghost-action):not(:disabled, [aria-disabled="true"]) { box-shadow: 0 2px 0 var(--border-soft, var(--border-state-fallback)); }
 :where(.dash-btn, .dash-ghost-action):not(:disabled, [aria-disabled="true"]):active { transform: translateY(2px); box-shadow: none; }
 
 /* (5) Focus ring thống nhất */
-:where(.dash-root) :focus-visible { outline: 3px solid var(--gold, #d8a63c); outline-offset: 2px; }
+:where(.dash-root) :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
 /* (6) Hàng tiêu đề bảng */
-:where(.dash-table) th { border-bottom: 2px solid var(--border-strong, #9c723f); }
+:where(.dash-table) th { border-bottom: 2px solid var(--border-strong, var(--border-state-strong-fallback)); }
 
 @media (prefers-reduced-motion: reduce) {
   :where(.dash-btn, .dash-ghost-action):active { transform: none; }
+}
+
+/* Bản tối: chữ phụ giữ độ đậm đầy đủ (giảm opacity làm tụt dưới 4.5:1) */
+html[data-theme="dark"] :is(.ov-hero--neo .ov-sub, .dash-strip-sub, .sp-day-tile-top small, .pg-library .library-hero-subtitle, .study-banner-score small, .study-banner-headline small) {
+  opacity: 1;
 }

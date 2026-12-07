@@ -208,7 +208,12 @@ export const KMA_PERIOD_SLOTS = [
 
 /* Mốc thời gian tương đối: tuần hiện tại (T2 theo giờ local) và độ lệch ngày so với mốc dữ liệu mẫu 21/11/2026. */
 const DAY_MS = 86_400_000;
-const TODAY = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+// Ngày theo giờ Việt Nam (không theo múi giờ máy) để server và client cùng một ngày.
+const [VN_Y, VN_M, VN_D] = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" })
+  .format(new Date())
+  .split("-")
+  .map(Number);
+const TODAY = new Date(VN_Y, VN_M - 1, VN_D);
 const MONDAY = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() - ((TODAY.getDay() + 6) % 7));
 const SAMPLE_ANCHOR = new Date(2026, 10, 21);
 const SHIFT_DAYS = Math.round((TODAY.getTime() - SAMPLE_ANCHOR.getTime()) / DAY_MS);

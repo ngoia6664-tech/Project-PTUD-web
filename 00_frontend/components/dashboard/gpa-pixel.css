@@ -5,6 +5,7 @@
    ========================================================================== */
 
 .pg-study--gpa.dash-main {
+  --gpa-divider-width: 1.5px; /* Giá trị kế thừa của bản tối, bản sáng dùng token bên dưới. */
   box-sizing: border-box;
   width: 100%;
   max-width: var(--content-max);
@@ -72,8 +73,8 @@
 }
 
 .gpa-stepper-item.is-active {
-  background: var(--dash-ink-fixed);
-  color: var(--gold-bright);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
   border-color: var(--border-strong);
   box-shadow: var(--sh-2);
 }
@@ -168,9 +169,9 @@ html[data-theme="dark"]
 }
 
 .gpa-step-card .gpa-step-tag.is-active {
-  background: var(--dash-ink-fixed);
-  color: var(--gold-bright);
-  border-color: var(--dash-ink-fixed);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
+  border-color: var(--border-strong);
 }
 
 .pg-study--gpa .gpa-card-head {
@@ -221,7 +222,7 @@ html[data-theme="dark"]
   display: inline-flex;
   align-items: center;
   padding: 3px 9px;
-  border: 2px solid var(--dash-ink-fixed);
+  border: 2px solid var(--border-strong);
   color: var(--dash-ink-fixed);
   font-family: var(--font-mono);
   font-size: 0.74rem;
@@ -248,7 +249,7 @@ html[data-theme="dark"]
   resize: vertical;
   border: 3px solid var(--border-strong);
   border-radius: 0;
-  background: var(--bg-card);
+  background: var(--bg-input);
   color: var(--text-main);
   font-family: var(--font-sans);
   font-size: 0.88rem;
@@ -257,9 +258,10 @@ html[data-theme="dark"]
 }
 
 .pg-study--gpa .gpa-textarea:focus {
-  outline: 3px solid var(--brand-red);
-  outline-offset: 2px;
-  border-color: var(--border-strong);
+  outline: none;
+  border-color: var(--focus-ring);
+  box-shadow: inset 0 0 0 1px var(--focus-ring);
+  transform: none;
 }
 
 /* Thông báo trạng thái / lỗi / cảnh báo */
@@ -408,19 +410,19 @@ html[data-theme="dark"] .gpa-banner--success {
 .pg-study.pg-study--gpa .dash-btn.gpa-btn--save {
   background: var(--dash-c2);
   color: var(--dash-ink-fixed);
-  border-color: var(--dash-ink-fixed);
+  border-color: var(--border-strong);
 }
 
 .pg-study.pg-study--gpa .dash-btn.gpa-btn--save:hover:not(:disabled) {
   background: color-mix(in srgb, var(--dash-c2) 78%, var(--brand-red));
   color: var(--dash-ink-fixed);
-  border-color: var(--dash-ink-fixed);
+  border-color: var(--border-strong);
 }
 
 .gpa-mobile-bar .dash-btn.gpa-btn--save {
   background: var(--dash-c2);
   color: var(--dash-ink-fixed);
-  border-color: var(--dash-ink-fixed);
+  border-color: var(--border-strong);
 }
 
 .pg-study.pg-study--gpa .dash-btn.gpa-btn--danger {
@@ -517,7 +519,7 @@ html[data-theme="dark"] .gpa-banner--success {
 .gpa-result-strip-rank {
   padding: 2px 8px;
   background: var(--bg-card);
-  border: 2px solid var(--dash-ink-fixed);
+  border: 2px solid var(--border-strong);
   font-size: 0.74rem;
   font-weight: 800;
   color: var(--dash-ink-fixed);
@@ -830,7 +832,7 @@ html[data-theme="dark"] .pg-study--gpa .gpa-table tbody tr.gpa-row--alert {
   padding: 1px 6px;
   background: var(--brand-red);
   color: var(--dash-cream);
-  border: 2px solid var(--dash-ink-fixed);
+  border: 2px solid var(--border-strong);
   font-size: 0.66rem;
   font-weight: 900;
   text-transform: uppercase;
@@ -844,7 +846,7 @@ html[data-theme="dark"] .pg-study--gpa .gpa-table tbody tr.gpa-row--alert {
   padding: 5px 6px;
   border: 2px solid var(--border-strong);
   border-radius: 0;
-  background: var(--bg-card);
+  background: var(--bg-input);
   color: var(--text-main);
   font-size: 0.84rem;
   font-weight: 700;
@@ -879,8 +881,10 @@ html[data-theme="dark"] .pg-study--gpa .gpa-table tbody tr.gpa-row--alert {
 }
 
 .pg-study--gpa .gpa-cell-input:focus-visible {
-  outline: 3px solid var(--brand-red);
-  outline-offset: 1px;
+  outline: none;
+  border-color: var(--focus-ring);
+  box-shadow: inset 0 0 0 1px var(--focus-ring);
+  transform: none;
 }
 
 .gpa-cell-err {
@@ -902,7 +906,7 @@ html[data-theme="dark"] .gpa-cell-err {
   justify-content: center;
   min-width: 38px;
   padding: 2px 7px;
-  border: 2px solid var(--dash-ink-fixed);
+  border: 2px solid var(--border-strong);
   border-radius: 0;
   font-family: var(--font-mono);
   font-size: 0.78rem;
@@ -928,10 +932,6 @@ html[data-theme="dark"] .gpa-cell-err {
 .gpa-grade-chip--d {
   background: var(--brand-red);
   color: var(--dash-cream);
-  border-color: var(--dash-ink-fixed);
-}
-
-html[data-theme="dark"] .gpa-grade-chip--d {
   border-color: var(--border-strong);
 }
 
@@ -965,7 +965,7 @@ html[data-theme="dark"] .gpa-grade-chip--d {
 .pg-study--gpa .gpa-icon-btn:hover {
   transform: translate(-1px, -1px);
   background: var(--gold-bright);
-  color: var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
   border-color: var(--border-strong);
 }
 
@@ -995,7 +995,7 @@ html[data-theme="dark"] .gpa-grade-chip--d {
 .gpa-result-hero {
   padding: 14px 16px;
   background: var(--gold-bright);
-  color: var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
   border: 3px solid var(--border-strong);
   box-shadow: var(--dash-shadow-ctrl);
 }
@@ -1006,6 +1006,11 @@ html[data-theme="dark"] .gpa-grade-chip--d {
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
+
+html[data-theme="dark"] .gpa-result-hero :is(strong, small, p, .gpa-result-kicker) {
+  color: var(--dash-ink-on-gold);
+}
+
 
 .gpa-result-score {
   display: flex;
@@ -1047,7 +1052,7 @@ html[data-theme="dark"] .gpa-grade-chip--d {
   padding: 8px 10px;
   background: var(--dash-c2);
   color: var(--dash-ink-fixed);
-  border: 2px solid var(--dash-ink-fixed);
+  border: 2px solid var(--border-strong);
   font-size: 0.78rem;
   font-weight: 800;
   line-height: 1.4;
@@ -1101,7 +1106,7 @@ html[data-theme="dark"] .gpa-grade-chip--d {
   padding: 5px 8px;
   border: 2px solid var(--border-strong);
   border-radius: 0;
-  background: var(--bg-card);
+  background: var(--bg-input);
   color: var(--text-main);
   font-family: var(--font-mono);
   font-size: 0.86rem;
@@ -1110,8 +1115,10 @@ html[data-theme="dark"] .gpa-grade-chip--d {
 }
 
 .gpa-goal-input:focus-visible {
-  outline: 3px solid var(--brand-red);
-  outline-offset: 2px;
+  outline: none;
+  border-color: var(--focus-ring);
+  box-shadow: inset 0 0 0 1px var(--focus-ring);
+  transform: none;
 }
 
 .gpa-goal-hint {
@@ -1337,7 +1344,7 @@ html[data-theme="dark"] .gpa-grade-chip--d {
     justify-content: flex-end;
     gap: 10px;
     padding-top: 8px;
-    border-top: 1.5px dashed var(--border-soft);
+    border-top: var(--gpa-divider-width) dashed var(--border-soft);
   }
 
   .pg-study--gpa .study-gpa-table .gpa-row-actions::before {
@@ -1379,7 +1386,7 @@ html[data-theme="dark"] .gpa-grade-chip--d {
     place-items: center;
     width: 54px;
     min-height: 54px;
-    border: 3px solid var(--dash-ink-fixed);
+    border: 3px solid var(--border-strong);
     font-family: var(--font-head);
     font-size: 1.45rem;
     font-weight: 900;
@@ -1484,7 +1491,7 @@ html[data-theme="dark"] .gpa-grade-chip--d {
     grid-column: 1 / -1;
     grid-row: 2;
     padding-top: 8px;
-    border-top: 1.5px dashed var(--border-soft);
+    border-top: var(--gpa-divider-width) dashed var(--border-soft);
   }
 
   .gpa-mobile-toggle > svg {
@@ -1504,9 +1511,9 @@ html[data-theme="dark"] .gpa-grade-chip--d {
     gap: 10px;
     padding: 8px 12px;
     background: var(--gold-bright);
-    color: var(--dash-ink-fixed);
+    color: var(--dash-ink-on-gold);
     border-top: 3px solid var(--border-strong);
-    box-shadow: 0 -2px 0 rgba(41, 29, 25, 0.35);
+    box-shadow: 0 -2px 0 color-mix(in srgb, var(--shadow-hard) 35%, transparent);
   }
 
   .gpa-mobile-bar-score {
@@ -1550,4 +1557,129 @@ html[data-theme="dark"] .gpa-grade-chip--d {
   .pg-study--gpa .gpa-icon-btn:hover {
     transform: none;
   }
+}
+
+/* Cấp 3 không bóng; một nút Tính chính cho mỗi bố cục sáng. */
+html:not([hidden]) .pg-study--gpa {
+  --gpa-divider-width: var(--bd-hair);
+}
+
+html:not([hidden]) .pg-study--gpa :is(.gpa-textarea, .gpa-cell-input, .gpa-goal-input) {
+  border-width: var(--bd-3);
+  box-shadow: none;
+}
+
+html:not([hidden]) .pg-study--gpa .study-gpa-table tbody tr {
+  border-width: var(--bd-2);
+  box-shadow: none;
+}
+
+html:not([hidden]) :is(.pg-study.pg-study--gpa, .gpa-mobile-bar) .dash-btn.gpa-btn {
+  border-width: var(--bd-3);
+  box-shadow: none;
+}
+
+html:not([hidden]) :is(.pg-study.pg-study--gpa, .gpa-mobile-bar) .dash-btn.gpa-btn:hover:not(:disabled) {
+  box-shadow: var(--sh-3-hover);
+}
+
+html:not([hidden]) :is(.pg-study.pg-study--gpa, .gpa-mobile-bar) .dash-btn.gpa-btn:active:not(:disabled) {
+  box-shadow: none;
+}
+
+html:not([hidden]) :is(.pg-study.pg-study--gpa, .gpa-mobile-bar) .dash-btn.gpa-btn--primary {
+  border-width: var(--bd-1);
+  box-shadow: var(--sh-1);
+}
+
+html:not([hidden]) :is(.pg-study.pg-study--gpa, .gpa-mobile-bar) .dash-btn.gpa-btn--primary:hover:not(:disabled) {
+  transform: translate(-2px, -3px);
+  box-shadow: var(--sh-1-hover);
+}
+
+html:not([hidden]) :is(.pg-study.pg-study--gpa, .gpa-mobile-bar) .dash-btn.gpa-btn--save,
+html:not([hidden]) :is(.pg-study.pg-study--gpa, .gpa-mobile-bar) .dash-btn.gpa-btn--save:hover:not(:disabled) {
+  background: var(--bg-card);
+  color: var(--dash-ink-fixed);
+}
+
+html:not([hidden]) .gpa-grade-chip--d {
+  background: var(--dash-c2);
+  color: var(--dash-ink-fixed);
+}
+
+html:not([hidden]) .pg-study--gpa .gpa-icon-btn {
+  box-shadow: none;
+}
+
+html:not([hidden]) .pg-study--gpa .gpa-icon-btn--del:hover {
+  background: var(--bg-card);
+  color: var(--brand-red);
+  border-color: var(--brand-red);
+}
+
+html:not([hidden]) .gpa-result-hero {
+  border-width: var(--bd-1);
+  box-shadow: var(--sh-1);
+}
+
+html:not([hidden]) .gpa-rules-details {
+  border-width: var(--bd-2);
+  box-shadow: var(--sh-2);
+}
+
+html:not([hidden]) :is(.gpa-grade-chip, .gpa-stepper-item, .gpa-step-tag) {
+  border-width: var(--bd-hair);
+  box-shadow: none;
+}
+
+@media (max-width: 767px) {
+  /* Thanh cố định đã có nút Tính đỏ, nút trong nội dung giữ kiểu phụ. */
+  html:not([hidden]) .pg-study.pg-study--gpa .dash-btn.gpa-btn--primary,
+  html:not([hidden]) .pg-study.pg-study--gpa .dash-btn.gpa-btn--primary:is(:hover, :active):not(:disabled) {
+    background: var(--bg-card);
+    color: var(--dash-ink-fixed);
+    border-width: var(--bd-3);
+    box-shadow: none;
+    transform: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* Chừa cả bề ngang dock Foxy khi nút cuộn tới góc phải đáy màn hình. */
+  html:not([hidden]) .gpa-result-actions {
+    margin-right: 96px;
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+html:not([hidden]) .pg-study--gpa :is(.gpa-stepper-item, .gpa-step-tag, .dash-card-title, .gpa-table thead th, .gpa-result-kicker, .gpa-rules-summary) {
+  letter-spacing: 0px;
+}
+
+/* Bản tối: khối kết quả/thanh đáy không dùng mảng vàng sáng (DC03) */
+html[data-theme="dark"] .gpa-result-hero,
+html[data-theme="dark"] .gpa-mobile-bar {
+  background: var(--bg-sub);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .gpa-result-hero :is(strong, small, p, .gpa-result-kicker) {
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .gpa-result-score small {
+  opacity: 1;
+  color: var(--text-sub);
+}
+
+/* Nút vô hiệu: nhìn khác hẳn nút hoạt động, không đỏ, không bóng (DC06, bản tối) */
+html[data-theme="dark"]:not([hidden]) :is(.pg-study.pg-study--gpa, .gpa-mobile-bar) .dash-btn.gpa-btn:disabled {
+  background: var(--bg-disabled);
+  color: var(--text-disabled);
+  border-color: var(--border-disabled);
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
 }

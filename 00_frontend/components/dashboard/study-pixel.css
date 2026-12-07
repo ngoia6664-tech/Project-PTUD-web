@@ -96,7 +96,7 @@
   background: var(--dash-cta-red-hover);
 }
 
-.pg-study :is(.dash-btn, .dash-chip, .dash-mini-icon-btn, .kma-state-btn, .dash-input):focus-visible {
+.pg-study :is(.dash-btn, .dash-chip, .dash-mini-icon-btn, .kma-state-btn):focus-visible {
   outline: 3px solid var(--brand-red);
   outline-offset: 2px;
 }
@@ -309,7 +309,7 @@
 
 .pg-study .dash-bar-track {
   height: 10px;
-  border: 1.5px solid var(--border);
+  border: 2px solid var(--border);
   border-radius: 3px;
   background: var(--bg-sub);
 }
@@ -335,7 +335,7 @@
 /* Tables keep the same columns and scrolling; all surfaces follow the theme. */
 .pg-study .dash-table-wrap {
   max-width: 100%;
-  border: 1.5px solid var(--border-soft);
+  border: 1px solid var(--border-soft);
   border-radius: 8px;
   background: var(--bg-card);
 }
@@ -346,7 +346,7 @@
 
 .pg-study .dash-table th {
   background: var(--bg-sub);
-  border-bottom: 1.5px solid var(--border);
+  border-bottom: 2px solid var(--border);
   color: var(--text-main);
   font-family: var(--font-sans);
   font-size: 0.78rem;
@@ -463,7 +463,7 @@
 }
 
 .pg-study .dash-gpa-box {
-  border: 1.5px solid var(--border-soft);
+  border: 1px solid var(--border-soft);
   border-radius: 8px;
   background: var(--bg-sub);
   color: var(--text-main);
@@ -488,7 +488,7 @@
 .pg-study .dash-input {
   border: 3px solid var(--border-strong);
   border-radius: 0;
-  background: var(--bg-card);
+  background: var(--bg-input);
   color: var(--text-main);
   font-family: var(--font-sans);
   box-shadow: var(--dash-shadow-ctrl);
@@ -503,10 +503,16 @@
   opacity: 1;
 }
 
-.pg-study .dash-input:hover:not(:disabled),
-.pg-study .dash-input:is(:focus, :focus-visible) {
+.pg-study .dash-input:hover:not(:disabled) {
   border-color: var(--gold);
   box-shadow: none;
+}
+
+.pg-study .dash-input:is(:focus, :focus-visible) {
+  outline: none;
+  border-color: var(--focus-ring);
+  box-shadow: inset 0 0 0 1px var(--focus-ring);
+  transform: none;
 }
 
 .pg-study .dash-label {
@@ -526,7 +532,7 @@
   align-items: center;
   gap: 8px;
   padding: 6px 9px;
-  border: 1.5px solid var(--border-soft);
+  border: 1px solid var(--border-soft);
   border-radius: 7px;
   color: var(--text-sub);
   font: 0.78rem var(--font-mono);
@@ -712,9 +718,9 @@
 /* The search is an action supplied by this page, outside the shared header. */
 .dash-hero-search.study-search,
 .dash-hero-search.study-search:hover {
-  border: 1.5px solid var(--border);
+  border: 2px solid var(--border);
   border-radius: 7px;
-  background: var(--bg-card);
+  background: var(--bg-input);
   color: var(--text-sub);
   box-shadow: none;
 }
@@ -730,14 +736,13 @@
 }
 
 .dash-hero-search.study-search:focus-within {
-  border-color: var(--gold);
-  outline: 3px solid var(--gold);
-  outline-offset: 3px;
-  box-shadow: none;
+  outline: none;
+  border-color: var(--focus-ring);
+  box-shadow: inset 0 0 0 1px var(--focus-ring);
 }
 
 .pg-study :is(.kma-state-box, .kma-skeleton-card, .dash-state-box) {
-  border: 1.5px solid var(--border-soft);
+  border: 1px solid var(--border-soft);
   border-radius: 9px;
   background: var(--bg-card);
   color: var(--text-main);
@@ -833,7 +838,7 @@
   display: inline-block;
   padding: 0 8px;
   background: var(--gold);
-  color: var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
   border: 2px solid var(--border-strong);
 }
 
@@ -858,9 +863,9 @@
   padding: 8px 15px;
   background: var(--bg-card);
   color: var(--text-main);
-  border: 3px solid var(--border-strong);
+  border: 2px solid var(--border-strong);
   border-radius: 0;
-  box-shadow: var(--dash-shadow-ctrl);
+  box-shadow: none;
   font-family: var(--font-sans);
   font-size: 0.84rem;
   font-weight: 800;
@@ -889,15 +894,15 @@
 }
 
 .study-tab.is-active {
-  background: var(--dash-ink-fixed);
-  color: var(--gold-bright);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
   border-color: var(--border-strong);
-  box-shadow: var(--sh-2);
+  box-shadow: none;
 }
 
 .study-tab.is-active:hover {
-  background: var(--dash-ink-fixed);
-  color: var(--gold-bright);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
   transform: none;
 }
 
@@ -1004,9 +1009,9 @@
   align-items: center;
   padding: 2px 8px;
   background: var(--gold-bright);
-  color: var(--dash-ink-fixed);
-  border: 2px solid var(--dash-ink-fixed);
-  box-shadow: 2px 2px 0 rgba(41, 29, 25, 0.6);
+  color: var(--dash-ink-on-gold);
+  border: 2px solid var(--border-strong);
+  box-shadow: none;
   font-size: 0.68rem;
   font-weight: 900;
   letter-spacing: 0.4px;
@@ -1046,7 +1051,7 @@
   transform: translate(-1px, -1px);
   box-shadow: var(--dash-shadow-card);
   background: var(--gold-bright);
-  color: var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
 }
 
 .pg-study--hub .study-hub-link:active {
@@ -1117,7 +1122,7 @@
 }
 
 .pg-study--hub .study-active-courses .dash-table td {
-  border-bottom: 1.5px dashed var(--border-soft);
+  border-bottom: 1px dashed var(--border-soft);
 }
 
 .pg-study--hub .study-active-courses .dash-table tbody tr {
@@ -1191,7 +1196,7 @@ html[data-theme="dark"]
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  border: 2px solid var(--dash-ink-fixed);
+  border: 2px solid var(--border-strong);
   border-radius: 0;
   color: var(--dash-ink-fixed);
   font-size: 0.72rem;
@@ -1287,8 +1292,8 @@ html[data-theme="dark"]
   width: 34px;
   height: 34px;
   background: var(--gold-bright);
-  color: var(--dash-ink-fixed);
-  border: 2px solid var(--dash-ink-fixed);
+  color: var(--dash-ink-on-gold);
+  border: 2px solid var(--border-strong);
 }
 
 .pg-study--hub .study-action strong {
@@ -1348,7 +1353,7 @@ html[data-theme="dark"]
   align-items: center;
   gap: 12px;
   padding: 11px 0;
-  border-bottom: 1.5px dashed var(--border-soft);
+  border-bottom: 1px dashed var(--border-soft);
 }
 
 .pg-study--hub .study-course-facts > div:last-child {

@@ -49,7 +49,7 @@ export default function OverviewShortcuts() {
               className="dash-feature-card"
             >
               <div className="dash-feature-head">
-                <Icon size={18} color="#8b1218" strokeWidth={1.75} />
+                <Icon size={18} color="var(--text-main)" strokeWidth={1.75} />
                 <span>{item.title}</span>
               </div>
               <p className="dash-feature-desc">{item.desc}</p>
@@ -62,7 +62,7 @@ export default function OverviewShortcuts() {
                   gap: 6,
                   fontSize: "0.84rem",
                   fontWeight: 600,
-                  color: "#8b1218",
+                  color: "var(--brand-red)",
                 }}
               >
                 {item.cta}
