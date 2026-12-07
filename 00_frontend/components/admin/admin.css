@@ -11,56 +11,63 @@
    ========================================================================== */
 
 .admin-root {
+  /* Giữ bảng màu fallback cũ của trạng thái dữ liệu khi dùng chung token. */
+  --state-border: var(--border-state-strong-fallback);
+  --state-line: var(--border-state-fallback);
+  --state-noti-bg: var(--state-error-fallback);
+  --state-noti-text: var(--state-error-text-fallback);
+
   /* Token màu sáng (khớp mock data-red="1") */
-  --admin-bg: #fff7e8;
-  --admin-bg-soft: #f5e8d3;
-  --admin-surface: #fffcf5;
-  --admin-surface-warm: #f5e8d3;
-  --admin-ink: #291d19;
-  --admin-ink-fixed: #291d19;
-  --admin-ink-2: #3d2c26;
-  --admin-cream: #fff7e8;
-  --admin-muted: #6b594d;
-  --admin-border: #291d19;
-  --admin-shadow-color: rgba(41, 29, 25, 0.6);
+  --admin-bg: var(--bg-page);
+  --admin-bg-soft: var(--bg-sub);
+  --admin-surface: var(--bg-card);
+  --admin-surface-warm: var(--bg-sub);
+  --admin-ink: var(--text-main);
+  --admin-ink-fixed: var(--dash-ink-fixed);
+  --admin-ink-2: var(--text-secondary-strong);
+  --admin-cream: var(--text-on-primary);
+  --admin-muted: var(--text-sub);
+  --admin-border: var(--border-strong);
+  --admin-shadow-color: var(--shadow-color);
+  --admin-line: var(--border-soft);
 
   /* Màu nhấn & bảng màu thẻ / chip */
-  --admin-crimson: #8b0d26;
-  --admin-crimson-hi: #a91432;
-  --admin-crimson-deep: #6b091c;
-  --admin-crimson-soft: #eba7a4;
-  --admin-gold: #d8a63c;
-  --admin-gold-light: #ffd979;
-  --admin-gold-ink: #291d19;
-  --admin-gold-soft: #ffd979;
-  --admin-jade: #3b7d40;
-  --admin-jade-soft: #c7ed9f;
-  --admin-blue: #1d4ed8;
-  --admin-blue-soft: #c7ecfa;
-  --admin-c1: #ffd979;
-  --admin-c2: #eba7a4;
-  --admin-c3: #c7ed9f;
-  --admin-c4: #c7ecfa;
-  --admin-dot: rgba(125, 86, 22, 0.11);
+  --admin-crimson: var(--brand-red);
+  --admin-crimson-hi: var(--brand-red-highlight);
+  --admin-crimson-deep: var(--brand-red-deep);
+  --admin-crimson-soft: var(--dash-c2);
+  --admin-gold: var(--gold);
+  --admin-gold-light: var(--gold-bright);
+  --admin-gold-ink: var(--text-on-pastel);
+  --admin-gold-soft: var(--gold-bright);
+  --admin-jade: var(--green-done);
+  --admin-jade-soft: var(--dash-c3);
+  --admin-blue: var(--text-info);
+  --admin-blue-soft: var(--dash-c4);
+  --admin-c1: var(--dash-c1);
+  --admin-c2: var(--dash-c2);
+  --admin-c3: var(--dash-c3);
+  --admin-c4: var(--dash-c4);
+  --admin-dot: var(--dash-dot);
 
   /* Sidebar & Ticker (đen ấm + ánh đỏ rượu nhẹ) */
-  --admin-sidebar-bg: #1d1411;
-  --admin-sidebar-bg-2: #33231d;
-  --admin-sidebar-glow: #8b0d26;
-  --admin-sidebar-ink: #fff7e8;
-  --admin-ticker-bg: #1d1411;
-  --admin-nav-hover: rgba(255, 247, 232, 0.11);
-  --admin-nav-icon-bg: rgba(255, 247, 232, 0.16);
-  --admin-nav-icon-ink: #fff7e8;
-  --admin-nav-act-bg: #ffd979;
-  --admin-nav-act-ink: #291d19;
-  --admin-nav-act-bd: #291d19;
-  --admin-nav-act-sh: #291d19;
-  --admin-nav-act-icon-bg: #291d19;
-  --admin-nav-act-icon-ink: #ffd979;
-  --admin-mascot-bg: rgba(255, 247, 232, 0.94);
-  --admin-mascot-bd: #291d19;
-  --admin-mascot-ink: #291d19;
+  --admin-sidebar-bg: var(--dash-sidebar-bg);
+  --admin-sidebar-bg-2: var(--dash-sidebar-bg-2);
+  --admin-sidebar-glow: var(--dash-sidebar-glow);
+  --admin-sidebar-ink: var(--dash-sidebar-ink);
+  --admin-ticker-bg: var(--dash-ticker-bg);
+  --admin-nav-hover: var(--dash-nav-hover);
+  --admin-nav-icon-bg: var(--dash-nav-icon-bg);
+  --admin-nav-icon-ink: var(--dash-sidebar-ink);
+  --admin-nav-act-bg: var(--dash-nav-act-bg);
+  --admin-nav-act-ink: var(--dash-nav-act-ink);
+  --admin-nav-act-bd: var(--dash-nav-act-bd);
+  --admin-nav-act-sh: var(--dash-nav-act-sh);
+  --admin-nav-act-icon-bg: var(--dash-nav-act-icon-bg);
+  --admin-nav-act-icon-ink: var(--dash-nav-act-icon-ink);
+  --admin-mascot-bg: var(--bg-mascot);
+  --admin-mascot-bd: var(--border-strong);
+  --admin-mascot-ink: var(--text-main);
 
   /* Kiểu chữ, viền, bóng cứng & kích thước */
   --admin-head:
@@ -92,77 +99,11 @@
   -webkit-font-smoothing: antialiased;
 }
 
-/* Theme tối (đọc chung từ data-theme="dark" trên html qua localStorage["kma-theme"]) */
-[data-theme="dark"] .admin-root {
-  --admin-bg: #13111c;
-  --admin-bg-soft: #30212d;
-  --admin-surface: #211a26;
-  --admin-surface-warm: #30212d;
-  --admin-ink: #fff0d8;
-  --admin-ink-2: #ede0cc;
-  --admin-muted: #b8a99d;
-  --admin-border: #a97d56;
-  --admin-shadow-color: #941c36;
-
-  --admin-crimson: #b91f3c;
-  --admin-crimson-hi: #d12848;
-  --admin-crimson-deep: #8b0d26;
-  --admin-crimson-soft: #d98891;
-  --admin-gold: #dfb55e;
-  --admin-gold-light: #ffda8a;
-  --admin-gold-soft: #ffda8a;
-  --admin-jade: #71b875;
-  --admin-jade-soft: #a3db7d;
-  --admin-blue: #9ccbe0;
-  --admin-blue-soft: #9ccbe0;
-  --admin-c1: #ffda8a;
-  --admin-c2: #d98891;
-  --admin-c3: #a3db7d;
-  --admin-c4: #9ccbe0;
-  --admin-dot: rgba(255, 218, 138, 0.07);
-
-  --admin-sidebar-bg: #160e1e;
-  --admin-sidebar-bg-2: #22152e;
-  --admin-sidebar-glow: #941c36;
-  --admin-sidebar-ink: #fff7e8;
-  --admin-ticker-bg: #160e1e;
-  --admin-nav-hover: rgba(255, 255, 255, 0.1);
-  --admin-nav-icon-bg: rgba(255, 247, 232, 0.14);
-  --admin-nav-icon-ink: #fff7e8;
-  --admin-nav-act-bg: #dfb55e;
-  --admin-nav-act-ink: #291d19;
-  --admin-nav-act-bd: #fff7e8;
-  --admin-nav-act-sh: #b91f3c;
-  --admin-nav-act-icon-bg: #291d19;
-  --admin-nav-act-icon-ink: #ffda8a;
-  --admin-mascot-bg: rgba(0, 0, 0, 0.34);
-  --admin-mascot-bd: #fff7e8;
-  --admin-mascot-ink: #fff7e8;
-
-  background-image:
-    radial-gradient(
-      60% 40% at 50% 8%,
-      rgba(148, 28, 54, 0.24),
-      transparent 72%
-    ),
-    radial-gradient(var(--admin-dot) 1.4px, transparent 1.6px);
-  background-size:
-    100% 100%,
-    18px 18px;
-  animation: admin-drift-dark 14s linear infinite;
-}
+/* Theme tối: toàn bộ màu đến từ token html[data-theme="dark"] (ui/theme-colors.css). */
 
 @keyframes admin-drift {
   to {
     background-position: 18px 18px;
-  }
-}
-
-@keyframes admin-drift-dark {
-  to {
-    background-position:
-      0 0,
-      18px 18px;
   }
 }
 
@@ -235,12 +176,8 @@
 }
 
 .admin-root :focus-visible {
-  outline: 3px solid var(--admin-crimson);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
-}
-
-[data-theme="dark"] .admin-root :focus-visible {
-  outline-color: var(--admin-gold-light);
 }
 
 .admin-num {
@@ -304,7 +241,7 @@
     linear-gradient(165deg, var(--admin-sidebar-bg-2), var(--admin-sidebar-bg) 70%);
   border-right: var(--admin-bw) solid var(--admin-border);
   box-shadow:
-    inset -1px 0 0 rgba(255, 255, 255, 0.2),
+    inset -1px 0 0 var(--sidebar-edge-highlight),
     inset 0 0 40px color-mix(in srgb, var(--admin-sidebar-glow) 22%, transparent);
   overflow-y: auto;
   transition:
@@ -345,12 +282,12 @@
   margin-left: 5px;
   padding: 1px 7px;
   background: var(--admin-gold-light);
-  color: var(--admin-ink-fixed);
+  color: var(--dash-ink-on-gold);
   font-style: normal;
   font-size: 0.96rem;
   font-weight: 900;
   transform: rotate(-3deg);
-  border: 2px solid var(--admin-ink-fixed);
+  border: 2px solid var(--border-strong);
 }
 
 /* Nút « / » thu gọn sidebar: chỉ hiện từ 1024px */
@@ -369,7 +306,7 @@
 
 .admin-sb-toggle:hover {
   background: var(--admin-gold-light);
-  color: var(--admin-ink-fixed);
+  color: var(--dash-ink-on-gold);
 }
 
 .admin-sidebar-close {
@@ -439,7 +376,7 @@
 .admin-nav-link.is-active {
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--admin-nav-act-bg), #ffffff 32%),
+    color-mix(in srgb, var(--admin-nav-act-bg), var(--surface-white) 32%),
     var(--admin-nav-act-bg)
   );
   color: var(--admin-nav-act-ink);
@@ -449,7 +386,7 @@
   box-shadow:
     3px 3px 0 var(--admin-nav-act-sh),
     0 0 18px color-mix(in srgb, var(--admin-sidebar-glow) 60%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    inset 0 1px 0 var(--nav-inset-highlight);
 }
 
 [data-theme="dark"] .admin-nav-link.is-active {
@@ -497,7 +434,7 @@
   font-weight: 900;
   letter-spacing: 0.5px;
   transform: rotate(-3deg);
-  border: 2px solid var(--admin-ink-fixed);
+  border: 2px solid var(--border-strong);
 }
 
 .admin-mascot-foxy {
@@ -508,7 +445,7 @@
   height: 54px;
   object-fit: contain;
   pointer-events: none;
-  filter: drop-shadow(2px 2px 0 var(--admin-ink-fixed));
+  filter: drop-shadow(2px 2px 0 var(--shadow-hard));
   animation: admin-peek 3.2s ease-in-out infinite;
 }
 
@@ -522,7 +459,7 @@
   flex-direction: column;
   gap: 7px;
   padding-top: 10px;
-  border-top: 2px dashed rgba(255, 247, 232, 0.25);
+  border-top: 2px dashed var(--sidebar-divider);
 }
 
 .admin-switch-btn {
@@ -533,9 +470,9 @@
   padding: 8px 10px;
   font-size: 0.8rem;
   font-weight: 800;
-  color: var(--admin-ink-fixed);
+  color: var(--dash-ink-on-gold);
   background: var(--admin-gold-light);
-  border: 2px solid var(--admin-ink-fixed);
+  border: 2px solid var(--border-strong);
   box-shadow: none;
   transition:
     transform 0.14s ease,
@@ -544,7 +481,7 @@
 
 .admin-switch-btn:hover {
   transform: translate(-2px, -2px);
-  box-shadow: 3px 3px 0 var(--admin-ink-fixed);
+  box-shadow: 3px 3px 0 var(--shadow-hard);
 }
 
 .admin-home-btn {
@@ -570,7 +507,7 @@
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: rgba(20, 12, 10, 0.6);
+  background: var(--bg-admin-backdrop);
 }
 
 /* ---------------- Cột phải: Ticker + Header + Nội dung ---------------- */
@@ -703,7 +640,7 @@
   transform: translate(-2px, -2px);
   box-shadow: var(--admin-shadow);
   background: var(--admin-gold-light);
-  color: var(--admin-ink-fixed);
+  color: var(--dash-ink-on-gold);
 }
 
 .admin-icon-btn:active {
@@ -726,7 +663,7 @@
   height: 32px;
   background: var(--admin-gold);
   border: 2px solid var(--admin-border);
-  color: var(--admin-ink-fixed);
+  color: var(--dash-ink-on-gold);
   font-size: 0.75rem;
   font-weight: 900;
   display: grid;
@@ -789,7 +726,7 @@
   background-image: linear-gradient(var(--admin-gold), var(--admin-gold));
   background-size: 100% 100%;
   background-repeat: no-repeat;
-  color: var(--admin-ink-fixed);
+  color: var(--dash-ink-on-gold);
   padding: 1px 8px;
   margin: 0 -2px;
   display: inline-block;
@@ -898,8 +835,8 @@
 .admin-btn--primary {
   background: var(--admin-crimson);
   color: var(--admin-cream);
-  border-color: var(--admin-border);
-  box-shadow: 2px 2px 0 var(--admin-shadow-color);
+  border: 3px solid var(--admin-border);
+  box-shadow: 4px 4px 0 var(--admin-shadow-color);
 }
 
 .admin-btn--primary:hover {
@@ -938,6 +875,13 @@
   border-color: var(--admin-crimson);
 }
 
+html[data-theme="dark"] .admin-btn--danger,
+html[data-theme="dark"] .admin-btn--danger:hover {
+  color: var(--text-danger);
+  border-color: var(--border-danger);
+}
+
+
 .admin-btn--sm {
   padding: 5px 10px;
   font-size: 0.77rem;
@@ -953,12 +897,12 @@
 .admin-btn--gold {
   background: var(--admin-c1);
   color: var(--admin-ink-fixed);
-  border-color: var(--admin-ink-fixed);
+  border-color: var(--border-strong);
 }
 
 .admin-btn--gold:hover {
   background: var(--admin-gold-light);
-  color: var(--admin-ink-fixed);
+  color: var(--dash-ink-on-gold);
 }
 
 .admin-btn--sm:hover {
@@ -990,31 +934,31 @@
 .admin-badge--crimson {
   background: var(--admin-crimson);
   color: var(--admin-cream);
-  border-color: var(--admin-ink-fixed);
+  border-color: var(--border-strong);
 }
 
 .admin-badge--crimson-soft {
   background: var(--admin-c2);
   color: var(--admin-ink-fixed);
-  border-color: var(--admin-ink-fixed);
+  border-color: var(--border-strong);
 }
 
 .admin-badge--gold {
   background: var(--admin-c1);
   color: var(--admin-ink-fixed);
-  border-color: var(--admin-ink-fixed);
+  border-color: var(--border-strong);
 }
 
 .admin-badge--jade {
   background: var(--admin-c3);
   color: var(--admin-ink-fixed);
-  border-color: var(--admin-ink-fixed);
+  border-color: var(--border-strong);
 }
 
 .admin-badge--blue {
   background: var(--admin-c4);
   color: var(--admin-ink-fixed);
-  border-color: var(--admin-ink-fixed);
+  border-color: var(--border-strong);
 }
 
 /* ---------------- Input, Select, Textarea & Form ---------------- */
@@ -1025,7 +969,7 @@
   padding: 8px 11px;
   border-radius: 0;
   border: var(--admin-bw) solid var(--admin-border);
-  background: var(--admin-surface-warm);
+  background: var(--bg-input-warm);
   color: var(--admin-ink);
   font-size: 0.84rem;
   font-weight: 500;
@@ -1051,7 +995,7 @@
 .admin-select:focus,
 .admin-textarea:focus {
   outline: none;
-  box-shadow: 3px 3px 0 var(--admin-crimson);
+  box-shadow: 3px 3px 0 var(--focus-ring);
   transform: translate(-2px, -2px);
 }
 
@@ -1092,9 +1036,9 @@
   padding: 10px 14px;
   border-radius: 0;
   background: var(--admin-gold-light);
-  border: var(--admin-bw) solid var(--admin-ink-fixed);
+  border: var(--admin-bw) solid var(--border-strong);
   box-shadow: 3px 3px 0 var(--admin-shadow-color);
-  color: var(--admin-ink-fixed);
+  color: var(--dash-ink-on-gold);
   font-size: 0.84rem;
   font-weight: 800;
 }
@@ -1106,7 +1050,7 @@
   padding: 12px 14px;
   border-radius: 0;
   background: var(--admin-c1);
-  border: var(--admin-bw) solid var(--admin-ink-fixed);
+  border: var(--admin-bw) solid var(--border-strong);
   box-shadow: 3px 3px 0 var(--admin-shadow-color);
   color: var(--admin-ink-fixed);
   font-size: 0.84rem;
@@ -1119,7 +1063,7 @@
   padding: 12px 14px;
   border-radius: 0;
   background: var(--admin-c2);
-  border: var(--admin-bw) solid var(--admin-ink-fixed);
+  border: var(--admin-bw) solid var(--border-strong);
   box-shadow: 3px 3px 0 var(--admin-shadow-color);
   color: var(--admin-ink-fixed);
   font-size: 0.84rem;
@@ -1168,9 +1112,9 @@
   top: -12px;
   right: 12px;
   padding: 2px 8px;
-  background: var(--admin-ink-fixed);
-  color: var(--admin-gold-light);
-  border: 2px solid var(--admin-ink-fixed);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
+  border: 2px solid var(--border-strong);
   font-size: 0.66rem;
   font-weight: 900;
   letter-spacing: 0.4px;
@@ -1183,6 +1127,11 @@
   color: var(--admin-ink-fixed);
   transform: rotate(-5deg);
 }
+
+html[data-theme="dark"] .admin-stat-sticker--alt {
+  color: var(--dash-ink-on-gold);
+}
+
 
 .admin-stat-head {
   display: inline-flex;
@@ -1229,7 +1178,7 @@
 
 .admin-stat-spark-bar {
   width: 6px;
-  background: var(--admin-ink-fixed);
+  background: var(--sel-bg);
   transform-origin: bottom;
   animation: admin-grow 0.75s var(--admin-ease) both;
 }
@@ -1261,13 +1210,11 @@
 
 .admin-chart-toggle-btn:hover {
   transform: translate(-1px, -1px);
-  box-shadow: 1px 1px 0 var(--admin-shadow-color);
 }
 
 .admin-chart-toggle-btn.is-active {
-  background: var(--admin-gold);
-  color: var(--admin-ink-fixed);
-  box-shadow: 1px 1px 0 var(--admin-shadow-color);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
 }
 
 .admin-bar-chart {
@@ -1485,7 +1432,7 @@
 .admin-todo-box {
   display: block;
   padding: 12px 14px;
-  border: var(--admin-bw) solid var(--admin-ink-fixed);
+  border: var(--admin-bw) solid var(--border-strong);
   box-shadow: 2px 2px 0 var(--admin-shadow-color);
   color: var(--admin-ink-fixed);
   transition:
@@ -1578,7 +1525,7 @@
 
 .admin-table td {
   padding: 9px 11px;
-  border-bottom: 2px dashed var(--admin-border);
+  border-bottom: 1px solid var(--admin-line);
   vertical-align: middle;
 }
 
@@ -1650,7 +1597,7 @@
   border-radius: 0;
   font-size: 0.8rem;
   font-weight: 800;
-  border: var(--admin-bw) solid var(--admin-border);
+  border: 2px solid var(--admin-border);
   background: var(--admin-surface);
   color: var(--admin-ink);
   cursor: pointer;
@@ -1666,8 +1613,8 @@
 }
 
 .admin-chip--active {
-  background: var(--admin-gold);
-  color: var(--admin-ink-fixed);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
   box-shadow: none;
 }
 
@@ -1691,7 +1638,7 @@
 
 .admin-divider-section {
   padding-top: 14px;
-  border-top: 2px dashed var(--admin-border);
+  border-top: 1px solid var(--admin-line);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1740,7 +1687,7 @@
 
 .admin-root .kma-seg-btn {
   border-radius: 0;
-  border: var(--admin-bw) solid var(--admin-border);
+  border: 2px solid var(--admin-border);
   background: var(--admin-surface);
   color: var(--admin-ink);
   font-weight: 800;
@@ -1760,9 +1707,9 @@
 
 .admin-root .kma-seg-btn--active,
 .admin-root .kma-seg-btn--active:hover {
-  background: var(--admin-gold);
-  color: var(--admin-ink-fixed);
-  box-shadow: var(--admin-shadow-sm);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
+  box-shadow: none;
 }
 
 .admin-root .kma-state-box,
@@ -1788,7 +1735,7 @@
   border-radius: 0;
   border: var(--admin-bw) solid var(--admin-border);
   background: var(--admin-gold);
-  color: var(--admin-ink-fixed);
+  color: var(--dash-ink-on-gold);
   font-weight: 800;
   box-shadow: var(--admin-shadow-sm);
 }
@@ -1904,8 +1851,8 @@
       top: 50%;
       transform: translateY(-50%);
       padding: 5px 10px;
-      background: var(--admin-ink-fixed);
-      color: var(--admin-gold-light);
+      background: var(--sel-bg);
+      color: var(--sel-ink);
       border: 2px solid var(--admin-gold-light);
       font-size: 0.78rem;
       font-weight: 800;
@@ -2003,7 +1950,6 @@
 /* ---------------- Tôn trọng prefers-reduced-motion ---------------- */
 @media (prefers-reduced-motion: reduce) {
   .admin-root,
-  [data-theme="dark"] .admin-root,
   .admin-root *,
   .admin-root *::before,
   .admin-root *::after {
@@ -2038,4 +1984,10 @@
   .admin-chip:hover {
     transform: none !important;
   }
+}
+
+/* Bản tối: nhãn MẸO dùng vàng thay vì nền đỏ (DC04) */
+html[data-theme="dark"] .admin-mascot::before {
+  background: var(--gold);
+  color: var(--dash-ink-on-gold);
 }
