@@ -191,7 +191,7 @@
 
 .admin-code-cell {
   font-weight: 800;
-  color: var(--admin-crimson);
+  color: var(--admin-ink);
   white-space: nowrap;
 }
 
@@ -1069,6 +1069,17 @@ html[data-theme="dark"] .admin-btn--danger:hover {
     transform 0.14s ease;
 }
 
+/* Ô nhập và KmaSelect trong form cao bằng nhau (44px, đủ chạm) và cùng nền */
+.admin-input {
+  min-height: 44px;
+}
+
+.admin-field .kma-select .kma-select-trigger {
+  background: var(--bg-input-warm);
+  color: var(--admin-ink);
+  font-size: 0.84rem;
+}
+
 .admin-input--compact,
 .admin-select--compact {
   padding: 5px 9px;
@@ -1678,41 +1689,6 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
   justify-content: flex-end;
 }
 
-.admin-chip-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.admin-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 0;
-  font-size: 0.8rem;
-  font-weight: 800;
-  border: 2px solid var(--admin-border);
-  background: var(--admin-surface);
-  color: var(--admin-ink);
-  cursor: pointer;
-  transition:
-    transform 0.12s ease,
-    box-shadow 0.12s ease,
-    background-color 0.12s ease;
-}
-
-.admin-chip:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: var(--admin-shadow-sm);
-}
-
-.admin-chip--active {
-  background: var(--sel-bg);
-  color: var(--sel-ink);
-  box-shadow: none;
-}
-
 /* ---------------- Thẻ nguồn tin & thông báo dạy bù ---------------- */
 .admin-subcard {
   padding: 12px;
@@ -2092,8 +2068,7 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
   .admin-feed-item:hover,
   .admin-input:focus,
   .admin-select:focus,
-  .admin-textarea:focus,
-  .admin-chip:hover {
+  .admin-textarea:focus {
     transform: none !important;
   }
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FileSpreadsheet, Save, X } from "lucide-react";
+import KmaSelect from "@/components/ui/KmaSelect";
 import { KMA_SHIFT_ROWS, WEEK_DAYS, type WeekDay } from "@/lib/mock/dashboard";
 import type { AdminScheduleEvent } from "@/lib/mock/admin";
 
@@ -120,35 +121,25 @@ export default function AdminScheduleForm({
             />
           </label>
 
-          <label className="admin-field">
+          <div className="admin-field">
             <span className="admin-label">Thứ (Thứ 2 – Thứ 6)</span>
-            <select
-              className="admin-select"
-              value={dayOfWeek}
-              onChange={(e) => setDayOfWeek(Number(e.target.value) as WeekDay)}
-            >
-              {WEEK_DAYS.map((d) => (
-                <option key={d.day} value={d.day}>
-                  {d.label}
-                </option>
-              ))}
-            </select>
-          </label>
+            <KmaSelect
+              ariaLabel="Thứ trong tuần"
+              value={String(dayOfWeek)}
+              onChange={(v) => setDayOfWeek(Number(v) as WeekDay)}
+              options={WEEK_DAYS.map((d) => ({ value: String(d.day), label: d.label }))}
+            />
+          </div>
 
-          <label className="admin-field">
+          <div className="admin-field">
             <span className="admin-label">Ca học / Giờ</span>
-            <select
-              className="admin-select"
-              value={shiftId}
-              onChange={(e) => setShiftId(Number(e.target.value))}
-            >
-              {KMA_SHIFT_ROWS.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label} ({s.timeRange})
-                </option>
-              ))}
-            </select>
-          </label>
+            <KmaSelect
+              ariaLabel="Ca học"
+              value={String(shiftId)}
+              onChange={(v) => setShiftId(Number(v))}
+              options={KMA_SHIFT_ROWS.map((s) => ({ value: String(s.id), label: `${s.label} (${s.timeRange})` }))}
+            />
+          </div>
 
           <label className="admin-field">
             <span className="admin-label">Phòng học</span>
