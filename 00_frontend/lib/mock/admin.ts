@@ -170,32 +170,6 @@ export const MOCK_ADMIN_PROFILE_RESPONSE: AdminApiResponse<AdminProfile> = {
   },
 };
 
-export const MOCK_MONTHLY_GROWTH_RESPONSE: AdminApiResponse<MonthlyGrowthPoint[]> = {
-  success: true,
-  fetchedAt: "2026-11-22T07:50:00+07:00",
-  data: [
-    { month: "T6", totalUsers: 3610, newUsers: 185 },
-    { month: "T7", totalUsers: 3820, newUsers: 210 },
-    { month: "T8", totalUsers: 4055, newUsers: 235 },
-    { month: "T9", totalUsers: 4290, newUsers: 290 },
-    { month: "T10", totalUsers: 4484, newUsers: 274 },
-    { month: "T11", totalUsers: 4826, newUsers: 342 },
-  ],
-};
-
-export const MOCK_CONTENT_DISTRIBUTION_RESPONSE: AdminApiResponse<
-  CategoryDistributionPoint[]
-> = {
-  success: true,
-  fetchedAt: "2026-11-22T07:50:00+07:00",
-  data: [
-    { label: "An toàn thông tin", count: 2140, color: "#8b1218" },
-    { label: "Công nghệ thông tin", count: 1690, color: "#b8893a" },
-    { label: "Điện tử – Viễn thông", count: 960, color: "#156843" },
-    { label: "Đại cương & Kỹ năng", count: 638, color: "#2563eb" },
-  ],
-};
-
 export const MOCK_ADMIN_NEWS_RESPONSE: AdminApiResponse<AdminNewsItem[]> = {
   success: true,
   fetchedAt: "2026-11-22T07:50:00+07:00",
@@ -435,14 +409,14 @@ export const MOCK_ADMIN_USERS_RESPONSE: AdminApiResponse<AdminUserAccount[]> = {
   fetchedAt: "2026-11-22T07:50:00+07:00",
   meta: { total: 8 },
   data: [
-    { id: "u_01", code: "AT180324", fullName: "Nguyễn Minh Khôi", email: "at180324@actvn.edu.vn", role: "student", major: "ATTT", className: "AT18C", status: "active", createdAt: "2022-09-05" },
-    { id: "u_02", code: "CT060118", fullName: "Trần Thảo Vy", email: "ct060118@actvn.edu.vn", role: "student", major: "CNTT", className: "CT06B", status: "active", createdAt: "2023-09-04" },
-    { id: "u_03", code: "AT190205", fullName: "Lê Hoàng Phúc", email: "at190205@actvn.edu.vn", role: "student", major: "ATTT", className: "AT19A", status: "locked", createdAt: "2023-09-04" },
-    { id: "u_04", code: "DT050089", fullName: "Phạm Gia Huy", email: "dt050089@actvn.edu.vn", role: "student", major: "DTVT", className: "DT05A", status: "active", createdAt: "2024-09-03" },
-    { id: "u_05", code: "AT180411", fullName: "Đỗ Thu Hà", email: "at180411@actvn.edu.vn", role: "student", major: "ATTT", className: "AT18C", status: "active", createdAt: "2022-09-05" },
-    { id: "u_06", code: "CT050207", fullName: "Vũ Đức Minh", email: "ct050207@actvn.edu.vn", role: "student", major: "CNTT", className: "CT05A", status: "active", createdAt: "2021-09-06" },
-    { id: "u_07", code: "ADM-001", fullName: "ThS. Đặng Quốc Bảo", email: "admin.portal@actvn.edu.vn", role: "admin", major: "CNTT", className: "CT01A", status: "active", createdAt: "2020-01-01" },
-    { id: "u_08", code: "AT170150", fullName: "Ngô Thanh Tùng", email: "at170150@actvn.edu.vn", role: "admin", major: "ATTT", className: "AT17B", status: "active", createdAt: "2021-09-06" },
+    { id: "u_01", code: "AT180324", fullName: "Nguyễn Minh Khôi", email: "at180324@actvn.edu.vn", role: "student", major: "ATTT", className: "AT18C", status: "active", createdAt: "2026-08-25" },
+    { id: "u_02", code: "CT060118", fullName: "Trần Thảo Vy", email: "ct060118@actvn.edu.vn", role: "student", major: "CNTT", className: "CT06B", status: "active", createdAt: "2026-09-08" },
+    { id: "u_03", code: "AT190205", fullName: "Lê Hoàng Phúc", email: "at190205@actvn.edu.vn", role: "student", major: "ATTT", className: "AT19A", status: "locked", createdAt: "2026-09-21" },
+    { id: "u_04", code: "DT050089", fullName: "Phạm Gia Huy", email: "dt050089@actvn.edu.vn", role: "student", major: "DTVT", className: "DT05A", status: "active", createdAt: "2026-11-03" },
+    { id: "u_05", code: "AT180411", fullName: "Đỗ Thu Hà", email: "at180411@actvn.edu.vn", role: "student", major: "ATTT", className: "AT18C", status: "active", createdAt: "2026-11-18" },
+    { id: "u_06", code: "CT050207", fullName: "Vũ Đức Minh", email: "ct050207@actvn.edu.vn", role: "student", major: "CNTT", className: "CT05A", status: "active", createdAt: "2026-10-12" },
+    { id: "u_07", code: "ADM-001", fullName: "ThS. Đặng Quốc Bảo", email: "admin.portal@actvn.edu.vn", role: "admin", major: "CNTT", className: "CT01A", status: "active", createdAt: "2026-06-02" },
+    { id: "u_08", code: "AT170150", fullName: "Ngô Thanh Tùng", email: "at170150@actvn.edu.vn", role: "admin", major: "ATTT", className: "AT17B", status: "active", createdAt: "2026-07-14" },
   ],
 };
 
@@ -612,13 +586,55 @@ export const MOCK_ADMIN_LIBRARY_RESPONSE: AdminApiResponse<AdminDocumentItem[]> 
   ],
 };
 
-// Số đếm tính từ chính danh sách mẫu ở trên để mọi trang khớp nhau
+/* Số liệu thống kê tính từ chính các danh sách mẫu ở trên để mọi trang khớp nhau
+   (biểu đồ, Tổng quan, ticker, sidebar). */
+
+const GROWTH_MONTHS = [6, 7, 8, 9, 10, 11];
+
+export const MOCK_MONTHLY_GROWTH_RESPONSE: AdminApiResponse<MonthlyGrowthPoint[]> = {
+  success: true,
+  fetchedAt: "2026-11-22T07:50:00+07:00",
+  data: GROWTH_MONTHS.map((m) => {
+    const createdMonth = (u: AdminUserAccount) => Number(u.createdAt.slice(5, 7));
+    const users = MOCK_ADMIN_USERS_RESPONSE.data;
+    return {
+      month: `T${m}`,
+      totalUsers: users.filter((u) => createdMonth(u) <= m).length,
+      newUsers: users.filter((u) => createdMonth(u) === m).length,
+    };
+  }),
+};
+
+const DOC_GROUPS = [
+  { prefix: "AT", label: "An toàn thông tin", color: "#8b1218" },
+  { prefix: "CT", label: "Công nghệ thông tin", color: "#b8893a" },
+  { prefix: "DT", label: "Điện tử – Viễn thông", color: "#156843" },
+  { prefix: "", label: "Đại cương & Kỹ năng", color: "#2563eb" },
+];
+
+// Nhóm theo tiền tố mã học phần; mã không thuộc AT/CT/DT tính vào Đại cương
+export const MOCK_CONTENT_DISTRIBUTION_RESPONSE: AdminApiResponse<CategoryDistributionPoint[]> = {
+  success: true,
+  fetchedAt: "2026-11-22T07:50:00+07:00",
+  data: DOC_GROUPS.map(({ prefix, label, color }) => ({
+    label,
+    color,
+    count: MOCK_ADMIN_LIBRARY_RESPONSE.data.filter((d) => {
+      const group = DOC_GROUPS.find((g) => g.prefix && d.courseCode.startsWith(g.prefix));
+      return prefix ? group?.prefix === prefix : !group;
+    }).length,
+  })),
+};
+
 export const MOCK_ADMIN_OVERVIEW_RESPONSE: AdminApiResponse<AdminOverviewStats> = {
   success: true,
   fetchedAt: "2026-11-22T07:50:00+07:00",
   data: {
     totalUsers: MOCK_MONTHLY_GROWTH_RESPONSE.data.at(-1)?.totalUsers ?? 0,
-    usersGrowthPercent: 12.4,
+    usersGrowthPercent: (() => {
+      const [prev, last] = MOCK_MONTHLY_GROWTH_RESPONSE.data.slice(-2);
+      return prev?.totalUsers ? Math.round(((last.totalUsers - prev.totalUsers) / prev.totalUsers) * 1000) / 10 : 0;
+    })(),
     newUsersThisMonth: MOCK_MONTHLY_GROWTH_RESPONSE.data.at(-1)?.newUsers ?? 0,
     fetchedNewsCount: MOCK_ADMIN_NEWS_RESPONSE.data.length,
     lastCrawlAt: "2026-11-22T07:30:00+07:00",

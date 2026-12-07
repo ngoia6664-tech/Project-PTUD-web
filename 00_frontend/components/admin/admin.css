@@ -1166,17 +1166,31 @@ html[data-theme="dark"] .admin-btn--danger:hover {
   gap: 16px;
 }
 
+/* Thẻ thống kê là liên kết mở bộ lọc: cấp 1 (viền 3px, bóng 4px), hover nhấc nhẹ */
 .admin-stat-card {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 4px;
+  min-width: 0;
   padding: 14px;
+  border: var(--bd-1) solid var(--border-strong);
+  box-shadow: var(--sh-1);
   color: var(--admin-ink-fixed);
-  overflow: visible;
+  text-decoration: none;
   transition:
-    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 0.2s ease;
+    transform 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.admin-stat-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--sh-1-hover);
+}
+
+.admin-stat-card:focus-visible {
+  outline: 3px solid var(--admin-gold);
+  outline-offset: 3px;
 }
 
 .admin-stat-card--c1 {
@@ -1195,34 +1209,6 @@ html[data-theme="dark"] .admin-btn--danger:hover {
   background: var(--admin-c4);
 }
 
-/* Thẻ KPI tĩnh không nhấc/xoay khi hover (F11) */
-
-.admin-stat-sticker {
-  position: absolute;
-  top: -12px;
-  right: 12px;
-  padding: 2px 8px;
-  background: var(--sel-bg);
-  color: var(--sel-ink);
-  border: 2px solid var(--border-strong);
-  font-size: 0.66rem;
-  font-weight: 900;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  transform: rotate(4deg);
-}
-
-.admin-stat-sticker--alt {
-  background: var(--admin-cream);
-  color: var(--admin-ink-fixed);
-  transform: rotate(-5deg);
-}
-
-html[data-theme="dark"] .admin-stat-sticker--alt {
-  color: var(--dash-ink-on-gold);
-}
-
-
 .admin-stat-head {
   display: inline-flex;
   align-items: center;
@@ -1235,6 +1221,7 @@ html[data-theme="dark"] .admin-stat-sticker--alt {
 }
 
 .admin-stat-value {
+  display: block;
   font-family: var(--admin-head);
   font-variant-numeric: tabular-nums lining-nums;
   font-size: 2.25rem;
@@ -1247,7 +1234,7 @@ html[data-theme="dark"] .admin-stat-sticker--alt {
 
 .admin-stat-foot {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
@@ -1258,19 +1245,39 @@ html[data-theme="dark"] .admin-stat-sticker--alt {
   color: var(--admin-ink-fixed);
 }
 
-.admin-stat-spark {
+/* Hàng đợi "Chờ xử lý" đầu trang Tổng quan */
+.admin-queue-list {
   display: flex;
-  gap: 3px;
-  align-items: flex-end;
-  height: 26px;
-  flex: none;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.admin-stat-spark-bar {
-  width: 6px;
-  background: var(--sel-bg);
-  transform-origin: bottom;
-  animation: admin-grow 0.75s var(--admin-ease) both;
+.admin-queue-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--admin-border);
+}
+
+.admin-queue-item:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.admin-queue-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--admin-ink);
+}
+
+.admin-queue-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 /* ---------------- Biểu đồ (/admin) ---------------- */
@@ -1511,55 +1518,7 @@ html[data-theme="dark"] .admin-stat-sticker--alt {
   transition: width 0.45s var(--admin-ease);
 }
 
-/* ---------------- Khối Tổng quan: Cần xử lý & Tin kéo về ---------------- */
-.admin-todo-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.admin-todo-box {
-  display: block;
-  padding: 12px 14px;
-  border: var(--admin-bw) solid var(--border-strong);
-  box-shadow: 2px 2px 0 var(--admin-shadow-color);
-  color: var(--admin-ink-fixed);
-  transition:
-    transform 0.14s ease,
-    box-shadow 0.14s ease;
-}
-
-.admin-todo-box--crimson {
-  background: var(--admin-c2);
-}
-
-.admin-todo-box--gold {
-  background: var(--admin-c1);
-}
-
-.admin-todo-box:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 3px 3px 0 var(--admin-shadow-color);
-}
-
-.admin-todo-num {
-  display: block;
-  font-family: var(--admin-head);
-  font-size: 1.45rem;
-  font-weight: 900;
-  line-height: 1.1;
-  color: var(--admin-ink-fixed);
-}
-
-.admin-todo-label {
-  display: block;
-  margin-top: 2px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--admin-ink-fixed);
-}
-
+/* ---------------- Danh sách tin (Tổng quan, Nguồn tin) ---------------- */
 .admin-feed-list {
   display: flex;
   flex-direction: column;
@@ -2088,9 +2047,11 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
 }
 
 @media (max-width: 600px) {
-  .admin-stats-grid,
-  .admin-form-grid,
-  .admin-todo-grid {
+  .admin-stats-grid {
+    gap: 12px;
+  }
+
+  .admin-form-grid {
     grid-template-columns: 1fr;
   }
 
@@ -2128,7 +2089,6 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
   .admin-nav-link:hover,
   .admin-switch-btn:hover,
   .admin-home-btn:hover,
-  .admin-todo-box:hover,
   .admin-feed-item:hover,
   .admin-input:focus,
   .admin-select:focus,
