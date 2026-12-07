@@ -1126,8 +1126,8 @@ html[data-theme="dark"] .admin-btn--danger:hover {
   padding: 10px 14px;
   border-radius: 0;
   background: var(--admin-gold-light);
-  border: var(--admin-bw) solid var(--border-strong);
-  box-shadow: 3px 3px 0 var(--admin-shadow-color);
+  border: var(--bd-2) solid var(--border-strong);
+  box-shadow: var(--sh-2);
   color: var(--dash-ink-on-gold);
   font-size: 0.84rem;
   font-weight: 800;
@@ -1140,8 +1140,8 @@ html[data-theme="dark"] .admin-btn--danger:hover {
   padding: 12px 14px;
   border-radius: 0;
   background: var(--admin-c1);
-  border: var(--admin-bw) solid var(--border-strong);
-  box-shadow: 3px 3px 0 var(--admin-shadow-color);
+  border: var(--bd-2) solid var(--border-strong);
+  box-shadow: var(--sh-2);
   color: var(--admin-ink-fixed);
   font-size: 0.84rem;
 }
@@ -1153,8 +1153,8 @@ html[data-theme="dark"] .admin-btn--danger:hover {
   padding: 12px 14px;
   border-radius: 0;
   background: var(--admin-c2);
-  border: var(--admin-bw) solid var(--border-strong);
-  box-shadow: 3px 3px 0 var(--admin-shadow-color);
+  border: var(--bd-2) solid var(--border-strong);
+  box-shadow: var(--sh-2);
   color: var(--admin-ink-fixed);
   font-size: 0.84rem;
 }
@@ -1640,6 +1640,33 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
   box-shadow: inset 4px 0 0 var(--admin-border);
 }
 
+/* Thẻ chỉ bọc một bảng: bỏ đệm và viền lồng để không có hai lớp viền */
+.admin-card--flush {
+  padding: 0;
+}
+
+.admin-card--flush > .admin-table-wrap {
+  border: 0;
+}
+
+.admin-cell-main {
+  min-width: 220px;
+}
+
+.admin-cell-title {
+  display: block;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.admin-nowrap {
+  white-space: nowrap;
+}
+
+.admin-th-actions {
+  width: 1%;
+}
+
 .admin-two-col {
   display: grid;
   grid-template-columns: 1.45fr 1fr;
@@ -1969,8 +1996,9 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
   min-width: 220px;
 }
 
-/* Dưới 768px mọi bảng admin thành thẻ xếp dọc (mở rộng từ thẻ mobile của thư viện), không cuộn ngang */
-@media (max-width: 767px) {
+/* Dưới 1024px mọi bảng admin thành thẻ xếp dọc (mở rộng từ thẻ mobile của thư viện), không cuộn ngang:
+   ở 768–1023px bảng 6 cột không đủ chỗ và phải cuộn trong khung */
+@media (max-width: 1023px) {
   .admin-table-wrap {
     overflow-x: visible;
   }
@@ -1980,15 +2008,17 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
   }
 
   .admin-table,
-  .admin-table tbody,
-  .admin-table tr,
-  .admin-table td {
+  .admin-table tbody {
     display: block;
-    width: 100% !important;
-    min-width: 0 !important;
+    width: 100%;
   }
 
+  /* Ô chính và ô thao tác chiếm cả dòng; nhãn, ngày, nút trạng thái nằm chung một hàng */
   .admin-table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
     padding: 12px;
     border-bottom: 1px solid var(--admin-border);
   }
@@ -1998,9 +2028,16 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
   }
 
   .admin-table td {
-    padding: 3px 0;
+    flex: 0 1 auto;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 0;
     border: 0;
     white-space: normal;
+  }
+
+  .admin-table td:is(.admin-cell-main, .admin-cell-actions, .admin-empty-cell, .admin-cell-full) {
+    flex-basis: 100%;
   }
 
   .admin-table td[data-label]::before {
@@ -2011,7 +2048,11 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
   }
 
   .admin-table td.admin-cell-actions {
-    padding-top: 10px;
+    padding-top: 4px;
+  }
+
+  .admin-filters .kma-select {
+    flex: 1 1 140px;
   }
 
   .admin-table tbody tr:hover td:first-child {
