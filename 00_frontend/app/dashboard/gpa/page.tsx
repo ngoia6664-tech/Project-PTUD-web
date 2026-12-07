@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { StudyPageHeader } from "@/components/dashboard/StudyTabs";
 import ScrollTopButton from "@/components/ui/ScrollTopButton";
+import { DataSkeleton } from "@/components/ui/DataStates";
 import GpaTable, {
   GPA_REFERENCE_RULES,
   formatRowErrorReasons,
@@ -202,6 +203,7 @@ export default function DashboardGpaPage() {
   // Lỗi tải dữ liệu đã lưu từ server; loadKey tăng lên để "Thử lại"
   const [loadError, setLoadError] = useState(false);
   const [loadKey, setLoadKey] = useState(0);
+  const [loading, setLoading] = useState(true);
 
   // Giữ bản mới nhất của rows để "Thử lại" không ghi đè các dòng người dùng đã nhập
   const rowsRef = useRef<GpaCourseRow[]>([]);
@@ -219,7 +221,10 @@ export default function DashboardGpaPage() {
         apiFetch<GradesSummaryResponse>("/grades/summary", { method: "GET" }),
       ]);
       if (cancelled) return;
+      // Bảng đang có dòng người dùng nhập: summary đã lưu không phải kết quả của bảng này
+      const keepsUserRows = rowsRef.current.length > 0;
 
+      setLoading(false);
       setLoadError(
         snapshotRes.status === "rejected" || summaryRes.status === "rejected",
       );
@@ -229,7 +234,7 @@ export default function DashboardGpaPage() {
           ? snapshotRes.value.courses
           : [];
         // Bảng đã có dòng (người dùng nhập dở) thì không ghi đè
-        if (savedCourses.length > 0 && rowsRef.current.length === 0) {
+        if (savedCourses.length > 0 && !keepsUserRows) {
           const nextTinChi: Record<string, string> = {};
           const restoredRows: GpaCourseRow[] = savedCourses.map((c, idx) => {
             const safeMon = typeof c.mon === "string" ? c.mon : "";
@@ -275,7 +280,7 @@ export default function DashboardGpaPage() {
             courseCount: Number(summary.coursesCount) || 0,
             totalCredits: Number(summary.totalCredits) || 0,
           });
-          setIsResultStale(false);
+          setIsResultStale(keepsUserRows);
         }
       }
     }
@@ -1004,7 +1009,11 @@ export default function DashboardGpaPage() {
                     <button
                       type="button"
                       className="dash-btn dash-btn--sm"
-                      onClick={() => setLoadKey((k) => k + 1)}
+                      onClick={() => {
+                        setLoading(true);
+                        setLoadKey((k) => k + 1);
+                      }}
+                      disabled={loading}
                     >
                       Thử lại
                     </button>
@@ -1117,6 +1126,9 @@ export default function DashboardGpaPage() {
             </form>
 
             {/* Bước 2: Bảng môn học chi tiết + nút Sửa/Xóa ở từng dòng */}
+            {loading && rows.length === 0 ? (
+              <DataSkeleton variant="table" count={3} />
+            ) : (
             <GpaTable
               rows={rows}
               rowErrors={rowErrors}
@@ -1129,6 +1141,7 @@ export default function DashboardGpaPage() {
               isActiveStep={activeStep === 2}
               duplicateCourses={duplicateCourses}
             />
+            )}
 
             {/* Cột phải (>=1024px sticky khi mở; ẩn vào dải trên khi thu gọn) */}
             <aside className="gpa-rail" id="gpa-result-panel" aria-label="Kết quả GPA và quy đổi điểm">
@@ -1329,7 +1342,7 @@ export default function DashboardGpaPage() {
         aria-label="Thanh thao tác nhanh GPA"
       >
         <div className="gpa-mobile-bar-score">
-          <span>GPA</span>
+          <span>{isResultStale && gpaResult ? "GPA cũ" : "GPA"}</span>
           <strong>{gpaResult ? gpaResult.gpa.toFixed(2) : "—"}</strong>
         </div>
         <div className="gpa-mobile-bar-acts">

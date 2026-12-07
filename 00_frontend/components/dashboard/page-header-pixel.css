@@ -98,7 +98,7 @@ html[data-theme="dark"] .sub-hero {
   gap: 6px;
   min-height: 32px;
   padding: 4px 12px;
-  border: 1.5px solid var(--border-soft);
+  border: 1px solid var(--border-soft);
   border-radius: 6px;
   background: var(--bg-card);
   color: var(--text-sub);
@@ -197,7 +197,7 @@ html[data-theme="dark"] .sub-hero {
   color: var(--text-main);
   font: 600 0.8125rem / 1 var(--font-sans);
   text-decoration: none;
-  box-shadow: inset 0 0 0 1.5px var(--border-soft), 3px 3px 0 color-mix(in srgb, var(--border-strong) 30%, transparent);
+  box-shadow: inset 0 0 0 1px var(--border-soft), 3px 3px 0 color-mix(in srgb, var(--border-strong) 30%, transparent);
   transition: background-color 0.16s ease, transform 0.16s ease;
 }
 .sub-hero-back:hover { background: var(--bg-sub); transform: translateX(-2px); }

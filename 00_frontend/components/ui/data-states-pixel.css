@@ -4,7 +4,7 @@
   border-radius: 0;
   background: var(--bg-card);
   color: var(--text-main);
-  box-shadow: inset 0 0 0 2px var(--bg-card), inset 0 0 0 3.5px var(--state-line, var(--border-state-fallback)), 3px 3px 0 var(--state-line, var(--border-state-fallback));
+  box-shadow: inset 0 0 0 2px var(--bg-card), inset 0 0 0 3px var(--state-line, var(--border-state-fallback)), 3px 3px 0 var(--state-line, var(--border-state-fallback));
   gap: 10px;
 }
 .kma-sx.kma-sx.kma-state-box--error { border-color: var(--state-noti-bg, var(--state-error-fallback)); }
@@ -13,12 +13,13 @@
 .kma-sx.kma-sx .kma-state-btn {
   border: 2px solid var(--state-border, var(--border-state-strong-fallback));
   border-radius: 0;
-  background: var(--brand-red);
-  color: var(--text-on-primary);
-  box-shadow: 0 2px 0 var(--brand-red-dark);
+  /* Nút phụ: trang thường đã có nút đỏ chính (vd Đóng góp tài liệu), trạng thái không thêm điểm đỏ */
+  background: var(--bg-card);
+  color: var(--text-main);
+  box-shadow: none;
   transform: none;
 }
-.kma-sx.kma-sx .kma-state-btn:hover { background: var(--brand-red-hover); }
+.kma-sx.kma-sx .kma-state-btn:hover { background: var(--bg-sub); }
 .kma-sx.kma-sx .kma-state-btn:active { transform: translateY(2px); box-shadow: none; }
 .kma-sx.kma-sx .kma-state-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 

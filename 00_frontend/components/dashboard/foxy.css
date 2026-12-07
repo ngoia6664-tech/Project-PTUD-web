@@ -534,6 +534,20 @@
     bottom: calc(var(--kma-bottom-offset, 74px) + env(safe-area-inset-bottom, 0px));
   }
 
+  /* Thu gọn trên điện thoại: tab 12px sát mép phải, vùng chạm 44x44 nằm trong chỗ
+     Foxy mở rộng vốn chiếm (góc dưới phải); có nút + nổi thì đứng trên nút đó */
+  .foxy-root.is-collapsed {
+    --foxy-right: 0px;
+  }
+
+  body:has(.kma-floating-action) .foxy-root.is-collapsed {
+    bottom: calc(var(--kma-bottom-offset, 74px) + 60px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .foxy-root.is-collapsed .foxy-collapse-tab::after {
+    width: 24px; /* 44px đè mép nút nội dung; 24px = tối thiểu WCAG AA */
+  }
+
   .foxy-btn canvas {
     width: 48px;
     height: 40px;

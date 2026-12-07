@@ -210,6 +210,11 @@ html[data-theme="dark"] .curr-sem--current {
   background: color-mix(in srgb, var(--gold) 18%, var(--bg-card));
 }
 
+/* Chữ phụ trên nền vàng pha chỉ đạt 4,4:1 */
+html[data-theme="dark"] .curr-sem--current .curr-sem-count {
+  color: var(--text-main);
+}
+
 .curr-sem--upcoming {
   background: var(--bg-card);
   border-style: dashed;

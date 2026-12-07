@@ -7,7 +7,7 @@
   box-sizing: border-box;
   min-height: 44px;
   padding: 10px 14px;
-  border: 1.5px solid var(--border-soft);
+  border: 2px solid var(--border-soft);
   border-radius: 8px;
   background: var(--bg-card);
   color: var(--text-main);

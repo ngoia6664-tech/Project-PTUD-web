@@ -547,6 +547,11 @@
   --subject-bg: color-mix(in srgb, var(--dash-c1) 45%, var(--dash-cream));
 }
 
+/* --dash-cream luôn sáng: tối pha với nền thẻ để chữ kem đủ tương phản */
+html[data-theme="dark"] .pg-library .dash-doc-card[data-subject-tone="4"] {
+  --subject-bg: color-mix(in srgb, var(--dash-c1) 45%, var(--bg-card));
+}
+
 .pg-library .dash-doc-card.dash-card--hover::after {
   content: none;
 }

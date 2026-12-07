@@ -5,7 +5,7 @@
    ========================================================================== */
 
 .pg-study--gpa.dash-main {
-  --gpa-divider-width: 1.5px; /* Giá trị kế thừa của bản tối, bản sáng dùng token bên dưới. */
+  --gpa-divider-width: 1px; /* Giá trị kế thừa của bản tối, bản sáng dùng token bên dưới. */
   box-sizing: border-box;
   width: 100%;
   max-width: var(--content-max);
@@ -100,7 +100,8 @@
   min-width: 0;
 }
 
-.gpa-step-table {
+.gpa-step-table,
+.gpa-workspace > .kma-sx-skel {
   grid-area: table;
   min-width: 0;
 }
@@ -760,8 +761,10 @@ html[data-theme="dark"] .pg-study--gpa .gpa-table tbody tr:hover {
   box-shadow: inset 4px 0 0 var(--brand-red);
 }
 
+/* Tối: không phủ nền đỏ cả dòng, chỉ đánh dấu bằng vạch trái + nhãn */
 html[data-theme="dark"] .pg-study--gpa .gpa-table tbody tr.gpa-row--alert {
-  background: color-mix(in srgb, var(--brand-red) 24%, var(--bg-card));
+  background: var(--bg-card);
+  box-shadow: inset 4px 0 0 var(--border-danger);
 }
 
 .gpa-row-index {
@@ -895,8 +898,13 @@ html[data-theme="dark"] .pg-study--gpa .gpa-table tbody tr.gpa-row--alert {
   color: var(--brand-red);
 }
 
-html[data-theme="dark"] .gpa-cell-err {
-  color: var(--dash-c2);
+html[data-theme="dark"] :is(.gpa-cell-err, .gpa-mobile-error) {
+  color: var(--text-danger);
+}
+
+html[data-theme="dark"] .pg-study--gpa .gpa-cell-input.is-invalid {
+  border-color: var(--border-danger);
+  background: var(--bg-input);
 }
 
 /* Chip điểm chữ theo thang màu Neo-brutalism (đủ tương phản sáng & tối) */
@@ -1418,9 +1426,10 @@ html[data-theme="dark"] .gpa-result-hero :is(strong, small, p, .gpa-result-kicke
     align-items: center;
     gap: 5px;
     margin-top: 5px;
-    padding: 2px 7px;
-    background: var(--brand-red);
-    color: var(--dash-cream);
+    padding: 0 5px;
+    border: 2px solid currentColor;
+    background: var(--bg-card);
+    color: var(--brand-red);
     font-size: 0.72rem;
     font-weight: 800;
   }
@@ -1682,4 +1691,5 @@ html[data-theme="dark"]:not([hidden]) :is(.pg-study.pg-study--gpa, .gpa-mobile-b
   box-shadow: none;
   transform: none;
   cursor: not-allowed;
+  opacity: 0.6;
 }
