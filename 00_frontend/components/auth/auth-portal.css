@@ -3,13 +3,19 @@
    ========================================================================== */
 
 .kma-portal-stage {
-  --np-ink: #291d19;
-  --np-bar: #1d1411;
-  --np-cream: #fff7e8;
-  --np-card: #fffcf5;
-  --np-wine: #8b1218;
-  --np-gold: #d8a63c;
-  --np-shadow: rgba(41, 29, 25, 0.6);
+  /* Giữ bảng màu fallback cũ của trạng thái dữ liệu khi dùng chung token. */
+  --state-border: var(--border-state-strong-fallback);
+  --state-line: var(--border-state-fallback);
+  --state-noti-bg: var(--state-error-fallback);
+  --state-noti-text: var(--state-error-text-fallback);
+
+  --np-ink: var(--text-main);
+  --np-bar: var(--dash-sidebar-bg);
+  --np-cream: var(--dash-cream);
+  --np-card: var(--bg-card);
+  --np-wine: var(--kma-crimson);
+  --np-gold: var(--gold);
+  --np-shadow: var(--shadow-color);
   --np-heavy: var(--font-kma-body), "Be Vietnam Pro", Arial, "Helvetica Neue", sans-serif; /* Arial Black thiếu glyph tiếng Việt (Ọ, Ẻ, Ế...) nên dùng Be Vietnam Pro đậm nhất */
   --np-body: var(--font-kma-body), "Be Vietnam Pro", system-ui, sans-serif;
   --np-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -20,8 +26,8 @@
   display: flex;
   flex-direction: column;
   overflow-x: hidden;
-  background-color: var(--np-cream);
-  background-image: radial-gradient(rgba(125, 86, 22, 0.11) 1.4px, transparent 1.6px);
+  background-color: var(--bg-page);
+  background-image: radial-gradient(var(--dash-dot) 1.4px, transparent 1.6px);
   background-size: 18px 18px;
   color: var(--np-ink);
   font-family: var(--np-body);
@@ -52,7 +58,7 @@
 
 .kma-term {
   border: 3px solid var(--np-ink);
-  background: #ffd979;
+  background: var(--dash-c1);
   color: var(--np-ink);
   box-shadow: 4px 4px 0 var(--np-shadow);
 }
@@ -64,7 +70,7 @@
   max-height: 0;
   padding: 0 10px;
   overflow: hidden;
-  background: #fffcf5;
+  background: var(--bg-card);
   border-bottom: 0 solid var(--np-ink);
   transition: max-height 250ms ease, padding 250ms ease, border-width 250ms ease;
 }
@@ -81,11 +87,11 @@
   height: 11px;
   border: 2px solid var(--np-ink);
   border-radius: 50%;
-  background: #eba7a4;
+  background: var(--dash-c2);
 }
 
-.kma-term-bar i:nth-child(2) { background: #fffcf5; }
-.kma-term-bar i:nth-child(3) { background: #c7ed9f; }
+.kma-term-bar i:nth-child(2) { background: var(--bg-card); }
+.kma-term-bar i:nth-child(3) { background: var(--dash-c3); }
 
 .kma-term-bar span {
   margin-left: auto;
@@ -109,13 +115,13 @@
 .kma-term-ok {
   padding: 0 5px;
   border: 2px solid var(--np-ink);
-  background: #c7ed9f;
+  background: var(--dash-c3);
 }
 
 .kma-term-final {
   padding: 0 6px;
-  background: #8b0d26;
-  color: #fff7e8;
+  background: var(--brand-red);
+  color: var(--text-on-primary);
 }
 
 .kma-term-cur { animation: kp-blink 1s steps(2, start) infinite; }
@@ -250,7 +256,7 @@
   font-size: 1.05rem;
   font-weight: 500;
   line-height: 1.55;
-  color: #4a3a32;
+  color: var(--auth-text-sub);
 }
 
 .kma-portal-chips {
@@ -284,7 +290,7 @@
   margin-top: 14px;
   font-size: 0.82rem;
   font-weight: 600;
-  color: #4a3a32;
+  color: var(--auth-text-sub);
 }
 
 .kma-portal-kma-hint kbd {
@@ -384,11 +390,11 @@
 }
 
 .kma-portal-tab:hover:not(.is-active) {
-  background: #f4e6c4;
+  background: var(--auth-bg-hover);
 }
 
 .kma-portal-tab.is-active {
-  background: #291d19;
+  background: var(--dash-ink-fixed);
   color: var(--np-gold);
 }
 
@@ -442,7 +448,7 @@
   padding: 0 12px 0 40px;
   border: 2px solid var(--np-ink);
   border-radius: 0;
-  background: var(--np-card);
+  background: var(--bg-input);
   color: var(--np-ink);
   font: 600 0.92rem / 1 var(--np-body);
   box-shadow: none;
@@ -453,7 +459,7 @@
 .kma-portal-input--eye { padding-right: 46px; }
 
 .kma-portal-input::placeholder {
-  color: #7a6a60;
+  color: var(--auth-text-placeholder);
   font-weight: 500;
 }
 
@@ -465,7 +471,7 @@
 }
 
 .kma-portal-input:disabled {
-  background: #efe6d3;
+  background: var(--auth-bg-disabled);
   cursor: not-allowed;
 }
 
@@ -533,7 +539,7 @@
   cursor: pointer;
 }
 
-.kma-portal-select-opt:hover { background: #f4e6c4; }
+.kma-portal-select-opt:hover { background: var(--auth-bg-hover); }
 
 .kma-portal-select-opt.is-selected {
   background: var(--np-ink);
@@ -600,12 +606,12 @@
 .kma-portal-pwbar i {
   height: 8px;
   border: 2px solid var(--np-ink);
-  background: #fff;
+  background: var(--surface-white);
 }
 
 .kma-portal-pwbar i.is-on { background: var(--np-gold); }
-.kma-portal-pwbar--weak i.is-on { background: #c93a2f; }
-.kma-portal-pwbar--strong i.is-on { background: #3a8d4f; }
+.kma-portal-pwbar--weak i.is-on { background: var(--auth-password-weak); }
+.kma-portal-pwbar--strong i.is-on { background: var(--auth-password-strong); }
 
 .kma-portal-meta-row {
   display: flex;
@@ -662,8 +668,8 @@
 }
 
 .kma-portal-alert svg { flex: none; margin-top: 1px; }
-.kma-portal-alert--err { background: #ffe3df; color: #6b0c11; }
-.kma-portal-alert--ok { background: #e1f3dc; color: #14502e; }
+.kma-portal-alert--err { background: var(--auth-bg-error); color: var(--kma-crimson-deep); }
+.kma-portal-alert--ok { background: var(--auth-bg-success); color: var(--auth-text-success); }
 
 .kma-portal-caps {
   display: inline-flex;
@@ -671,7 +677,7 @@
   gap: 5px;
   font-size: 0.76rem;
   font-weight: 700;
-  color: #8a4a00;
+  color: var(--auth-text-warning);
 }
 
 /* --- Nút chính --- */
@@ -763,7 +769,7 @@
 .kma-portal-or::after {
   content: "";
   flex: 1;
-  border-top: 3px dashed rgba(41, 29, 25, 0.45);
+  border-top: 3px dashed var(--border-muted);
 }
 
 .kma-portal-switch {
@@ -904,22 +910,22 @@
 
 /* Đảm bảo AuthLegalModals luôn có đủ biến --auth-* khi mở từ AuthPortal */
 .kma-auth-modal-backdrop {
-  --auth-bg: #faf6ef;
-  --auth-surface: #fffdf9;
-  --auth-surface-warm: #f9f1e4;
-  --auth-crimson: #8b1218;
-  --auth-crimson-hi: #a41820;
-  --auth-crimson-deep: #6b0c11;
-  --auth-crimson-soft: #fdf0f0;
-  --auth-gold: #b8893a;
-  --auth-gold-ink: #7d5616;
-  --auth-jade: #156843;
-  --auth-amber: #9a5b08;
-  --auth-ink: #221b18;
-  --auth-ink-2: #463a34;
-  --auth-muted: #6b5e55;
-  --auth-line: #e4d8c6;
-  --auth-line-strong: #c8b69e;
+  --auth-bg: var(--background);
+  --auth-surface: var(--kma-surface);
+  --auth-surface-warm: var(--auth-modal-surface-warm);
+  --auth-crimson: var(--kma-crimson);
+  --auth-crimson-hi: var(--auth-modal-crimson-hover);
+  --auth-crimson-deep: var(--kma-crimson-deep);
+  --auth-crimson-soft: var(--kma-crimson-soft);
+  --auth-gold: var(--kma-gold);
+  --auth-gold-ink: var(--kma-gold-ink);
+  --auth-jade: var(--kma-jade);
+  --auth-amber: var(--auth-modal-amber);
+  --auth-ink: var(--auth-modal-text);
+  --auth-ink-2: var(--auth-modal-text-secondary);
+  --auth-muted: var(--auth-modal-text-muted);
+  --auth-line: var(--auth-modal-border);
+  --auth-line-strong: var(--auth-modal-border-strong);
   --auth-display: var(--font-kma-display), "Lora", Georgia, serif;
   --auth-body: var(--font-kma-body), "Be Vietnam Pro", system-ui, sans-serif;
   --auth-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -954,34 +960,34 @@
   white-space: nowrap;
   font: 900 calc(var(--foxy-size) * 0.15) / 1 ui-monospace, "Cascadia Mono", Consolas, monospace;
   letter-spacing: 0.07em;
-  color: #e9c46a;
+  color: var(--foxy-code-accent);
   opacity: 0;
-  text-shadow: 2px 0 #3a1410, -2px 0 #3a1410, 0 2px #3a1410, 0 -2px #3a1410, 2px 2px #3a1410, -2px -2px #3a1410,
-    2px -2px #3a1410, -2px 2px #3a1410, 0 4px 0 #8b1218;
+  text-shadow: 2px 0 var(--foxy-code-outline), -2px 0 var(--foxy-code-outline), 0 2px var(--foxy-code-outline), 0 -2px var(--foxy-code-outline), 2px 2px var(--foxy-code-outline), -2px -2px var(--foxy-code-outline),
+    2px -2px var(--foxy-code-outline), -2px 2px var(--foxy-code-outline), 0 4px 0 var(--kma-crimson);
 }
 
 .kma-foxy-auth-kw b {
-  color: #fff3d6;
+  color: var(--foxy-code-text);
 }
 
 .kma-foxy-auth-ck {
   position: absolute;
   left: 0;
   top: 0;
-  color: #e9c46a;
+  color: var(--foxy-code-accent);
   white-space: nowrap;
   font: 800 calc(var(--foxy-size) * 0.1) / 1.2 ui-monospace, "Cascadia Mono", Consolas, monospace;
   opacity: 0;
-  text-shadow: 2px 0 #3a1410, -2px 0 #3a1410, 0 2px #3a1410, 0 -2px #3a1410, 2px 2px #3a1410, -2px -2px #3a1410,
-    2px -2px #3a1410, -2px 2px #3a1410, 0 3px 0 #8b1218;
+  text-shadow: 2px 0 var(--foxy-code-outline), -2px 0 var(--foxy-code-outline), 0 2px var(--foxy-code-outline), 0 -2px var(--foxy-code-outline), 2px 2px var(--foxy-code-outline), -2px -2px var(--foxy-code-outline),
+    2px -2px var(--foxy-code-outline), -2px 2px var(--foxy-code-outline), 0 3px 0 var(--kma-crimson);
 }
 
 .kma-foxy-auth-ck.g {
-  color: #8be9a8;
+  color: var(--foxy-code-success);
 }
 
 .kma-foxy-auth-ck.r {
-  color: #f2a7a0;
+  color: var(--foxy-code-attention);
 }
 
 .kma-foxy-auth-flash {
