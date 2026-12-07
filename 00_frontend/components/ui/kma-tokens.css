@@ -5,27 +5,8 @@
    ========================================================================== */
 
 :root {
-  /* Bảng màu đặc tả KMA Overall */
-  --kma-bg: #faf6ef;
-  --kma-bg-soft: #f4ede1;
-  --kma-surface: #fffdf9;
-  --kma-surface-warm: #fbf6ec;
-  --kma-crimson: #8b1218;
-  --kma-crimson-hi: #a61920;
-  --kma-crimson-deep: #6b0c11;
-  --kma-crimson-soft: #fdf0f0;
-  --kma-gold: #b8893a;
-  --kma-gold-ink: #7d5616;
-  --kma-gold-light: #f0d69b;
-  --kma-gold-soft: #faf1df;
-  --kma-jade: #156843;
-  --kma-jade-soft: #e7f6ee;
-  --kma-ink: #1e1916;
-  --kma-ink-2: #3a312b;
-  --kma-muted: #5c5249;
-  --kma-faint: #63594f;
-  --kma-line: #e7dccb;
-  --kma-line-strong: #8c7862;
+
+  /* Token màu dùng chung: ./theme-colors.css, nạp qua app/globals.css. */
 
   /* Bo góc thống nhất theo lưới 8px */
   --kma-radius-card: 16px;
@@ -34,14 +15,14 @@
 
   /* Đổ bóng ấm đa tầng (tách thẻ nổi trên nền Giấy Dó) */
   --kma-shadow:
-    0 1px 2px rgba(72, 42, 18, 0.04),
-    0 6px 18px rgba(72, 42, 18, 0.055);
+    0 1px 2px var(--shadow-warm-fine),
+    0 6px 18px var(--shadow-warm-soft);
   --kma-shadow-hover:
-    0 4px 10px rgba(72, 42, 18, 0.06),
-    0 14px 30px rgba(107, 12, 17, 0.11);
+    0 4px 10px var(--shadow-warm-hover-fine),
+    0 14px 30px var(--shadow-warm-hover);
   --kma-shadow-3d:
-    0 8px 20px rgba(72, 42, 18, 0.08),
-    0 20px 42px rgba(107, 12, 17, 0.13);
+    0 8px 20px var(--shadow-warm-lift-fine),
+    0 20px 42px var(--shadow-warm-lift);
 
   /* Motion đặc tả */
   --kma-ease: cubic-bezier(0.4, 1, 0.36, 1);
@@ -131,7 +112,7 @@
 }
 
 .kma-state-box--error {
-  border-color: rgba(139, 18, 24, 0.35);
+  border-color: var(--border-error-soft);
   background: var(--kma-crimson-soft);
 }
 
@@ -147,9 +128,9 @@
 }
 
 .kma-state-box--error .kma-state-icon {
-  background: #ffffff;
+  background: var(--surface-white);
   color: var(--kma-crimson);
-  border-color: rgba(139, 18, 24, 0.35);
+  border-color: var(--border-error-soft);
 }
 
 .kma-state-title {
@@ -178,7 +159,7 @@
   border-radius: var(--kma-radius-pill);
   border: 1px solid var(--kma-crimson);
   background: var(--kma-crimson);
-  color: #ffffff;
+  color: var(--text-inverse);
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
@@ -218,7 +199,7 @@
 .kma-skeleton-line {
   height: 12px;
   border-radius: 6px;
-  background: #e9dfd0;
+  background: var(--bg-skeleton-line);
   animation: kma-skeleton-pulse 1.4s ease-in-out infinite;
 }
 
@@ -234,7 +215,7 @@
 .kma-skeleton-block {
   height: 96px;
   border-radius: var(--kma-radius-ctrl);
-  background: #efe6d8;
+  background: var(--bg-skeleton-block);
   animation: kma-skeleton-pulse 1.4s ease-in-out infinite;
 }
 
@@ -327,8 +308,8 @@
   border-radius: inherit;
   background: radial-gradient(
     300px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(240, 214, 155, 0.28),
-    rgba(255, 255, 255, 0.14) 38%,
+    var(--bg-tilt-glow),
+    var(--bg-tilt-glint) 38%,
     transparent 70%
   );
   opacity: 0;
@@ -365,7 +346,7 @@
 }
 
 .kma-tilt-card:hover {
-  border-color: rgba(184, 137, 58, 0.65);
+  border-color: var(--border-tilt-hover);
   box-shadow: var(--kma-shadow-3d);
 }
 
@@ -476,7 +457,7 @@
   height: var(--seg-h, 34px);
   border-radius: 999px;
   background: linear-gradient(135deg, var(--kma-crimson-hi), var(--kma-crimson));
-  box-shadow: 0 4px 12px rgba(139, 18, 24, 0.22);
+  box-shadow: 0 4px 12px var(--shadow-accent-selected);
   transform: translate3d(var(--seg-x, 0px), var(--seg-y, 0px), 0);
   opacity: 0;
   pointer-events: none;
@@ -519,7 +500,7 @@
 
 .kma-seg-btn--active,
 .kma-seg-btn--active:hover {
-  color: #ffffff;
+  color: var(--text-inverse);
 }
 
 /* Tôn trọng prefers-reduced-motion toàn cục cho cả user và admin */

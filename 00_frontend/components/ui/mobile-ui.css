@@ -59,7 +59,7 @@
   .kma-bottom-sheet { inset: 0; width: calc(100% - 24px); max-height: min(72dvh, 560px); margin: auto; padding-bottom: 16px; border-bottom: 2px solid var(--border-strong); border-radius: 10px; }
   .kma-bottom-sheet > .kma-bottom-sheet-handle { display: none; }
 }
-.kma-bottom-sheet::backdrop { background: color-mix(in srgb, var(--brand-red-dark) 65%, transparent); }
+.kma-bottom-sheet::backdrop { background: color-mix(in srgb, var(--shadow-hard) 60%, transparent); }
 .kma-bottom-sheet-handle { display: block; width: 36px; height: 4px; margin: 0 auto 8px; border-radius: 2px; background: var(--border-strong); }
 .kma-bottom-sheet-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .kma-bottom-sheet-header h2 { margin: 0; color: var(--text-main); font: 700 1.25rem / 1.4 var(--font-serif); overflow-wrap: anywhere; }
@@ -110,4 +110,9 @@
   .kma-mobile-control { transition: none; }
   .kma-mobile-control:is(:hover, :active) { transform: none; }
   .kma-bottom-sheet[open] { animation: none; }
+}
+
+/* Bản tối: viền nút đóng 2px nguyên, tương phản >= 3:1 (DC05) */
+html[data-theme="dark"] .kma-bottom-sheet-close {
+  border: 2px solid var(--border-strong);
 }

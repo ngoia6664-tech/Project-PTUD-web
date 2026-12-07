@@ -1,8 +1,14 @@
 @import "tailwindcss";
+@import "../components/ui/theme-colors.css";
 
 :root {
   --background: #faf6ef;
   --foreground: #1e1916;
+}
+
+html[data-theme="dark"] {
+  --background: #211a15;
+  --foreground: #f1e4cf;
 }
 
 @theme inline {
