@@ -2004,12 +2004,6 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
   }
 }
 
-/* F12: Bảng tài liệu admin — cột tiêu đề tối thiểu 220px, dưới 768px chuyển thành thẻ xếp dọc */
-.admin-table--library th:first-child,
-.admin-table--library td:first-child {
-  min-width: 220px;
-}
-
 /* Dưới 1024px mọi bảng admin thành thẻ xếp dọc (mở rộng từ thẻ mobile của thư viện), không cuộn ngang:
    ở 768–1023px bảng 6 cột không đủ chỗ và phải cuộn trong khung */
 @media (max-width: 1023px) {
