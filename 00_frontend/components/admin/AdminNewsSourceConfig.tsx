@@ -98,7 +98,7 @@ export default function AdminNewsSourceConfig({
                     />
                   </div>
                   <span className="admin-subtext admin-num">
-                    Lần cuối: {new Date(src.lastSyncedAt).toLocaleTimeString("vi-VN")}
+                    Lần cuối: {new Date(src.lastSyncedAt).toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
                   </span>
                 </div>
               </div>

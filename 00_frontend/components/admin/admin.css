@@ -1200,7 +1200,7 @@ html[data-theme="dark"] .admin-btn--danger:hover {
 }
 
 .admin-stat-card:focus-visible {
-  outline: 3px solid var(--admin-gold);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 

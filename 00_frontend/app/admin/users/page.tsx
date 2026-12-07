@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Search, Users } from "lucide-react";
 import AdminUsersTable from "@/components/admin/AdminUsersTable";
 import AdminPageHead from "@/components/admin/AdminPageHead";
@@ -12,6 +12,7 @@ import {
   ErrorState,
 } from "@/components/ui/DataStates";
 import { useDemoState } from "@/components/ui/useDemoState";
+import QuerySync from "@/components/admin/QuerySync";
 import {
   MOCK_ADMIN_PROFILE_RESPONSE,
   MOCK_ADMIN_USERS_RESPONSE,
@@ -53,13 +54,10 @@ export default function AdminUsersPage() {
   const [pending, setPending] = useState<PendingAction>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Liên kết "tài khoản khóa" từ Tổng quan mở đúng bộ lọc
-  useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      const s = new URLSearchParams(window.location.search).get("status");
-      if (s === "active" || s === "locked") setStatusFilter(s);
-    });
-    return () => cancelAnimationFrame(id);
+  // Liên kết có query mở đúng tab/bộ lọc; bỏ query thì về mặc định
+  const applyQuery = useCallback((params: URLSearchParams) => {
+    const s = params.get("status");
+    setStatusFilter(s === "active" || s === "locked" ? s : "all");
   }, []);
 
   function showToast(msg: string) {
@@ -105,6 +103,7 @@ export default function AdminUsersPage() {
 
   return (
     <div className="admin-stack">
+      <QuerySync apply={applyQuery} />
       <AdminPageHead icon={Users} title="Người dùng" desc="Tra cứu tài khoản, khóa/mở khóa và phân quyền quản trị." />
 
       {toast && (

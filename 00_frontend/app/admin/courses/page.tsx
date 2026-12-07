@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { BookOpen, Info, Plus, Search } from "lucide-react";
 import AdminCourseManager from "@/components/admin/AdminCourseManager";
 import AdminPageHead from "@/components/admin/AdminPageHead";
@@ -14,6 +14,7 @@ import {
   ErrorState,
 } from "@/components/ui/DataStates";
 import { useDemoState } from "@/components/ui/useDemoState";
+import QuerySync from "@/components/admin/QuerySync";
 import {
   MOCK_ADMIN_COURSES_RESPONSE,
   MOCK_ADMIN_GRADING_RESPONSE,
@@ -44,11 +45,9 @@ export default function AdminCoursesPage() {
   const [deleting, setDeleting] = useState<AdminCourseItem | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      if (new URLSearchParams(window.location.search).get("tab") === "scale") setTab("scale");
-    });
-    return () => cancelAnimationFrame(id);
+  // Liên kết có query mở đúng tab/bộ lọc; bỏ query thì về mặc định
+  const applyQuery = useCallback((params: URLSearchParams) => {
+    setTab(params.get("tab") === "scale" ? "scale" : "courses");
   }, []);
 
   function showToast(msg: string) {
@@ -60,6 +59,7 @@ export default function AdminCoursesPage() {
     const exists = courses.some((c) => c.id === course.id);
     setCourses((prev) => (exists ? prev.map((c) => (c.id === course.id ? course : c)) : [...prev, course]));
     showToast(`Đã cập nhật bản mẫu: ${exists ? "sửa" : "thêm"} học phần ${course.code}.`);
+    if (demoMode === "empty") retryDemo();
     setEditing(null);
   }
 
@@ -79,6 +79,7 @@ export default function AdminCoursesPage() {
 
   return (
     <div className="admin-stack">
+      <QuerySync apply={applyQuery} />
       <AdminPageHead icon={BookOpen} title="Học vụ" desc="Môn học trong chương trình đào tạo và thang điểm quy đổi đang dùng.">
         {tab === "courses" && (
           <button type="button" className="admin-btn admin-btn--primary" onClick={() => setEditing("new")}>

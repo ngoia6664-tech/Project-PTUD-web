@@ -34,7 +34,7 @@ export default function AdminOverviewPage() {
       <AdminPageHead
         icon={LayoutDashboard}
         title="Tổng quan"
-        desc={`Việc đang chờ ở trên, số liệu ở dưới. Lần kéo tin gần nhất: ${new Date(overview.lastCrawlAt).toLocaleString("vi-VN")}.`}
+        desc={`Việc đang chờ ở trên, số liệu ở dưới. Lần kéo tin gần nhất: ${new Date(overview.lastCrawlAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}.`}
       />
 
       {demoMode === "loading" ? (
@@ -79,7 +79,7 @@ export default function AdminOverviewPage() {
                       <strong className="admin-cell-title">{doc.title}</strong>
                       <span className="admin-subtext">
                         Tài liệu chờ duyệt · {doc.courseCode} · {doc.uploadedBy} ·{" "}
-                        <span className="admin-num">{new Date(doc.uploadedAt).toLocaleDateString("vi-VN")}</span>
+                        <span className="admin-num">{new Date(doc.uploadedAt).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</span>
                       </span>
                     </span>
                   </li>
@@ -115,7 +115,7 @@ export default function AdminOverviewPage() {
                   <strong className="admin-feed-title">{item.title}</strong>
                   <span className="admin-subtext">
                     {item.sourceName} ·{" "}
-                    <span className="admin-num">{new Date(item.fetchedAt).toLocaleString("vi-VN")}</span>
+                    <span className="admin-num">{new Date(item.fetchedAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</span>
                   </span>
                 </div>
               ))}

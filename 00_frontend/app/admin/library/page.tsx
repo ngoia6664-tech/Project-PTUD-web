@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { FolderKanban, Upload } from "lucide-react";
 import AdminLibraryManager, { type LibraryStatusFilter } from "@/components/admin/AdminLibraryManager";
 import AdminPageHead from "@/components/admin/AdminPageHead";
@@ -13,6 +13,7 @@ import {
   ErrorState,
 } from "@/components/ui/DataStates";
 import { useDemoState } from "@/components/ui/useDemoState";
+import QuerySync from "@/components/admin/QuerySync";
 import {
   MOCK_ADMIN_LIBRARY_RESPONSE,
   type AdminDocumentItem,
@@ -41,13 +42,10 @@ export default function AdminLibraryPage() {
   const [uploading, setUploading] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Liên kết "Chờ xử lý" từ Tổng quan mở đúng hàng chờ duyệt
-  useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      const s = new URLSearchParams(window.location.search).get("status");
-      if (s === "pending" || s === "approved" || s === "rejected") setStatusFilter(s);
-    });
-    return () => cancelAnimationFrame(id);
+  // Liên kết có query mở đúng tab/bộ lọc; bỏ query thì về mặc định
+  const applyQuery = useCallback((params: URLSearchParams) => {
+    const s = params.get("status");
+    setStatusFilter(s === "pending" || s === "approved" || s === "rejected" ? s : "all");
   }, []);
 
   function showToast(msg: string) {
@@ -89,10 +87,12 @@ export default function AdminLibraryPage() {
     ]);
     setUploading(false);
     showToast(`Đã cập nhật bản mẫu: thêm "${title}".`);
+    if (demoMode === "empty") retryDemo();
   }
 
   return (
     <div className="admin-stack">
+      <QuerySync apply={applyQuery} />
       <AdminPageHead icon={FolderKanban} title="Thư viện" desc="Duyệt tài liệu sinh viên gửi, từ chối kèm lý do hoặc tải lên tài liệu chính thức.">
         <button type="button" className="admin-btn admin-btn--primary" onClick={() => setUploading(true)}>
           <Upload size={16} aria-hidden="true" />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { Newspaper, Plus, Search } from "lucide-react";
 import AdminNewsTable from "@/components/admin/AdminNewsTable";
 import AdminNewsSourceConfig from "@/components/admin/AdminNewsSourceConfig";
@@ -15,6 +15,7 @@ import {
   ErrorState,
 } from "@/components/ui/DataStates";
 import { useDemoState } from "@/components/ui/useDemoState";
+import QuerySync from "@/components/admin/QuerySync";
 import { NEWS_CATEGORY_LABELS, type NewsCategory } from "@/lib/mock/dashboard";
 import {
   MOCK_ADMIN_NEWS_RESPONSE,
@@ -57,15 +58,11 @@ export default function AdminNewsPage() {
   const [isCrawling, setIsCrawling] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Liên kết từ Tổng quan mở đúng tab/bộ lọc (đọc sau khi gắn để không lệch hydration)
-  useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("tab") === "sources") setTab("sources");
-      const s = params.get("status");
-      if (s === "visible" || s === "hidden" || s === "pinned") setStatus(s);
-    });
-    return () => cancelAnimationFrame(id);
+  // Liên kết có query mở đúng tab/bộ lọc; bỏ query thì về mặc định
+  const applyQuery = useCallback((params: URLSearchParams) => {
+    setTab(params.get("tab") === "sources" ? "sources" : "posts");
+    const s = params.get("status");
+    setStatus(s === "visible" || s === "hidden" || s === "pinned" ? s : "all");
   }, []);
 
   function showNotice(text: string) {
@@ -95,6 +92,7 @@ export default function AdminNewsPage() {
         ...prev,
       ]);
       showNotice(`Đã cập nhật bản mẫu: thêm bài "${draft.title}".`);
+      if (demoMode === "empty") retryDemo();
     }
     setEditing(null);
   }
@@ -142,6 +140,7 @@ export default function AdminNewsPage() {
 
   return (
     <div className="admin-stack">
+      <QuerySync apply={applyQuery} />
       <AdminPageHead icon={Newspaper} title="Tin tức" desc="Soạn, sửa, ẩn hoặc ghim bài viết cho trang tin của sinh viên.">
         {tab === "posts" && (
           <button type="button" className="admin-btn admin-btn--primary" onClick={() => setEditing("new")}>

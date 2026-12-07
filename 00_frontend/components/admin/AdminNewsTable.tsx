@@ -57,7 +57,8 @@ export default function AdminNewsTable({
                 <tr key={item.id}>
                   <td className="admin-cell-main">
                     <strong className="admin-cell-title">{item.title}</strong>
-                    <span className="admin-subtext">{item.summary || item.sourceName}</span>
+                    {item.summary && <span className="admin-subtext">{item.summary}</span>}
+                    <span className="admin-subtext">Nguồn: {item.sourceName}</span>
                   </td>
                   <td>
                     <span className={`admin-badge ${CATEGORY_BADGE[item.category]}`}>
@@ -65,7 +66,7 @@ export default function AdminNewsTable({
                     </span>
                   </td>
                   <td className="admin-num admin-nowrap" data-label="Ngày">
-                    {new Date(item.fetchedAt).toLocaleDateString("vi-VN")}
+                    {new Date(item.fetchedAt).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
                   </td>
                   <td>
                     <button
