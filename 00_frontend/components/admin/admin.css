@@ -1663,6 +1663,20 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
   white-space: nowrap;
 }
 
+.admin-badge--you {
+  margin-left: 6px;
+  padding: 0 6px;
+  background: var(--sel-bg);
+  color: var(--sel-ink);
+  vertical-align: 1px;
+}
+
+.admin-block-note {
+  display: block;
+  max-width: 260px;
+  margin-top: 4px;
+}
+
 .admin-th-actions {
   width: 1%;
 }
