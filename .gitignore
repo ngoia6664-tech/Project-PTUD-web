@@ -1,1 +1,11 @@
 .env
+
+# Công cụ cục bộ, không đưa vào git
+graphify-out/
+CLAUDE.md
+ROADMAP.md
+# File thử và cấu hình editor
+.vscode/
+01_backend/src/db/thu-*.ts
+01_backend/src/db/test-*.ts
+01_backend/src/db/bai-sql.ts
