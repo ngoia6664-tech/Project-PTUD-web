@@ -1,5 +1,3 @@
-drop table if exists grades;
-drop table if exists users;
 
 CREATE TABLE users(
     id SERIAL PRIMARY KEY,
@@ -27,15 +25,41 @@ CREATE TABLE grades(
     created_at TIMESTAMP NOT NULL DEFAULT now(),
     UNIQUE(user_id, course_code , attempt)
 );
-select *from users;
-insert into users(student_code,full_name,email,password_hash,major,class_name,admission_year) values 
-('CT090304','Ngô Duy Anh','duyanh@gmail.com' ,'clgpghat','CNTT','CT9C','2024');
-INSERT INTO grades (user_id, course_code, course_name, credits, attempt, score10)
-VALUES (2, 'CT305', 'Mạng máy tính', 3, 1, 5.5);
-INSERT INTO grades (user_id, course_code, course_name, credits, attempt, score10) VALUES
- (1, 'CT305', 'Mạng máy tính', 3, 2, 8.6);
-INSERT INTO grades (user_id, course_code, course_name, credits, attempt, score10)
-VALUES (1, 'CT305', 'Mạng máy tính', 3, 1, 9.0);
-DELETE FROM users WHERE id = 1;
-SELECT * FROM grades;
-DELETE FROM users WHERE email LIKE 'thu%@example.com' OR email LIKE 'khac%@example.com';
+CREATE TABLE IF NOT EXISTS gpa_snapshots ( --IF NOT EXISTS kiểm tra an toàn nếu có bảng rồi thì bỏ qua chứ không báo lỗi
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, -- on delet cascase , ở đây dùng khóa ngoại lấy user_id
+  -- của bảng users nếu users bị xóa thì các thuộc tính khác của bảng này cũng xóa theo tránh dữ liệu mồ côi
+  courses JSONB NOT NULL, --JSONB là kiểu dữ liệu của postgre sql
+  updated_at TIMESTAMP NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS news (
+    id SERIAL PRIMARY KEY,
+    title TEXT NOT NULL,
+    content TEXT NOT NULL,
+    summary TEXT,
+    category TEXT NOT NULL,
+    image_url text,
+    published_at TIMESTAMP NOT NULL DEFAULT now()
+);
+CREATE TABLE saved_marked_news (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    news_id INTEGER NOT NULL REFERENCES news(id) ON DELETE CASCADE,
+    saved BOOLEAN NOT NULL DEFAULT false ,
+    marked BOOLEAN NOT NULL DEFAULT false,
+    PRIMARY KEY (user_id , news_id) 
+);
+CREATE TABLE schedule (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE ,
+    subject VARCHAR(150) NOT NULL ,
+    room VARCHAR(150), 
+    start_period SMALLINT NOT NULL CHECK (start_period BETWEEN 1 AND 12),
+    end_period SMALLINT NOT NULL CHECK (end_period BETWEEN 1 AND 12),
+    day_of_week SMALLINT NOT NULL CHECK(day_of_week BETWEEN 2 AND 6),
+    valid_from   DATE NOT NULL,
+    valid_to    DATE NOT NULL,
+    note TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT now(),
+    CHECK (end_period >= start_period AND end_period - start_period <= 5),
+    CHECK (valid_to >= valid_from)
+);
+
