@@ -42,7 +42,7 @@ export default function AdminNewsSourceConfig({
     <section className="admin-card admin-stack" style={{ gap: 16 }}>
       <div className="admin-card-head" style={{ marginBottom: 0 }}>
         <h2 className="admin-card-title">
-          <Rss size={18} color="#8b1218" />
+          <Rss size={16} className="admin-card-icon" />
           Cấu hình nguồn tin
         </h2>
         <button
@@ -57,29 +57,11 @@ export default function AdminNewsSourceConfig({
       </div>
 
       {/* Danh sách nguồn tin hiện có */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div className="admin-feed-list">
         {sources.map((src) => (
-          <div
-            key={src.id}
-            style={{
-              padding: "12px 14px",
-              borderRadius: 12,
-              background: "#fbf6ec",
-              border: "1px solid #e5d9c6",
-              display: "flex",
-              flexDirection: "column",
-              gap: 8,
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 8,
-              }}
-            >
-              <strong style={{ fontSize: "0.88rem" }}>{src.name}</strong>
+          <div key={src.id} className="admin-subcard">
+            <div className="admin-subcard-row">
+              <strong style={{ fontSize: "0.86rem" }}>{src.name}</strong>
               <button
                 type="button"
                 className={`admin-btn admin-btn--sm ${
@@ -91,31 +73,14 @@ export default function AdminNewsSourceConfig({
               </button>
             </div>
 
-            <div style={{ fontSize: "0.78rem", color: "#5c5249", wordBreak: "break-all" }}>
-              URL: {src.url}
-            </div>
+            <div className="admin-url-text">URL: {src.url}</div>
 
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 10,
-                flexWrap: "wrap",
-              }}
-            >
-              <label
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  fontSize: "0.8rem",
-                }}
-              >
+            <div className="admin-subcard-row">
+              <label className="admin-inline-label">
                 <span>Chu kỳ kéo:</span>
                 <select
-                  className="admin-select"
-                  style={{ width: "auto", padding: "4px 8px", fontSize: "0.8rem" }}
+                  className="admin-select admin-select--compact"
+                  style={{ width: "auto" }}
                   value={src.intervalMinutes}
                   onChange={(e) =>
                     onUpdateInterval(src.id, Number(e.target.value))
@@ -129,7 +94,7 @@ export default function AdminNewsSourceConfig({
                 </select>
               </label>
 
-              <span className="admin-num" style={{ fontSize: "0.74rem", color: "#5c5249" }}>
+              <span className="admin-subtext admin-num">
                 Lần cuối: {new Date(src.lastSyncedAt).toLocaleTimeString("vi-VN")}
               </span>
             </div>
@@ -138,16 +103,7 @@ export default function AdminNewsSourceConfig({
       </div>
 
       {/* Form thêm nguồn tin mới */}
-      <form
-        onSubmit={handleAdd}
-        style={{
-          paddingTop: 14,
-          borderTop: "1px solid #e5d9c6",
-          display: "flex",
-          flexDirection: "column",
-          gap: 10,
-        }}
-      >
+      <form onSubmit={handleAdd} className="admin-divider-section">
         <strong style={{ fontSize: "0.88rem" }}>Thêm nguồn tin mới</strong>
         <label className="admin-field">
           <span className="admin-label">Tên nguồn</span>

@@ -124,20 +124,7 @@ export default function AdminGradingPage() {
       )}
 
       {rangeWarnings.length > 0 && demoMode === "normal" && (
-        <div
-          role="alert"
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            gap: 10,
-            padding: "12px 16px",
-            borderRadius: 12,
-            background: "#fdf0f0",
-            border: "1px solid #d86e75",
-            color: "#7d151b",
-            fontSize: "0.85rem",
-          }}
-        >
+        <div role="alert" className="admin-alert-banner">
           <AlertTriangle size={18} style={{ flex: "none", marginTop: 2 }} />
           <div>
             <strong>Phát hiện lỗi khoảng điểm:</strong>
