@@ -5,7 +5,6 @@ import {
   useCallback,
   useState,
 } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -16,35 +15,41 @@ import {
   Home,
   LayoutDashboard,
   Newspaper,
-  SlidersHorizontal,
+  ChevronsLeft,
+  ChevronsRight,
   Users,
   X,
 } from "lucide-react";
-import { MOCK_ADMIN_OVERVIEW_RESPONSE } from "@/lib/mock/admin";
 
 /**
  * Thanh sidebar trái của khu vực Quản trị (/admin):
  * - 7 mục điều hướng quản trị có aria-current="page" với ô icon vuông và mục active nghiêng nhẹ.
- * - Thẻ MẸO kèm linh vật Foxy ở đáy sidebar.
  * - Dưới 1024px thu gọn thành ngăn kéo (drawer).
  */
 
 interface AdminSidebarProps {
   isOpen: boolean;
   onClose: () => void;
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
 }
 
+// 6 mục; /admin/grading chuyển hướng sang tab Thang điểm của Học vụ nên tính chung mục Học vụ
 const ADMIN_NAV_ITEMS = [
-  { href: "/admin", label: "Tổng quan", icon: LayoutDashboard, exact: true },
-  { href: "/admin/news", label: "Tin tức & nguồn", icon: Newspaper, exact: false },
-  { href: "/admin/schedule", label: "Lịch học chung", icon: CalendarDays, exact: false },
-  { href: "/admin/users", label: "Người dùng", icon: Users, exact: false },
-  { href: "/admin/courses", label: "Môn học & CTĐT", icon: BookOpen, exact: false },
-  { href: "/admin/library", label: "Thư viện tài liệu", icon: FolderKanban, exact: false },
-  { href: "/admin/grading", label: "Cấu hình thang điểm", icon: SlidersHorizontal, exact: false },
+  { href: "/admin", label: "Tổng quan", icon: LayoutDashboard, exact: true, also: [] },
+  { href: "/admin/news", label: "Tin tức", icon: Newspaper, exact: false, also: [] },
+  { href: "/admin/users", label: "Người dùng", icon: Users, exact: false, also: [] },
+  { href: "/admin/courses", label: "Học vụ", icon: BookOpen, exact: false, also: ["/admin/grading"] },
+  { href: "/admin/library", label: "Thư viện", icon: FolderKanban, exact: false, also: [] },
+  { href: "/admin/schedule", label: "Lịch lớp", icon: CalendarDays, exact: false, also: [] },
 ];
 
-export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
+export default function AdminSidebar({
+  isOpen,
+  onClose,
+  collapsed = false,
+  onToggleCollapsed,
+}: AdminSidebarProps) {
   const pathname = usePathname();
   // Lưu mục vừa click để đổi active ngay lập tức, không chờ route tải xong
   const [pendingNav, setPendingNav] = useState<{
@@ -59,7 +64,9 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
 
   const isItemActive = useCallback(
     (item: (typeof ADMIN_NAV_ITEMS)[number], targetPath = effectivePath) =>
-      item.exact ? targetPath === item.href : targetPath.startsWith(item.href),
+      item.exact
+        ? targetPath === item.href
+        : [item.href, ...item.also].some((href) => targetPath.startsWith(href)),
     [effectivePath],
   );
 
@@ -81,7 +88,6 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
     [isItemActive, onClose, pathname],
   );
 
-  const pendingDocs = MOCK_ADMIN_OVERVIEW_RESPONSE.data.pendingDocumentsCount;
 
   return (
     <aside
@@ -95,6 +101,24 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
           </span>
         </Link>
 
+        {onToggleCollapsed && (
+          <button
+            type="button"
+            className="admin-sb-toggle"
+            aria-expanded={!collapsed}
+            aria-controls="admin-sidebar-nav"
+            aria-label={collapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng"}
+            title={collapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng"}
+            onClick={onToggleCollapsed}
+          >
+            {collapsed ? (
+              <ChevronsRight size={18} strokeWidth={2.5} aria-hidden="true" />
+            ) : (
+              <ChevronsLeft size={18} strokeWidth={2.5} aria-hidden="true" />
+            )}
+          </button>
+        )}
+
         <button
           type="button"
           className="admin-sidebar-close"
@@ -105,7 +129,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
         </button>
       </div>
 
-      <nav className="admin-nav" aria-label="Danh mục quản trị">
+      <nav id="admin-sidebar-nav" className="admin-nav" aria-label="Danh mục quản trị">
         <div className="admin-nav-list">
           {ADMIN_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -116,45 +140,33 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
+                data-tooltip={item.label}
                 className={`admin-nav-link ${active ? "is-active" : ""}`}
                 onClick={(e) => handleNavClick(e, item)}
               >
                 <span className="admin-nav-icon" aria-hidden="true">
                   <Icon size={15} strokeWidth={2.4} />
                 </span>
-                <span>{item.label}</span>
+                <span className="admin-nav-label">{item.label}</span>
               </Link>
             );
           })}
         </div>
       </nav>
 
-      <div className="admin-mascot">
-        <Image
-          src="/foxy/frames/stand-read/01.webp"
-          alt=""
-          width={44}
-          height={54}
-          className="admin-mascot-foxy"
-          aria-hidden="true"
-        />
-        <p className="admin-mascot-text">
-          {pendingDocs} tài liệu đang chờ duyệt. Làm xong rồi nghỉ tay nhé!
-        </p>
-      </div>
 
       <div className="admin-sidebar-footer">
-        <Link href="/dashboard" className="admin-switch-btn" onClick={onClose}>
+        <Link href="/dashboard" className="admin-switch-btn" data-tooltip="Sang Dashboard SV" onClick={onClose}>
           <span className="admin-actions">
-            <ArrowLeftRight size={15} />
-            Sang Dashboard SV
+            <ArrowLeftRight size={15} aria-hidden="true" />
+            <span className="admin-nav-label">Sang Dashboard SV</span>
           </span>
-          <span>Demo</span>
+          <span className="admin-nav-label">Demo</span>
         </Link>
 
-        <Link href="/" className="admin-home-btn" onClick={onClose}>
-          <Home size={15} />
-          <span>Về trang Home</span>
+        <Link href="/" className="admin-home-btn" data-tooltip="Về trang Home" onClick={onClose}>
+          <Home size={15} aria-hidden="true" />
+          <span className="admin-nav-label">Về trang Home</span>
         </Link>
       </div>
     </aside>

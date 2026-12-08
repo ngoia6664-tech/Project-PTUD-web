@@ -1,14 +1,13 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
-import { Menu, Moon, ShieldCheck, Sun } from "lucide-react";
+import { Database, Menu, Moon, ShieldCheck, Sun } from "lucide-react";
 import { applyTheme, THEME_KEY } from "@/components/dashboard/ThemeToggle";
 import type { AdminProfile } from "@/lib/mock/admin";
 
 /**
  * Thanh Header trên cùng của khu vực /admin.
- * Hiển thị tên màn hình quản trị hiện tại, nút mở drawer trên màn hình nhỏ,
+ * Nhãn "dữ liệu mẫu" (tiêu đề trang nằm ở AdminPageHead), nút mở drawer trên màn hình nhỏ,
  * nút chuyển chế độ sáng/tối (dùng chung kma-theme) và thẻ quản trị viên.
  */
 
@@ -28,43 +27,10 @@ function subscribeTheme(cb: () => void) {
 const getTheme = (): Theme =>
   document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 
-const ADMIN_ROUTE_META: Record<string, { title: string; subtitle: string }> = {
-  "/admin": {
-    title: "Tổng quan quản trị",
-    subtitle: "Theo dõi người dùng, lượng tin kéo về và kho tài liệu KMA Overall",
-  },
-  "/admin/news": {
-    title: "Quản lý tin tức & nguồn tin",
-    subtitle: "Bật/tắt hiển thị, ghim bài, gắn loại và cấu hình chu kỳ kéo tin",
-  },
-  "/admin/schedule": {
-    title: "Quản lý lịch học chung",
-    subtitle: "Lịch theo lớp/học phần, nhập CSV và soạn thông báo nghỉ/dạy bù",
-  },
-  "/admin/users": {
-    title: "Quản lý người dùng",
-    subtitle: "Tìm kiếm, lọc vai trò, khóa/mở tài khoản và phân quyền",
-  },
-  "/admin/courses": {
-    title: "Môn học và chương trình đào tạo",
-    subtitle: "Thêm, chỉnh sửa học phần, tín chỉ và phân kỳ theo ngành",
-  },
-  "/admin/library": {
-    title: "Quản lý thư viện tài liệu",
-    subtitle: "Tải lên tài liệu chính thức, duyệt bài sinh viên đóng góp hoặc gỡ bỏ",
-  },
-  "/admin/grading": {
-    title: "Cấu hình thang điểm KMA",
-    subtitle: "Chỉnh sửa bảng quy đổi điểm chữ, thang 4 và thang 10",
-  },
-};
-
 export default function AdminHeader({
   profile,
   onOpenMenu,
 }: AdminHeaderProps) {
-  const pathname = usePathname();
-  const meta = ADMIN_ROUTE_META[pathname] ?? ADMIN_ROUTE_META["/admin"];
   const theme = useSyncExternalStore<Theme>(subscribeTheme, getTheme, () => "light");
   const nextTheme: Theme = theme === "dark" ? "light" : "dark";
 
@@ -89,10 +55,11 @@ export default function AdminHeader({
           <Menu size={20} strokeWidth={2.5} />
         </button>
 
-        <div className="admin-header-meta">
-          <h1 className="admin-header-title">{meta.title}</h1>
-          <p className="admin-header-sub">{meta.subtitle}</p>
-        </div>
+        {/* Admin chưa có API: mọi thay đổi chỉ nằm trong bộ nhớ trang */}
+        <span className="admin-mock-label">
+          <Database size={14} strokeWidth={2.4} aria-hidden="true" />
+          Dữ liệu mẫu, rời trang là mất
+        </span>
       </div>
 
       <div className="admin-header-right">

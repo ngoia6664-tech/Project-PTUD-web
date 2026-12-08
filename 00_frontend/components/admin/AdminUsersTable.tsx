@@ -1,143 +1,122 @@
 "use client";
 
-import { Lock, Search, Unlock } from "lucide-react";
-import KmaSegmentedTabs from "@/components/ui/KmaSegmentedTabs";
-import type { AdminUserAccount, UserRole } from "@/lib/mock/admin";
+import { Lock, ShieldCheck, ShieldOff, Unlock } from "lucide-react";
+import type { AdminUserAccount } from "@/lib/mock/admin";
 
 /**
- * Bảng quản lý người dùng (/admin/users):
- * Tìm kiếm theo tên/mã/email, lọc theo vai trò, khóa/mở tài khoản và đổi vai trò trực tiếp.
+ * Bảng người dùng (/admin/users): mã, họ tên/email, lớp/ngành, vai trò, trạng thái và thao tác.
+ * Khóa và đổi vai trò đi qua hộp thoại xác nhận ở trang; nút bị chặn ghi rõ lý do ngay dưới.
  */
 
 interface AdminUsersTableProps {
   users: AdminUserAccount[];
-  query: string;
-  onQueryChange: (value: string) => void;
-  roleFilter: "all" | UserRole;
-  onRoleFilterChange: (value: "all" | UserRole) => void;
-  onToggleLock: (id: string) => void;
-  onChangeRole: (id: string, role: UserRole) => void;
+  currentUserId: string;
+  /** Lý do không được thao tác (tự khóa, hạ admin cuối cùng...), null nếu được phép. */
+  blockReason: (user: AdminUserAccount) => string | null;
+  onLock: (user: AdminUserAccount) => void;
+  onUnlock: (user: AdminUserAccount) => void;
+  onChangeRole: (user: AdminUserAccount) => void;
 }
-
-const ROLE_OPTIONS: { value: "all" | UserRole; label: string }[] = [
-  { value: "all", label: "Tất cả vai trò" },
-  { value: "student", label: "Sinh viên" },
-  { value: "lecturer", label: "Giảng viên" },
-  { value: "admin", label: "Quản trị viên" },
-];
 
 export default function AdminUsersTable({
   users,
-  query,
-  onQueryChange,
-  roleFilter,
-  onRoleFilterChange,
-  onToggleLock,
+  currentUserId,
+  blockReason,
+  onLock,
+  onUnlock,
   onChangeRole,
 }: AdminUsersTableProps) {
   return (
-    <section className="admin-card admin-stack" style={{ gap: 16 }}>
-      {/* Thanh tìm kiếm và lọc vai trò */}
-      <div className="admin-toolbar">
-        <div className="admin-search-wrap">
-          <Search size={16} className="admin-search-icon" />
-          <input
-            type="search"
-            className="admin-input admin-search-input"
-            placeholder="Tìm theo mã, họ tên hoặc email..."
-            value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
-            aria-label="Tìm kiếm người dùng"
-          />
-        </div>
-
-        <KmaSegmentedTabs
-          ariaLabel="Lọc theo vai trò"
-          value={roleFilter}
-          onChange={onRoleFilterChange}
-          options={ROLE_OPTIONS}
-        />
-      </div>
-
-      {/* Bảng tài khoản */}
+    <section className="admin-card admin-card--flush">
       <div className="admin-table-wrap">
         <table className="admin-table">
           <thead>
             <tr>
               <th>Mã</th>
               <th>Họ và tên / Email</th>
-              <th>Lớp / Đơn vị</th>
-              <th style={{ width: 170 }}>Vai trò</th>
+              <th>Lớp · Ngành</th>
+              <th>Vai trò</th>
               <th>Trạng thái</th>
-              <th style={{ width: 130 }}>Thao tác</th>
+              <th className="admin-th-actions">Thao tác</th>
             </tr>
           </thead>
           <tbody>
             {users.length === 0 ? (
               <tr>
                 <td colSpan={6} className="admin-empty-cell">
-                  Không tìm thấy người dùng phù hợp.
+                  Không tìm thấy người dùng khớp bộ lọc.
                 </td>
               </tr>
             ) : (
-              users.map((user) => (
-                <tr key={user.id}>
-                  <td className="admin-num admin-code-cell">{user.code}</td>
-                  <td>
-                    <strong style={{ display: "block" }}>{user.fullName}</strong>
-                    <span className="admin-subtext">{user.email}</span>
-                  </td>
-                  <td>{user.classOrDept}</td>
-                  <td>
-                    <select
-                      className="admin-select admin-select--compact"
-                      value={user.role}
-                      onChange={(e) =>
-                        onChangeRole(user.id, e.target.value as UserRole)
-                      }
-                      aria-label={`Đổi vai trò cho ${user.fullName}`}
-                    >
-                      <option value="student">Sinh viên</option>
-                      <option value="lecturer">Giảng viên</option>
-                      <option value="admin">Quản trị viên</option>
-                    </select>
-                  </td>
-                  <td>
-                    <span
-                      className={`admin-badge ${
-                        user.status === "active"
-                          ? "admin-badge--jade"
-                          : "admin-badge--crimson-soft"
-                      }`}
-                    >
-                      {user.status === "active" ? "Đang hoạt động" : "Đã khóa"}
-                    </span>
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className={`admin-btn admin-btn--sm ${
-                        user.status === "active"
-                          ? "admin-btn--danger"
-                          : "admin-btn--jade"
-                      }`}
-                      onClick={() => onToggleLock(user.id)}
-                    >
-                      {user.status === "active" ? (
-                        <>
-                          <Lock size={13} />
-                          Khóa
-                        </>
-                      ) : (
-                        <>
-                          <Unlock size={13} />
-                          Mở khóa
-                        </>
-                      )}
-                    </button>
-                  </td>
-                </tr>
-              ))
+              users.map((user) => {
+                const isActive = user.status === "active";
+                const isAdmin = user.role === "admin";
+                const lockBlock = isActive ? blockReason(user) : null;
+                const roleBlock = isAdmin ? blockReason(user) : null;
+                const note = lockBlock ?? roleBlock;
+                return (
+                  <tr key={user.id}>
+                    <td className="admin-num admin-code-cell">{user.code}</td>
+                    <td className="admin-cell-main">
+                      <strong className="admin-cell-title">
+                        {user.fullName}
+                        {user.id === currentUserId && <span className="admin-badge admin-badge--you">Bạn</span>}
+                      </strong>
+                      <span className="admin-subtext">{user.email}</span>
+                    </td>
+                    <td className="admin-nowrap">
+                      {user.className} · {user.major}
+                    </td>
+                    <td>
+                      <span className={`admin-badge ${isAdmin ? "admin-badge--gold" : "admin-badge--blue"}`}>
+                        {isAdmin ? "Quản trị viên" : "Sinh viên"}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={`admin-badge ${isActive ? "admin-badge--jade" : "admin-badge--crimson-soft"}`}>
+                        {isActive ? "Đang hoạt động" : "Đã khóa"}
+                      </span>
+                    </td>
+                    <td className="admin-cell-actions">
+                      <div className="admin-actions">
+                        {isActive ? (
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn--sm"
+                            disabled={lockBlock !== null}
+                            onClick={() => onLock(user)}
+                            aria-label={`Khóa: ${user.fullName}`}
+                          >
+                            <Lock size={13} aria-hidden="true" />
+                            Khóa
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn--jade admin-btn--sm"
+                            onClick={() => onUnlock(user)}
+                            aria-label={`Mở khóa: ${user.fullName}`}
+                          >
+                            <Unlock size={13} aria-hidden="true" />
+                            Mở khóa
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn--sm"
+                          disabled={roleBlock !== null}
+                          onClick={() => onChangeRole(user)}
+                          aria-label={`${isAdmin ? "Hạ xuống sinh viên" : "Cấp quyền admin"}: ${user.fullName}`}
+                        >
+                          {isAdmin ? <ShieldOff size={13} aria-hidden="true" /> : <ShieldCheck size={13} aria-hidden="true" />}
+                          {isAdmin ? "Hạ xuống sinh viên" : "Cấp quyền admin"}
+                        </button>
+                      </div>
+                      {note && <span className="admin-subtext admin-block-note">{note}</span>}
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>

@@ -37,12 +37,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${beVietnamPro.variable} ${lora.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
-        {/* Chỉ áp theme tối cho /dashboard, chạy trước khi vẽ để không nháy khung sáng khi tải lại */}
+      <head>
+        {/* Chỉ áp theme tối cho /dashboard và /admin, chạy trước khi vẽ để không nháy khung sáng khi tải lại */}
         <script
           id="kma-theme-init"
-          dangerouslySetInnerHTML={{ __html: `try{if(location.pathname.indexOf("/dashboard")===0){var t=localStorage.getItem("kma-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.setAttribute("data-theme","dark")}}catch(e){}` }}
+          dangerouslySetInnerHTML={{ __html: `try{var p=location.pathname;if(p.indexOf("/dashboard")===0||p.indexOf("/admin")===0){var t=localStorage.getItem("kma-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.setAttribute("data-theme","dark")}}catch(e){}` }}
         />
+      </head>
+      <body className="min-h-full flex flex-col">
         {children}
       </body>
     </html>

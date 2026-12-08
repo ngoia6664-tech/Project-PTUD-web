@@ -51,10 +51,13 @@ export interface CategoryDistributionPoint {
   color: string;
 }
 
-// Bản ghi tin tức trong trang quản trị /admin/news
+// Bản ghi tin tức trong trang quản trị /admin/news (title/summary/content/category/imageUrl khớp bảng news)
 export interface AdminNewsItem {
   id: string;
   title: string;
+  summary: string;
+  content: string;
+  imageUrl: string;
   sourceName: string;
   sourceUrl: string;
   fetchedAt: string;
@@ -99,8 +102,9 @@ export interface AdminMakeupNotice {
   createdAt: string;
 }
 
-// Tài khoản người dùng trong hệ thống (/admin/users)
-export type UserRole = "student" | "lecturer" | "admin";
+// Tài khoản người dùng trong hệ thống (/admin/users), khớp ràng buộc bảng users
+export type UserRole = "student" | "admin";
+export type UserMajor = "CNTT" | "ATTT" | "DTVT";
 
 export interface AdminUserAccount {
   id: string;
@@ -108,7 +112,8 @@ export interface AdminUserAccount {
   fullName: string;
   email: string;
   role: UserRole;
-  classOrDept: string;
+  major: UserMajor;
+  className: string;
   status: "active" | "locked";
   createdAt: string;
 }
@@ -134,7 +139,8 @@ export interface AdminDocumentItem {
   fileSize: string;
   uploadedBy: string;
   uploadedAt: string;
-  status: "pending" | "approved";
+  status: "pending" | "approved" | "rejected";
+  rejectReason?: string;
 }
 
 // Quy tắc quy đổi thang điểm (/admin/grading)
@@ -155,52 +161,13 @@ export const MOCK_ADMIN_PROFILE_RESPONSE: AdminApiResponse<AdminProfile> = {
   success: true,
   fetchedAt: "2026-11-22T07:50:00+07:00",
   data: {
-    id: "adm_kma_001",
+    // Trùng id tài khoản u_07 trong danh sách người dùng để chặn tự khóa / tự hạ quyền
+    id: "u_07",
     fullName: "ThS. Đặng Quốc Bảo",
     email: "admin.portal@actvn.edu.vn",
     roleLabel: "Quản trị hệ thống",
     avatarInitials: "QB",
   },
-};
-
-export const MOCK_ADMIN_OVERVIEW_RESPONSE: AdminApiResponse<AdminOverviewStats> = {
-  success: true,
-  fetchedAt: "2026-11-22T07:50:00+07:00",
-  data: {
-    totalUsers: 4826,
-    usersGrowthPercent: 12.4,
-    newUsersThisMonth: 342,
-    fetchedNewsCount: 128,
-    lastCrawlAt: "2026-11-22T07:30:00+07:00",
-    totalDocuments: 5428,
-    pendingDocumentsCount: 14,
-  },
-};
-
-export const MOCK_MONTHLY_GROWTH_RESPONSE: AdminApiResponse<MonthlyGrowthPoint[]> = {
-  success: true,
-  fetchedAt: "2026-11-22T07:50:00+07:00",
-  data: [
-    { month: "T6", totalUsers: 3610, newUsers: 185 },
-    { month: "T7", totalUsers: 3820, newUsers: 210 },
-    { month: "T8", totalUsers: 4055, newUsers: 235 },
-    { month: "T9", totalUsers: 4290, newUsers: 290 },
-    { month: "T10", totalUsers: 4484, newUsers: 274 },
-    { month: "T11", totalUsers: 4826, newUsers: 342 },
-  ],
-};
-
-export const MOCK_CONTENT_DISTRIBUTION_RESPONSE: AdminApiResponse<
-  CategoryDistributionPoint[]
-> = {
-  success: true,
-  fetchedAt: "2026-11-22T07:50:00+07:00",
-  data: [
-    { label: "An toàn thông tin", count: 2140, color: "#8b1218" },
-    { label: "Công nghệ thông tin", count: 1690, color: "#b8893a" },
-    { label: "Điện tử – Viễn thông", count: 960, color: "#156843" },
-    { label: "Đại cương & Kỹ năng", count: 638, color: "#2563eb" },
-  ],
 };
 
 export const MOCK_ADMIN_NEWS_RESPONSE: AdminApiResponse<AdminNewsItem[]> = {
@@ -211,6 +178,9 @@ export const MOCK_ADMIN_NEWS_RESPONSE: AdminApiResponse<AdminNewsItem[]> = {
     {
       id: "anews_01",
       title: "Lễ khai giảng năm học 2026 – 2027 & Phát động thi đua học tập tại KMA",
+      summary: "Học viện tổ chức lễ khai giảng và phát động phong trào thi đua học tập năm học mới.",
+      content: "Sáng 05/9, Học viện Kỹ thuật Mật mã tổ chức lễ khai giảng năm học 2026 – 2027 tại hội trường A. Sinh viên năm nhất có mặt lúc 7h00.",
+      imageUrl: "",
       sourceName: "Cổng thông tin ACTVN",
       sourceUrl: "https://actvn.edu.vn/su-kien/le-khai-giang-2026",
       fetchedAt: "2026-11-22T07:30:00+07:00",
@@ -221,6 +191,9 @@ export const MOCK_ADMIN_NEWS_RESPONSE: AdminApiResponse<AdminNewsItem[]> = {
     {
       id: "anews_02",
       title: "Thông báo mở đơn đăng ký Học bổng Khuyến khích học tập kỳ I/2026",
+      summary: "Sinh viên đủ điều kiện nộp đơn học bổng KKHT trước ngày 30/11.",
+      content: "Phòng CTSV thông báo nhận hồ sơ học bổng Khuyến khích học tập kỳ I/2026. Điều kiện: điểm trung bình từ 3.2 và rèn luyện loại Tốt.",
+      imageUrl: "",
       sourceName: "Phòng CTSV",
       sourceUrl: "https://actvn.edu.vn/ctsv/hoc-bong-kkht-2026",
       fetchedAt: "2026-11-22T07:30:00+07:00",
@@ -231,6 +204,9 @@ export const MOCK_ADMIN_NEWS_RESPONSE: AdminApiResponse<AdminNewsItem[]> = {
     {
       id: "anews_03",
       title: "Hướng dẫn đăng ký học phần học kỳ II năm học 2026 – 2027",
+      summary: "Các bước đăng ký học phần trên cổng đào tạo và lịch mở đăng ký theo khóa.",
+      content: "Đăng ký học phần học kỳ II mở từ 01/12 theo lịch từng khóa. Sinh viên kiểm tra học phần tiên quyết trước khi đăng ký.",
+      imageUrl: "",
       sourceName: "Phòng Đào tạo",
       sourceUrl: "https://actvn.edu.vn/dao-tao/dang-ky-hoc-phan-hk2",
       fetchedAt: "2026-11-22T06:00:00+07:00",
@@ -241,6 +217,9 @@ export const MOCK_ADMIN_NEWS_RESPONSE: AdminApiResponse<AdminNewsItem[]> = {
     {
       id: "anews_04",
       title: "Lịch thi kết thúc học phần đợt 1 các môn cơ sở ngành",
+      summary: "Lịch thi đợt 1 các môn cơ sở ngành, sinh viên xem phòng thi theo số báo danh.",
+      content: "Phòng Khảo thí công bố lịch thi đợt 1 từ 15/12 đến 22/12. Sinh viên mang thẻ sinh viên khi vào phòng thi.",
+      imageUrl: "",
       sourceName: "Phòng Khảo thí",
       sourceUrl: "https://actvn.edu.vn/khao-thi/lich-thi-dot-1",
       fetchedAt: "2026-11-21T18:00:00+07:00",
@@ -251,6 +230,9 @@ export const MOCK_ADMIN_NEWS_RESPONSE: AdminApiResponse<AdminNewsItem[]> = {
     {
       id: "anews_05",
       title: "Thông báo bảo trì hệ thống Wi-Fi khu giảng đường TA1 & TA2",
+      summary: "Wi-Fi giảng đường TA1, TA2 tạm ngưng để bảo trì cuối tuần.",
+      content: "Trung tâm CNTT bảo trì Wi-Fi khu TA1 và TA2 từ 8h00 đến 17h00 thứ Bảy. Sinh viên dùng mạng khu thư viện trong thời gian này.",
+      imageUrl: "",
       sourceName: "Trung tâm CNTT",
       sourceUrl: "https://actvn.edu.vn/thong-bao/bao-tri-wifi",
       fetchedAt: "2026-11-21T12:00:00+07:00",
@@ -261,6 +243,9 @@ export const MOCK_ADMIN_NEWS_RESPONSE: AdminApiResponse<AdminNewsItem[]> = {
     {
       id: "anews_06",
       title: "Ngày hội CLB – Đội – Nhóm KMA 2026 & Giải KMA CTF mở rộng",
+      summary: "Ngày hội giới thiệu câu lạc bộ và vòng loại giải KMA CTF mở rộng.",
+      content: "Đoàn Thanh niên tổ chức Ngày hội CLB – Đội – Nhóm tại sân trung tâm. Vòng loại KMA CTF mở đăng ký theo đội 3 người.",
+      imageUrl: "",
       sourceName: "Đoàn Thanh niên KMA",
       sourceUrl: "https://actvn.edu.vn/su-kien/ngay-hoi-clb-2026",
       fetchedAt: "2026-11-20T18:00:00+07:00",
@@ -422,78 +407,16 @@ export const MOCK_ADMIN_NOTICES_RESPONSE: AdminApiResponse<AdminMakeupNotice[]> 
 export const MOCK_ADMIN_USERS_RESPONSE: AdminApiResponse<AdminUserAccount[]> = {
   success: true,
   fetchedAt: "2026-11-22T07:50:00+07:00",
-  meta: { total: 7 },
+  meta: { total: 8 },
   data: [
-    {
-      id: "u_01",
-      code: "AT180324",
-      fullName: "Nguyễn Minh Khôi",
-      email: "at180324@actvn.edu.vn",
-      role: "student",
-      classOrDept: "AT18C • ATTT",
-      status: "active",
-      createdAt: "2022-09-05",
-    },
-    {
-      id: "u_02",
-      code: "CT060118",
-      fullName: "Trần Thảo Vy",
-      email: "ct060118@actvn.edu.vn",
-      role: "student",
-      classOrDept: "CT06B • CNTT",
-      status: "active",
-      createdAt: "2023-09-04",
-    },
-    {
-      id: "u_03",
-      code: "AT190205",
-      fullName: "Lê Hoàng Phúc",
-      email: "at190205@actvn.edu.vn",
-      role: "student",
-      classOrDept: "AT19A • ATTT",
-      status: "locked",
-      createdAt: "2023-09-04",
-    },
-    {
-      id: "u_04",
-      code: "DT050089",
-      fullName: "Phạm Gia Huy",
-      email: "dt050089@actvn.edu.vn",
-      role: "student",
-      classOrDept: "DT05A • ĐTVT",
-      status: "active",
-      createdAt: "2024-09-03",
-    },
-    {
-      id: "u_05",
-      code: "GV-AT012",
-      fullName: "TS. Trần Quang Hải",
-      email: "haitq@actvn.edu.vn",
-      role: "lecturer",
-      classOrDept: "Khoa An toàn thông tin",
-      status: "active",
-      createdAt: "2020-02-15",
-    },
-    {
-      id: "u_06",
-      code: "GV-CT009",
-      fullName: "ThS. Lê Minh Đức",
-      email: "duclm@actvn.edu.vn",
-      role: "lecturer",
-      classOrDept: "Khoa Công nghệ thông tin",
-      status: "active",
-      createdAt: "2021-08-10",
-    },
-    {
-      id: "u_07",
-      code: "ADM-001",
-      fullName: "ThS. Đặng Quốc Bảo",
-      email: "admin.portal@actvn.edu.vn",
-      role: "admin",
-      classOrDept: "Trung tâm CNTT KMA",
-      status: "active",
-      createdAt: "2020-01-01",
-    },
+    { id: "u_01", code: "AT180324", fullName: "Nguyễn Minh Khôi", email: "at180324@actvn.edu.vn", role: "student", major: "ATTT", className: "AT18C", status: "active", createdAt: "2026-08-25" },
+    { id: "u_02", code: "CT060118", fullName: "Trần Thảo Vy", email: "ct060118@actvn.edu.vn", role: "student", major: "CNTT", className: "CT06B", status: "active", createdAt: "2026-09-08" },
+    { id: "u_03", code: "AT190205", fullName: "Lê Hoàng Phúc", email: "at190205@actvn.edu.vn", role: "student", major: "ATTT", className: "AT19A", status: "locked", createdAt: "2026-09-21" },
+    { id: "u_04", code: "DT050089", fullName: "Phạm Gia Huy", email: "dt050089@actvn.edu.vn", role: "student", major: "DTVT", className: "DT05A", status: "active", createdAt: "2026-11-03" },
+    { id: "u_05", code: "AT180411", fullName: "Đỗ Thu Hà", email: "at180411@actvn.edu.vn", role: "student", major: "ATTT", className: "AT18C", status: "active", createdAt: "2026-11-18" },
+    { id: "u_06", code: "CT050207", fullName: "Vũ Đức Minh", email: "ct050207@actvn.edu.vn", role: "student", major: "CNTT", className: "CT05A", status: "active", createdAt: "2026-10-12" },
+    { id: "u_07", code: "ADM-001", fullName: "ThS. Đặng Quốc Bảo", email: "admin.portal@actvn.edu.vn", role: "admin", major: "CNTT", className: "CT01A", status: "active", createdAt: "2026-06-02" },
+    { id: "u_08", code: "AT170150", fullName: "Ngô Thanh Tùng", email: "at170150@actvn.edu.vn", role: "admin", major: "ATTT", className: "AT17B", status: "active", createdAt: "2026-07-14" },
   ],
 };
 
@@ -648,7 +571,76 @@ export const MOCK_ADMIN_LIBRARY_RESPONSE: AdminApiResponse<AdminDocumentItem[]> 
       uploadedAt: "2026-11-20",
       status: "pending",
     },
+    {
+      id: "adoc_07",
+      title: "Đáp án đề thi Giải tích 1 (ảnh chụp)",
+      courseCode: "CB101",
+      courseName: "Giải tích 1",
+      fileType: "DE-THI",
+      fileSize: "3,1 MB",
+      uploadedBy: "Trần Thảo Vy (CT06B)",
+      uploadedAt: "2026-11-18",
+      status: "rejected",
+      rejectReason: "Ảnh mờ, thiếu trang 3–4. Gửi lại bản quét rõ hơn.",
+    },
   ],
+};
+
+/* Số liệu thống kê tính từ chính các danh sách mẫu ở trên để mọi trang khớp nhau
+   (biểu đồ, Tổng quan, ticker, sidebar). */
+
+const GROWTH_MONTHS = [6, 7, 8, 9, 10, 11];
+
+export const MOCK_MONTHLY_GROWTH_RESPONSE: AdminApiResponse<MonthlyGrowthPoint[]> = {
+  success: true,
+  fetchedAt: "2026-11-22T07:50:00+07:00",
+  data: GROWTH_MONTHS.map((m) => {
+    const createdMonth = (u: AdminUserAccount) => Number(u.createdAt.slice(5, 7));
+    const users = MOCK_ADMIN_USERS_RESPONSE.data;
+    return {
+      month: `T${m}`,
+      totalUsers: users.filter((u) => createdMonth(u) <= m).length,
+      newUsers: users.filter((u) => createdMonth(u) === m).length,
+    };
+  }),
+};
+
+const DOC_GROUPS = [
+  { prefix: "AT", label: "An toàn thông tin", color: "#8b1218" },
+  { prefix: "CT", label: "Công nghệ thông tin", color: "#b8893a" },
+  { prefix: "DT", label: "Điện tử – Viễn thông", color: "#156843" },
+  { prefix: "", label: "Đại cương & Kỹ năng", color: "#2563eb" },
+];
+
+// Nhóm theo tiền tố mã học phần; mã không thuộc AT/CT/DT tính vào Đại cương
+export const MOCK_CONTENT_DISTRIBUTION_RESPONSE: AdminApiResponse<CategoryDistributionPoint[]> = {
+  success: true,
+  fetchedAt: "2026-11-22T07:50:00+07:00",
+  data: DOC_GROUPS.map(({ prefix, label, color }) => ({
+    label,
+    color,
+    count: MOCK_ADMIN_LIBRARY_RESPONSE.data.filter((d) => {
+      const group = DOC_GROUPS.find((g) => g.prefix && d.courseCode.startsWith(g.prefix));
+      return prefix ? group?.prefix === prefix : !group;
+    }).length,
+  })),
+};
+
+export const MOCK_ADMIN_OVERVIEW_RESPONSE: AdminApiResponse<AdminOverviewStats> = {
+  success: true,
+  fetchedAt: "2026-11-22T07:50:00+07:00",
+  data: {
+    totalUsers: MOCK_MONTHLY_GROWTH_RESPONSE.data.at(-1)?.totalUsers ?? 0,
+    usersGrowthPercent: (() => {
+      const [prev, last] = MOCK_MONTHLY_GROWTH_RESPONSE.data.slice(-2);
+      return prev?.totalUsers ? Math.round(((last.totalUsers - prev.totalUsers) / prev.totalUsers) * 1000) / 10 : 0;
+    })(),
+    newUsersThisMonth: MOCK_MONTHLY_GROWTH_RESPONSE.data.at(-1)?.newUsers ?? 0,
+    fetchedNewsCount: MOCK_ADMIN_NEWS_RESPONSE.data.length,
+    lastCrawlAt: "2026-11-22T07:30:00+07:00",
+    totalDocuments: MOCK_CONTENT_DISTRIBUTION_RESPONSE.data.reduce((sum, d) => sum + d.count, 0),
+    pendingDocumentsCount: MOCK_ADMIN_LIBRARY_RESPONSE.data.filter((d) => d.status === "pending").length,
+  },
 };
 
 export const MOCK_ADMIN_GRADING_RESPONSE: AdminApiResponse<

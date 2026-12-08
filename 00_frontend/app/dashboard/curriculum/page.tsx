@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { GraduationCap, Search } from "lucide-react";
-import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
+import { Search, X } from "lucide-react";
+import { StudyPageHeader } from "@/components/dashboard/StudyTabs";
 import CurriculumProgress from "@/components/dashboard/CurriculumProgress";
 import CurriculumSemesterList from "@/components/dashboard/CurriculumSemesterList";
 import ScrollTopButton from "@/components/ui/ScrollTopButton";
@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/DataStates";
 import { useDemoState } from "@/components/ui/useDemoState";
 import "@/components/dashboard/study-pixel.css";
+import "@/components/dashboard/curriculum-pixel.css";
 import {
   MOCK_CURRICULUM_RESPONSE,
   MOCK_USER_RESPONSE,
@@ -21,10 +22,11 @@ import {
 } from "@/lib/mock/dashboard";
 
 /**
- * Trang Chương trình học (/dashboard/curriculum) theo đặc tả A6:
- * - Page header gọn (Q1) + ô tìm kiếm môn học
- * - Thanh tiến độ tổng (Đã học / Đang học / Chưa học theo tín chỉ)
- * - Tab chọn học kỳ + chip lọc trạng thái + hỗ trợ ?demo=loading|empty|error.
+ * Trang Chương trình đào tạo (/dashboard/curriculum) theo Neo-brutalism:
+ * - Thanh 3 tab con StudyTabs ở đầu trang (không lặp chỉ số tín chỉ trên header).
+ * - Dải vàng StudyBanner (CurriculumProgress) với thanh tiến độ chia 3 đoạn.
+ * - Khối bộ lọc gọn viền dày (tìm kiếm + chip kỳ & trạng thái; KmaSelect trên điện thoại).
+ * - Thẻ học kỳ có trạng thái + chip "BẠN Ở ĐÂY", mặc định chỉ mở kỳ hiện tại.
  */
 
 type StatusFilter = "all" | CourseStatus;
@@ -48,11 +50,6 @@ export default function DashboardCurriculumPage() {
     (a, b) => a - b,
   );
 
-  const totalCredits = allCourses.reduce((n, c) => n + c.credits, 0);
-  const doneCredits = allCourses
-    .filter((c) => c.status === "da-hoc")
-    .reduce((n, c) => n + c.credits, 0);
-
   const keyword = query.trim().toLowerCase();
   const filteredCourses = allCourses.filter((c) => {
     if (statusFilter !== "all" && c.status !== statusFilter) return false;
@@ -73,34 +70,13 @@ export default function DashboardCurriculumPage() {
 
   return (
     <>
-      <DashboardPageHeader
-        icon={GraduationCap}
-        scene="road"
-        back={{ href: "/dashboard/study", label: "Học tập" }}
-        title="Chương trình"
-        titleHighlight="đào tạo"
-        description={`Ngành ${user.majorName} • ${user.cohort}`}
-        actions={
-          <div className="dash-hero-search study-search">
-            <Search size={16} />
-            <input
-              type="search"
-              placeholder="Tìm mã môn hoặc tên học phần..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Tìm kiếm môn học"
-            />
-          </div>
-        }
-        meta={
-          <>
-            <span className="dash-header-stat"><strong>{doneCredits}/{totalCredits}</strong> tín chỉ đã học</span>
-          </>
-        }
-      />
-
       <main className="dash-main pg-study pg-study--curriculum">
         <div className="dash-stack">
+          <StudyPageHeader
+            as="h1"
+            subtitle={`Ngành ${user.majorName} · ${user.cohort}`}
+          />
+
           {demoMode === "loading" ? (
             <DataSkeleton variant="table" count={5} />
           ) : demoMode === "error" ? (
@@ -120,74 +96,131 @@ export default function DashboardCurriculumPage() {
             <>
               <CurriculumProgress courses={allCourses} />
 
-              {/* Tab chọn học kỳ + chip lọc trạng thái */}
-              <div className="dash-stack study-filters" style={{ gap: 10 }}>
-                <div className="study-mobile-filter-row">
-                  <div className="study-filter-field">
-                    <span>Học kỳ</span>
-                    <KmaSelect value={String(semesterFilter)} ariaLabel="Lọc theo học kỳ"
-                      onChange={(value) => setSemesterFilter(value === "all" ? "all" : Number(value))}
-                      options={[{ value: "all", label: "Tất cả kỳ" }, ...semesters.map((semester) => ({ value: String(semester), label: `Học kỳ ${semester}` }))]} />
+              {/* Khối bộ lọc gọn viền dày: tìm kiếm + kỳ học + trạng thái */}
+              <section
+                className="curr-filter-box"
+                aria-label="Bộ lọc chương trình đào tạo"
+              >
+                <div className="curr-filter-top">
+                  <div className="curr-search" role="search">
+                    <Search size={16} strokeWidth={2.5} aria-hidden="true" />
+                    <input
+                      type="search"
+                      className="curr-search-input"
+                      placeholder="Tìm mã môn hoặc tên học phần..."
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      aria-label="Tìm kiếm môn học"
+                    />
+                    {query && (
+                      <button
+                        type="button"
+                        className="curr-search-clear"
+                        aria-label="Xóa từ khóa tìm kiếm"
+                        onClick={() => setQuery("")}
+                      >
+                        <X size={13} strokeWidth={2.6} aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
-                  <div className="study-filter-field">
-                    <span>Trạng thái</span>
-                    <KmaSelect<StatusFilter> value={statusFilter} onChange={setStatusFilter}
-                      ariaLabel="Lọc theo trạng thái" options={FILTERS} />
-                  </div>
-                </div>
-                <div
-                  className="dash-chip-group"
-                  role="tablist"
-                  aria-label="Lọc theo học kỳ"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={semesterFilter === "all"}
-                    className={`dash-chip ${
-                      semesterFilter === "all" ? "dash-chip--active" : ""
-                    }`}
-                    onClick={() => setSemesterFilter("all")}
-                  >
-                    Tất cả kỳ
-                  </button>
-                  {semesters.map((sem) => (
-                    <button
-                      key={sem}
-                      type="button"
-                      role="tab"
-                      aria-selected={semesterFilter === sem}
-                      className={`dash-chip ${
-                        semesterFilter === sem ? "dash-chip--active" : ""
-                      }`}
-                      onClick={() => setSemesterFilter(sem)}
-                    >
-                      Học kỳ {sem}
-                    </button>
-                  ))}
+                  <span className="curr-filter-count">
+                    Hiển thị {filteredCourses.length}/{allCourses.length} học phần
+                  </span>
                 </div>
 
-                <div
-                  className="dash-chip-group"
-                  role="tablist"
-                  aria-label="Lọc môn theo trạng thái"
-                >
-                  {FILTERS.map((f) => (
+                {/* 2 ô KmaSelect trên điện thoại (<768px) */}
+                <div className="curr-mobile-filters">
+                  <div className="curr-mobile-field">
+                    <span>Học kỳ</span>
+                    <KmaSelect
+                      value={String(semesterFilter)}
+                      ariaLabel="Lọc theo học kỳ"
+                      onChange={(value) =>
+                        setSemesterFilter(
+                          value === "all" ? "all" : Number(value),
+                        )
+                      }
+                      options={[
+                        { value: "all", label: "Tất cả kỳ" },
+                        ...semesters.map((semester) => ({
+                          value: String(semester),
+                          label: `Học kỳ ${semester}`,
+                        })),
+                      ]}
+                    />
+                  </div>
+                  <div className="curr-mobile-field">
+                    <span>Trạng thái</span>
+                    <KmaSelect<StatusFilter>
+                      value={statusFilter}
+                      onChange={setStatusFilter}
+                      ariaLabel="Lọc theo trạng thái"
+                      options={FILTERS}
+                    />
+                  </div>
+                </div>
+
+                {/* Chip học kỳ trên máy tính (>=768px) */}
+                <div className="curr-filter-row">
+                  <span className="curr-filter-label">Học kỳ</span>
+                  <div
+                    className="curr-chip-group"
+                    role="tablist"
+                    aria-label="Lọc theo học kỳ"
+                  >
                     <button
-                      key={f.value}
                       type="button"
                       role="tab"
-                      aria-selected={statusFilter === f.value}
-                      className={`dash-chip ${
-                        statusFilter === f.value ? "dash-chip--active" : ""
+                      aria-selected={semesterFilter === "all"}
+                      className={`curr-chip ${
+                        semesterFilter === "all" ? "is-active" : ""
                       }`}
-                      onClick={() => setStatusFilter(f.value)}
+                      onClick={() => setSemesterFilter("all")}
                     >
-                      {f.label}
+                      Tất cả kỳ
                     </button>
-                  ))}
+                    {semesters.map((sem) => (
+                      <button
+                        key={sem}
+                        type="button"
+                        role="tab"
+                        aria-selected={semesterFilter === sem}
+                        className={`curr-chip ${
+                          semesterFilter === sem ? "is-active" : ""
+                        }`}
+                        onClick={() => setSemesterFilter(sem)}
+                      >
+                        Học kỳ {sem}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+
+                {/* Chip trạng thái trên máy tính (>=768px) */}
+                <div className="curr-filter-row">
+                  <span className="curr-filter-label">Trạng thái</span>
+                  <div
+                    className="curr-chip-group"
+                    role="tablist"
+                    aria-label="Lọc môn theo trạng thái"
+                  >
+                    {FILTERS.map((f) => (
+                      <button
+                        key={f.value}
+                        type="button"
+                        role="tab"
+                        aria-selected={statusFilter === f.value}
+                        className={`curr-chip ${
+                          statusFilter === f.value ? "is-active" : ""
+                        }`}
+                        onClick={() => setStatusFilter(f.value)}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </section>
 
               {filteredCourses.length === 0 ? (
                 <EmptyState
@@ -197,23 +230,18 @@ export default function DashboardCurriculumPage() {
                   onAction={resetAll}
                 />
               ) : (
-                <CurriculumSemesterList key={semesterFilter} courses={filteredCourses} allCourses={allCourses} selectedSemester={semesterFilter} />
+                <CurriculumSemesterList
+                  key={semesterFilter}
+                  courses={filteredCourses}
+                  allCourses={allCourses}
+                  selectedSemester={semesterFilter}
+                />
               )}
             </>
           )}
         </div>
       </main>
       <ScrollTopButton />
-      <style jsx>{`
-        .study-mobile-filter-row { display: none; }
-        @media (max-width: 767px) {
-          .pg-study--curriculum .study-filters { order: -1; }
-          .pg-study--curriculum .study-filters > .dash-chip-group { display: none; }
-          .pg-study--curriculum .study-mobile-filter-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-          .study-mobile-filter-row .study-filter-field { display: grid; gap: 6px; min-width: 0; color: var(--text-main); font: 600 0.8125rem / 1.5 var(--font-sans); }
-          .pg-study--curriculum :global(.study-curriculum-progress .dash-card-head) { align-items: flex-start; flex-wrap: wrap; gap: 8px; }
-        }
-      `}</style>
     </>
   );
 }

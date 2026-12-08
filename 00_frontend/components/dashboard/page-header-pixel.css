@@ -2,7 +2,8 @@
 .dash-root .dash-main:is(.pg-schedule, .pg-study, .pg-library, .pg-profile) {
   box-sizing: border-box;
   width: 100%;
-  max-width: 1240px;
+  max-width: var(--content-max);
+  transition: max-width 180ms ease;
   min-width: 0;
   margin: 0 auto;
   padding: 12px 22px 56px;
@@ -11,7 +12,7 @@
 /* Shared 220px hero for GPA / Curriculum / Profile (title bar copied from news-hero). */
 .sub-hero {
   --sh-wall: var(--bg-hero-wall);
-  --sh-accent: var(--brand-red);
+  --sh-accent: var(--dash-ink-fixed);
   position: relative;
   isolation: isolate;
   box-sizing: border-box;
@@ -75,7 +76,11 @@ html[data-theme="dark"] .sub-hero {
   white-space: nowrap;
   letter-spacing: -0.04em;
 }
-.sub-hero-title span { color: var(--sh-accent); }
+.sub-hero-title span {
+  color: var(--dash-ink-on-gold);
+  background: var(--gold);
+  padding: 0 6px;
+}
 .sub-hero-desc {
   max-width: 100%;
   margin: 0;
@@ -93,7 +98,7 @@ html[data-theme="dark"] .sub-hero {
   gap: 6px;
   min-height: 32px;
   padding: 4px 12px;
-  border: 1.5px solid var(--border-soft);
+  border: 1px solid var(--border-soft);
   border-radius: 6px;
   background: var(--bg-card);
   color: var(--text-sub);
@@ -110,13 +115,13 @@ html[data-theme="dark"] .sub-hero {
   padding: 8px 12px;
   border: 2px solid var(--border-strong);
   border-radius: 8px;
-  background: var(--bg-card);
+  background: var(--bg-input);
   color: var(--text-sub);
   box-shadow: none;
 }
 .sub-hero .dash-hero-search input { color: var(--text-main); font: 400 0.94rem / 1.4 var(--font-sans); }
 .sub-hero .dash-hero-search input::placeholder { color: var(--text-sub); opacity: 1; }
-.sub-hero .dash-hero-search:focus-within { border-color: var(--gold); outline: 3px solid var(--gold-ink); outline-offset: 3px; }
+.sub-hero .dash-hero-search:focus-within { outline: none; border-color: var(--focus-ring); box-shadow: inset 0 0 0 1px var(--focus-ring); }
 
 /* Decorative scenes: quiet, aria-hidden, built from boxes only. */
 .sub-hero-scene { position: relative; align-self: stretch; min-width: 0; pointer-events: none; }
@@ -192,7 +197,7 @@ html[data-theme="dark"] .sub-hero {
   color: var(--text-main);
   font: 600 0.8125rem / 1 var(--font-sans);
   text-decoration: none;
-  box-shadow: inset 0 0 0 1.5px var(--border-soft), 3px 3px 0 color-mix(in srgb, var(--border-strong) 30%, transparent);
+  box-shadow: inset 0 0 0 1px var(--border-soft), 3px 3px 0 color-mix(in srgb, var(--border-strong) 30%, transparent);
   transition: background-color 0.16s ease, transform 0.16s ease;
 }
 .sub-hero-back:hover { background: var(--bg-sub); transform: translateX(-2px); }

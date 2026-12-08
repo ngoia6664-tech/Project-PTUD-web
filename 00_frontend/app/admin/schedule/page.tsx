@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Info, Pencil, Trash2 } from "lucide-react";
+import { CalendarDays, Info, Pencil, Trash2 } from "lucide-react";
+import AdminPageHead from "@/components/admin/AdminPageHead";
 import AdminScheduleForm from "@/components/admin/AdminScheduleForm";
 import AdminMakeupNoticeForm from "@/components/admin/AdminMakeupNoticeForm";
+import KmaSegmentedTabs from "@/components/ui/KmaSegmentedTabs";
 import {
   DataSkeleton,
   EmptyState,
@@ -57,54 +59,40 @@ export default function AdminSchedulePage() {
       return [...prev, saved];
     });
     setEditingEvent(null);
-    showToast(`Đã lưu buổi học ${saved.courseCode} cho lớp ${saved.classCode}.`);
+    showToast(`Đã cập nhật bản mẫu: lưu buổi học ${saved.courseCode} cho lớp ${saved.classCode}.`);
   }
 
-  function handleDeleteEvent(id: string) {
-    setEvents((prev) => prev.filter((ev) => ev.id !== id));
-    if (editingEvent?.id === id) setEditingEvent(null);
+  function handleDeleteEvent(ev: AdminScheduleEvent) {
+    setEvents((prev) => prev.filter((item) => item.id !== ev.id));
+    if (editingEvent?.id === ev.id) setEditingEvent(null);
+    showToast(`Đã cập nhật bản mẫu: xóa buổi ${ev.courseCode} của lớp ${ev.classCode}.`);
   }
 
   function handlePublishNotice(newNotice: AdminMakeupNotice) {
     setNotices((prev) => [newNotice, ...prev]);
-    showToast(`Đã tạo thông báo cho lớp ${newNotice.classCode} (giao diện mẫu).`);
+    showToast(`Đã cập nhật bản mẫu: tạo thông báo cho lớp ${newNotice.classCode}.`);
   }
 
   return (
     <div className="admin-stack">
-      <div className="admin-page-head">
-        <div>
-          <h2 className="admin-page-title">
-            Lịch học <span>chung theo lớp</span>
-          </h2>
-          <p className="admin-page-desc">
-            Chọn lớp/học phần để quản lý buổi học, mô phỏng nhập CSV và gửi thông báo nghỉ/dạy bù.
-          </p>
-        </div>
+      <AdminPageHead
+        icon={CalendarDays}
+        title="Lịch lớp"
+        desc="Chọn lớp để quản lý buổi học, mô phỏng nhập CSV và gửi thông báo nghỉ/dạy bù."
+      />
 
-        <div className="admin-chip-group" role="tablist" aria-label="Chọn lớp học phần">
-          {ADMIN_CLASS_OPTIONS.map((cls) => (
-            <button
-              key={cls}
-              type="button"
-              role="tab"
-              aria-selected={selectedClass === cls}
-              className={`admin-chip ${
-                selectedClass === cls ? "admin-chip--active" : ""
-              }`}
-              onClick={() => {
-                setSelectedClass(cls);
-                setEditingEvent(null);
-              }}
-            >
-              Lớp {cls}
-            </button>
-          ))}
-        </div>
-      </div>
+      <KmaSegmentedTabs
+        ariaLabel="Chọn lớp học phần"
+        value={selectedClass}
+        onChange={(cls) => {
+          setSelectedClass(cls);
+          setEditingEvent(null);
+        }}
+        options={ADMIN_CLASS_OPTIONS.map((cls) => ({ value: cls, label: `Lớp ${cls}` }))}
+      />
 
       <div className="admin-note-banner">
-        <Info size={18} style={{ flex: "none", marginTop: 2 }} />
+        <Info size={18} style={{ flex: "none", marginTop: 2 }} aria-hidden="true" />
         <span>
           <strong>Lưu ý nghiệp vụ:</strong> Hiện nhóm chưa chốt lịch do sinh viên tự nhập hay admin nhập — màn hình này được dựng sẵn làm phương án quản trị tập trung.
         </span>
@@ -135,9 +123,9 @@ export default function AdminSchedulePage() {
         <>
           <section className="admin-card">
             <div className="admin-card-head">
-              <h3 className="admin-card-title">
+              <h2 className="admin-card-title">
                 Danh sách buổi học — Lớp {selectedClass}
-              </h3>
+              </h2>
               <span className="admin-badge admin-badge--gold admin-num">
                 {classEvents.length} buổi/tuần
               </span>
@@ -153,7 +141,7 @@ export default function AdminSchedulePage() {
                     <th>Khung giờ</th>
                     <th>Phòng</th>
                     <th>Giảng viên</th>
-                    <th style={{ width: 140 }}>Thao tác</th>
+                    <th className="admin-th-actions">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -170,29 +158,33 @@ export default function AdminSchedulePage() {
                       return (
                         <tr key={ev.id}>
                           <td className="admin-code-cell">{ev.courseCode}</td>
-                          <td style={{ fontWeight: 700 }}>{ev.courseName}</td>
-                          <td>{dayLabel}</td>
-                          <td className="admin-num">
+                          <td className="admin-cell-main">
+                            <strong className="admin-cell-title">{ev.courseName}</strong>
+                          </td>
+                          <td data-label="Thứ">{dayLabel}</td>
+                          <td className="admin-num" data-label="Giờ">
                             Tiết {ev.startPeriod}–{ev.endPeriod} ({ev.startTime}–{ev.endTime})
                           </td>
-                          <td>{ev.room}</td>
-                          <td>{ev.lecturer}</td>
-                          <td>
+                          <td data-label="Phòng">{ev.room}</td>
+                          <td data-label="Giảng viên">{ev.lecturer}</td>
+                          <td className="admin-cell-actions">
                             <div className="admin-actions">
                               <button
                                 type="button"
                                 className="admin-btn admin-btn--sm"
                                 onClick={() => setEditingEvent(ev)}
+                                aria-label={`Sửa buổi ${ev.courseName}, ${dayLabel}`}
                               >
-                                <Pencil size={13} />
+                                <Pencil size={13} aria-hidden="true" />
                                 Sửa
                               </button>
                               <button
                                 type="button"
                                 className="admin-btn admin-btn--danger admin-btn--sm"
-                                onClick={() => handleDeleteEvent(ev.id)}
+                                onClick={() => handleDeleteEvent(ev)}
+                                aria-label={`Xóa buổi ${ev.courseName}, ${dayLabel}`}
                               >
-                                <Trash2 size={13} />
+                                <Trash2 size={13} aria-hidden="true" />
                                 Xóa
                               </button>
                             </div>

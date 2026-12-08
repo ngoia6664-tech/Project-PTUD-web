@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Megaphone, Send } from "lucide-react";
+import KmaSelect from "@/components/ui/KmaSelect";
 import type { AdminMakeupNotice } from "@/lib/mock/admin";
 
 /**
@@ -69,22 +70,19 @@ export default function AdminMakeupNoticeForm({
             />
           </label>
 
-          <label className="admin-field">
+          <div className="admin-field">
             <span className="admin-label">Loại thông báo</span>
-            <select
-              className="admin-select"
+            <KmaSelect
+              ariaLabel="Loại thông báo"
               value={noticeType}
-              onChange={(e) =>
-                setNoticeType(
-                  e.target.value as AdminMakeupNotice["noticeType"],
-                )
-              }
-            >
-              <option value="nghi-hoc">Thông báo nghỉ học</option>
-              <option value="day-bu">Lịch dạy bù</option>
-              <option value="doi-phong">Đổi phòng học</option>
-            </select>
-          </label>
+              onChange={setNoticeType}
+              options={[
+                { value: "nghi-hoc", label: "Thông báo nghỉ học" },
+                { value: "day-bu", label: "Lịch dạy bù" },
+                { value: "doi-phong", label: "Đổi phòng học" },
+              ]}
+            />
+          </div>
         </div>
 
         <label className="admin-field">
@@ -112,7 +110,7 @@ export default function AdminMakeupNoticeForm({
         <div className="admin-actions admin-actions--end">
           <button
             type="submit"
-            className="admin-btn admin-btn--crimson admin-btn--sm"
+            className="admin-btn admin-btn--sm"
           >
             <Send size={14} />
             Đăng thông báo cho lớp {selectedClass}

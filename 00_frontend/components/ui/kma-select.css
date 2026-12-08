@@ -10,11 +10,11 @@
   min-height: 44px;
   min-width: 0;
   padding: 8px 12px;
-  border: 1.5px solid var(--border-soft);
-  border-radius: 8px;
-  background: var(--bg-card);
+  border: 2px solid var(--border-strong);
+  border-radius: 0;
+  background: var(--bg-input);
   color: var(--text-main);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--border-strong) 20%, var(--bg-page));
+  box-shadow: none;
   font: 500 14px / 1.5 var(--font-sans);
   text-align: left;
   cursor: pointer;
@@ -26,20 +26,23 @@
 .kma-select .kma-select-trigger:is(:hover, [aria-expanded="true"]) { border-color: var(--gold); }
 .kma-select .kma-select-trigger:hover:not(:disabled) { transform: translateY(-2px); }
 .kma-select .kma-select-trigger:disabled { background: var(--bg-sub); color: var(--text-sub); cursor: default; }
-.kma-select .kma-select-trigger:focus-visible,
-.kma-select-list:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.kma-select .kma-select-trigger:focus-visible { outline: none; border-color: var(--focus-ring); box-shadow: inset 0 0 0 1px var(--focus-ring); }
+.kma-select-list:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
 .kma-select-list {
   box-sizing: border-box;
   margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   padding: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   border: 2px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--bg-card);
   color: var(--text-main);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--border-strong) 24%, var(--bg-page));
+  box-shadow: var(--sh-2);
   font: 400 14px / 1.5 var(--font-sans);
 }
 .kma-select-list[popover] { position: fixed; inset: auto; }
@@ -50,14 +53,15 @@
   gap: 10px;
   min-height: 44px;
   padding: 8px 10px;
-  border: 1.5px solid transparent;
-  border-radius: 6px;
+  flex: none;
+  border: 2px solid transparent;
+  border-radius: 0;
   cursor: pointer;
   overflow-wrap: anywhere;
 }
 .kma-select-option > svg { flex: none; }
-.kma-select-option[data-active="true"] { background: var(--bg-sub); border-color: var(--gold); }
-.kma-select-option[aria-selected="true"] { background: var(--nav-active-bg); color: var(--nav-active-text); border-color: var(--gold); font-weight: 600; }
+.kma-select-option[data-active="true"] { background: var(--bg-sub); border-color: var(--border-strong); }
+.kma-select-option[aria-selected="true"] { background: var(--sel-bg); color: var(--sel-ink); border-color: var(--border-strong); font-weight: 600; }
 @media (max-width: 767px) {
   .kma-select-list { max-height: min(55dvh, 420px); width: 100%; }
 }

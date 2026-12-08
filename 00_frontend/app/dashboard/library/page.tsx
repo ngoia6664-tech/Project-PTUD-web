@@ -4,6 +4,7 @@ import { Fragment, useRef, useState, useSyncExternalStore } from "react";
 import { Heart, Search, SlidersHorizontal, X } from "lucide-react";
 import LibraryCard from "@/components/dashboard/LibraryCard";
 import LibraryHero from "@/components/dashboard/LibraryHero";
+import LibrarySuggest from "@/components/dashboard/LibrarySuggest";
 import {
   DataSkeleton,
   EmptyState,
@@ -229,8 +230,21 @@ export default function DashboardLibraryPage() {
             hasContributeNotice={contribNotice !== null}
             onContribute={() => setShowContribute((value) => !value)}
           />
+
+          {demoMode === "normal" && (
+            <LibrarySuggest
+              documents={docs}
+              featuredId={FEATURED_DOCUMENT_ID}
+              onViewDocument={(doc) =>
+                window.alert(
+                  `Chi tiết tài liệu mẫu: ${doc.title}\nMôn: ${doc.courseName}`,
+                )
+              }
+            />
+          )}
+
           {contribNotice && (
-            <div className="dash-toast" role="status">
+            <div className="dash-toast library-toast" role="status">
               {contribNotice}
             </div>
           )}
@@ -239,11 +253,10 @@ export default function DashboardLibraryPage() {
           {showContribute && (
             <form
               id="library-contribute"
-              className="dash-card dash-stack"
-              style={{ gap: 12 }}
+              className="dash-card dash-stack library-contrib-form"
               onSubmit={handleSubmitContribute}
             >
-              <h2 className="dash-card-title" style={{ fontSize: "1.05rem" }}>
+              <h2 className="dash-card-title library-contrib-title">
                 Đóng góp tài liệu mới (Chờ quản trị viên duyệt)
               </h2>
               <div className="dash-form-grid">
@@ -263,7 +276,7 @@ export default function DashboardLibraryPage() {
                   <input type="file" className="dash-input" />
                 </label>
               </div>
-              <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+              <div className="library-contrib-actions">
                 <button
                   type="button"
                   className="dash-btn dash-btn--sm"

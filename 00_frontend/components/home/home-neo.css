@@ -1,0 +1,979 @@
+/* Home mới (chuyển từ mock student-neo-home-v3). Mọi selector nằm dưới .home-root hoặc có tiền tố home-;
+   token màu riêng của Home khai báo trên .home-root, không phụ thuộc data-theme của dashboard. */
+
+/* html/body: chỉ qua class html.home-page do HomePage thêm khi mount và gỡ khi unmount */
+html.home-page{--home-sb-bg:#fff7e8;--home-sb-ink:#291d19;scrollbar-gutter:auto;scroll-behavior:smooth;scroll-padding-top:80px;scrollbar-color:var(--home-sb-ink) var(--home-sb-bg)}
+html.home-page::-webkit-scrollbar{width:11px;height:11px}
+html.home-page::-webkit-scrollbar-track{background:var(--home-sb-bg);border-left:2px solid var(--home-sb-ink)}
+html.home-page::-webkit-scrollbar-thumb{background:var(--home-sb-ink);border:2px solid var(--home-sb-bg)}
+:where(.home-root),
+:where(.home-root) *,
+:where(.home-root) *::before,
+:where(.home-root) *::after{box-sizing:border-box;margin:0}
+.home-root{
+  --bg:#fff7e8;
+  --card:#fffcf5;
+  --ink:#291d19;
+  --mute:#5a473c;
+  --acc:#8b0d26;
+  --acc2:#d8a63c;
+  --gy:#ffd979;
+  --dark:#1d1411;
+  --dark2:#2f211b;
+  --cream:#fff7e8;
+  --c1:#ffd979;
+  --c2:#eba7a4;
+  --c3:#c7ed9f;
+  --c4:#c7ecfa;
+  --sh:rgba(41,29,25,.6);
+  --sans:var(--font-home-sans),"Be Vietnam Pro","Segoe UI",system-ui,sans-serif;
+  --mono:var(--font-home-mono),"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+
+/* nền + chữ gốc của trang (mock đặt trên body) */
+.home-root{
+  font:500 16px/1.6 var(--sans);
+  color:var(--ink);
+  background:var(--bg);
+  background-image:radial-gradient(rgba(125,86,22,.13) 1.4px,transparent 1.6px);
+  background-size:18px 18px;
+  overflow-x:clip;
+  padding-bottom:38px;
+}
+.home-root.home-cipher{
+  background-image:
+    linear-gradient(rgba(41,29,25,.08) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(41,29,25,.08) 1px,transparent 1px);
+  background-size:28px 28px;
+}
+.home-root ::selection{background:var(--gy);color:var(--ink)}
+:where(.home-root) a{color:inherit}
+:where(.home-root) button,
+:where(.home-root) input,
+:where(.home-root) select{font-family:inherit}
+:where(.home-root) :focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.home-num{font-variant-numeric:tabular-nums}
+
+/* ==================== HEADER ==================== */
+.home-top{
+  position:sticky;top:0;z-index:40;
+  background:var(--dark);color:var(--cream);
+  border-bottom:4px solid var(--ink);
+  display:flex;align-items:center;gap:14px;
+  padding:11px 28px;
+}
+.home-logo{
+  display:inline-flex;align-items:center;gap:8px;
+  font:900 20px/1 var(--sans);letter-spacing:-.02em;text-decoration:none;
+}
+.home-logo svg{width:24px;height:24px;flex:none}
+.home-logo i{
+  font-style:normal;background:var(--gy);color:var(--ink);
+  padding:2px 8px;display:inline-block;transform:rotate(-2.5deg);
+  border:2px solid var(--ink);
+}
+.home-top nav{display:flex;gap:4px;margin-left:10px}
+.home-top nav a{
+  color:var(--cream);text-decoration:none;font-weight:700;font-size:14px;
+  padding:7px 11px;transition:transform .12s,background .12s,color .12s;
+}
+.home-top nav a:hover,
+.home-top nav a:focus-visible{background:rgba(255,247,232,.14);transform:translateY(-2px)}
+.home-top nav a.home-active{background:var(--gy);color:var(--ink)}
+.home-sp{flex:1}
+.home-sfxBtn{
+  display:inline-flex;align-items:center;gap:7px;min-height:40px;
+  padding:6px 12px;border:2px solid var(--cream);background:transparent;
+  color:var(--cream);font:800 12px/1 var(--mono);text-transform:uppercase;
+  letter-spacing:.03em;cursor:pointer;transition:transform .12s,background .12s,color .12s;
+}
+.home-sfxBtn:hover{background:rgba(255,247,232,.14);transform:translateY(-1px)}
+.home-sfxBtn[aria-pressed="true"]{background:var(--dark2);border-color:var(--gy);color:var(--gy)}
+.home-sfxBtn svg{width:15px;height:15px}
+.home-menu{display:none;position:relative}
+.home-menu summary{
+  white-space:nowrap;list-style:none;cursor:pointer;
+  border:2px solid var(--cream);padding:8px 12px;font-weight:800;font-size:13px;
+  min-height:40px;display:flex;align-items:center;
+}
+.home-menu summary::-webkit-details-marker{display:none}
+.home-menu div{
+  position:absolute;right:0;top:48px;background:var(--card);color:var(--ink);
+  border:3px solid var(--ink);box-shadow:4px 4px 0 var(--sh);min-width:210px;
+}
+.home-menu a{
+  display:block;padding:13px 16px;font-weight:800;text-decoration:none;
+  border-bottom:2px dashed var(--ink);min-height:44px;
+}
+.home-menu a:last-child{border:0}
+
+/* ==================== BUTTONS ==================== */
+.home-btn{
+  white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:44px;text-decoration:none;border:3px solid var(--ink);
+  background:var(--card);color:var(--ink);padding:10px 20px;
+  font:800 15px/1.1 var(--sans);box-shadow:3px 3px 0 var(--sh);
+  cursor:pointer;transition:transform .12s,box-shadow .12s,background .12s;
+}
+.home-btn:hover{transform:translate(-2px,-3px);box-shadow:5px 6px 0 var(--sh)}
+.home-btn:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--sh)}
+.home-btn.home-r{background:var(--acc);color:var(--cream)}
+.home-btn.home-ink{background:var(--ink);color:var(--gy)}
+.home-btn.home-sm{min-height:38px;padding:7px 14px;font-size:13px}
+.home-top .home-btn{border-color:var(--cream);min-height:40px;padding:8px 16px;font-size:14px}
+.home-btn svg{width:17px;height:17px;flex:none}
+
+/* ==================== HƯỚNG A: 2.5D GATE STAGE ==================== */
+.home-gate-stage{
+  position:relative;
+  height:185vh;
+}
+.home-gate-sticky{
+  position:sticky;top:64px;
+  height:calc(100vh - 64px);
+  min-height:600px;
+  overflow:hidden;
+  perspective:1300px;
+  display:grid;
+  place-items:center;
+}
+
+/* Layer behind the gate: Pop-Up Book Hero Workspace */
+.home-hero-depth{
+  position:relative;z-index:2;
+  width:min(1160px,100%);
+  padding:24px 28px 28px;
+  transform-style:preserve-3d;
+  will-change:transform,opacity;
+  transform:scale(calc(.86 + var(--hero-in,0) * .14)) translateY(calc((1 - var(--hero-in,0)) * 36px)) rotateX(calc((1 - var(--hero-in,0)) * 6deg));
+  opacity:var(--hero-in,0);
+}
+.home-hero{
+  display:grid;
+  grid-template-columns:1.08fr 1fr;
+  gap:40px;
+  align-items:center;
+}
+.home-hero-copy{position:relative}
+.home-hero h1{
+  font:900 clamp(38px,5.1vw,62px)/1.06 var(--sans);
+  text-transform:uppercase;letter-spacing:-.03em;
+  margin:0 0 18px;text-wrap:balance;
+}
+.home-hero h1 span{
+  display:inline-block;
+  background:linear-gradient(var(--acc2),var(--acc2)) 0 100%/0% 100% no-repeat;
+  padding:0 10px;margin:4px -10px 0;
+  transition:background-size .85s cubic-bezier(.22,1,.36,1);
+}
+.home-hero-depth.home-revealed h1 span{background-size:100% 100%}
+.home-hero p.home-lead0{
+  font-size:18px;max-width:48ch;color:var(--mute);margin-bottom:26px;
+}
+.home-acts{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.home-kma-hint{
+  display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;
+  font-size:13px;font-weight:700;color:var(--mute);
+  background:var(--card);border:2px solid var(--ink);
+  padding:7px 12px;box-shadow:2px 2px 0 var(--sh);
+}
+.home-kma-hint kbd{
+  min-width:26px;padding:2px 7px;border:2px solid var(--ink);
+  background:var(--bg);color:var(--ink);
+  font:800 12px var(--mono);text-align:center;
+  box-shadow:2px 2px 0 var(--sh);transition:.12s;cursor:pointer;
+}
+.home-kma-hint kbd.home-lit,
+.home-kma-hint kbd:hover{background:var(--gy);transform:translate(1px,1px);box-shadow:1px 1px 0 var(--sh)}
+
+/* Draggable / Peelable Sticky Note on Hero */
+.home-sticky-note{
+  position:absolute;right:-8px;top:-44px;z-index:12;
+  width:196px;padding:11px 12px 10px;
+  background:var(--c1);border:3px solid var(--ink);
+  box-shadow:4px 4px 0 var(--sh);
+  transform:rotate(3deg);cursor:grab;user-select:none;
+  transition:box-shadow .14s,transform .14s;
+}
+.home-sticky-note:active{cursor:grabbing;box-shadow:7px 8px 0 var(--sh)}
+.home-sticky-note::after{
+  content:"";position:absolute;right:-3px;bottom:-3px;
+  width:18px;height:18px;
+  background:linear-gradient(135deg,var(--acc2) 50%,var(--bg) 50%);
+  border-top:3px solid var(--ink);border-left:3px solid var(--ink);
+}
+.home-sticky-note b{display:block;font:800 12px/1.3 var(--mono);text-transform:uppercase;margin-bottom:4px}
+.home-sticky-note span{display:block;font-size:13px;font-weight:700;line-height:1.35}
+.home-sticky-note.home-done span{text-decoration:line-through;text-decoration-thickness:3px;opacity:.65}
+.home-sticky-note .home-note-ok{
+  display:none;margin-top:5px;font:900 11px var(--mono);
+  background:var(--c3);border:2px solid var(--ink);padding:1px 6px;width:max-content;
+}
+.home-sticky-note.home-done .home-note-ok{display:inline-block}
+
+/* Hero Card with Auth Foxy sitting on top edge */
+.home-heroCard{
+  position:relative;margin-top:90px;
+  background:var(--c1);border:3px solid var(--ink);
+  box-shadow:6px 6px 0 var(--sh);padding:20px;
+}
+.home-fox-stage{
+  position:absolute;right:24px;bottom:calc(100% - 11px);
+  width:154px;height:154px;z-index:5;
+}
+.home-fox-btn{
+  position:relative;width:100%;height:100%;border:0;padding:0;
+  background:transparent;cursor:pointer;display:block;
+}
+.home-fox-layer{
+  position:absolute;inset:0;background-repeat:no-repeat;
+  opacity:0;pointer-events:none;
+}
+.home-fox-layer.home-on{opacity:1}
+.home-fox-fx{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.home-fox-tag{
+  position:absolute;left:50%;top:45%;
+  padding:3px 8px;border:2px solid var(--ink);
+  background:var(--card);color:var(--ink);
+  font:800 12px var(--mono);white-space:nowrap;
+  box-shadow:2px 2px 0 var(--sh);
+  animation:home-popTag .95s cubic-bezier(.18,.9,.3,1) forwards;
+}
+.home-fox-tag.home-g{background:var(--c3)}
+.home-fox-tag.home-y{background:var(--gy)}
+.home-fox-tag.home-b{background:var(--c4)}
+@keyframes home-popTag{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(0deg)}
+  18%{opacity:1}
+  80%{opacity:1}
+  100%{opacity:0;transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) scale(1.04) rotate(var(--rot))}
+}
+.home-say{
+  position:absolute;right:184px;bottom:calc(100% + 26px);z-index:6;
+  background:var(--card);border:3px solid var(--ink);
+  box-shadow:3px 3px 0 var(--sh);padding:8px 13px;
+  font-weight:800;font-size:13.5px;white-space:nowrap;
+  transition:transform .16s;
+}
+.home-say:after{
+  content:"";position:absolute;right:-9px;bottom:10px;
+  width:12px;height:12px;background:var(--card);
+  border-right:3px solid var(--ink);border-top:3px solid var(--ink);
+  transform:rotate(45deg);
+}
+.home-tabs{display:flex;border:3px solid var(--ink);background:var(--card);margin-bottom:14px}
+.home-tabs button{
+  flex:1;min-height:44px;font:800 14px var(--sans);
+  border:0;background:transparent;color:var(--ink);cursor:pointer;
+  border-right:3px solid var(--ink);transition:background .12s,color .12s;
+}
+.home-tabs button:last-child{border:0}
+.home-tabs button[aria-selected="true"]{background:var(--ink);color:var(--gy)}
+.home-pane{min-height:152px}
+.home-pane[hidden]{display:none}
+.home-pane.home-in{animation:home-pin .18s ease-out}
+@keyframes home-pin{from{opacity:0;transform:translateX(8px)}}
+.home-mk{
+  float:right;font:800 11px var(--mono);border:2px solid var(--ink);
+  background:var(--card);padding:2px 8px;transform:rotate(2deg);
+}
+.home-hg{display:flex;align-items:baseline;gap:8px}
+.home-hg b{font:900 48px/1 var(--sans)}
+.home-hg small{font:800 15px var(--mono);color:#4a3a31}
+.home-bar{height:24px;border:3px solid var(--ink);background:var(--card);margin:10px 0 6px;position:relative;overflow:hidden}
+.home-bar i{position:absolute;inset:0 auto 0 0;background:var(--ink);transition:width .35s cubic-bezier(.22,1,.36,1)}
+.home-hn{font-size:14px;font-weight:700}
+.home-cls{
+  background:var(--card);border:3px solid var(--ink);
+  padding:9px 12px;font-size:14.5px;font-weight:700;
+  display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;
+}
+
+/* ==================== 2.5D KMA GATE DOORS (FOREGROUND OVERLAY) ==================== */
+.home-gate-doors{
+  position:absolute;inset:0;z-index:10;
+  display:grid;grid-template-columns:1fr 1fr;
+  pointer-events:auto;
+  perspective:1400px;
+}
+.home-gate-doors.home-opened{pointer-events:none}
+.home-gate-half{
+  position:relative;overflow:hidden;
+  border-bottom:4px solid var(--ink);
+  background:var(--dark);
+  transform-style:preserve-3d;
+  will-change:transform,opacity;
+}
+.home-gate-half.home-left{
+  border-right:1px solid rgba(41,29,25,.45);
+  transform-origin:left center;
+  transform:translateX(calc(var(--open,0) * -68%)) rotateY(calc(var(--open,0) * 34deg)) scale(calc(1 + var(--open,0) * .16));
+  opacity:calc(1 - var(--open,0) * 1.15);
+}
+.home-gate-half.home-right{
+  border-left:1px solid rgba(41,29,25,.45);
+  transform-origin:right center;
+  transform:translateX(calc(var(--open,0) * 68%)) rotateY(calc(var(--open,0) * -34deg)) scale(calc(1 + var(--open,0) * .16));
+  opacity:calc(1 - var(--open,0) * 1.15);
+}
+.home-gate-img{
+  position:absolute;top:0;height:100%;width:200%;
+  background:url("/home/kma-gate-hero.webp") center 46%/cover no-repeat;
+  filter:contrast(1.08) saturate(.92) brightness(.72);
+  transform:translate(calc(var(--mx,0) * -14px),calc(var(--my,0) * -8px)) scale(1.05);
+}
+.home-gate-half.home-left .home-gate-img{left:0}
+.home-gate-half.home-right .home-gate-img{left:-100%}
+
+/* Warm paper halftone scrim over gate photo so cream/gold typography stays crystal clear */
+.home-gate-half::after{
+  content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(rgba(255,217,121,.12) 1px,transparent 1.2px) 0 0/10px 10px,
+    linear-gradient(180deg,rgba(29,20,17,.58) 0%,rgba(29,20,17,.36) 45%,rgba(29,20,17,.82) 100%);
+}
+
+/* Gate Centerpiece Placard (exits cleanly before Hero pops up) */
+.home-gate-placard{
+  position:absolute;inset:0;z-index:12;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:24px;
+  pointer-events:auto;
+  transform:translateY(calc(var(--open,0) * -110px)) scale(calc(1 - var(--open,0) * .08));
+  opacity:clamp(0, calc(1 - var(--open,0) * 3.5), 1);
+  will-change:transform,opacity;
+}
+.home-gate-doors.home-opened ~ .home-gate-placard,
+.home-gate-placard.home-gone{pointer-events:none}
+.home-gate-card{
+  max-width:680px;
+  background:var(--cream);color:var(--ink);
+  border:4px solid var(--ink);
+  box-shadow:9px 9px 0 var(--dark);
+  padding:28px 34px 26px;
+  transform:rotate(-.6deg);
+}
+.home-gate-card h2{
+  font:900 clamp(30px,4.5vw,52px)/1.06 var(--sans);
+  text-transform:uppercase;letter-spacing:-.03em;margin:0 0 12px;
+}
+.home-gate-card h2 mark{background:var(--gy);color:var(--ink);padding:0 8px}
+.home-gate-card p{
+  font-size:16.5px;color:var(--mute);max-width:48ch;margin:0 auto 22px;font-weight:600;
+}
+.home-gate-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.home-scroll-cue{
+  margin-top:18px;display:inline-flex;align-items:center;gap:8px;
+  background:var(--dark);color:var(--gy);
+  border:3px solid var(--ink);padding:6px 14px;
+  font:800 12px var(--mono);text-transform:uppercase;letter-spacing:.05em;
+  box-shadow:3px 3px 0 rgba(0,0,0,.35);
+  animation:home-bob 1.8s ease-in-out infinite;
+}
+.home-scroll-cue.home-is-paused{animation-play-state:paused}
+.home-scroll-cue:hover{animation-play-state:running}
+@keyframes home-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+
+/* ==================== MARQUEE TAPE ==================== */
+.home-tape-wrap{
+  margin:14px 0 0;overflow:hidden;
+  background:var(--dark);color:var(--gy);
+  border-top:4px solid var(--ink);border-bottom:4px solid var(--ink);
+  transform:rotate(-.8deg) scale(1.01);
+}
+.home-tape{
+  display:flex;width:max-content;gap:34px;padding:11px 0;
+  font:800 13px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;
+  animation:home-marq 28s linear infinite;
+}
+.home-tape.home-is-paused,
+.home-tape-wrap:hover .home-tape{animation-play-state:paused}
+.home-tape span{display:inline-flex;align-items:center;gap:14px}
+.home-tape i{width:8px;height:8px;background:var(--cream);display:inline-block;transform:rotate(45deg)}
+@keyframes home-marq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ==================== SECTIONS ==================== */
+.home-sec{max-width:1160px;margin:0 auto;padding:84px 28px 8px;position:relative}
+.home-anchor{position:absolute;top:0;left:0;width:1px;height:1px;pointer-events:none}
+
+/* ==================== STUDY TABS (HỌC TẬP) ==================== */
+.home-study-tabs{
+  display:inline-flex;flex-wrap:wrap;
+  border:3px solid var(--ink);background:var(--card);
+  box-shadow:4px 4px 0 var(--sh);margin-bottom:22px;
+}
+.home-study-tabs button{
+  min-height:44px;padding:9px 18px;border:0;border-right:3px solid var(--ink);
+  background:transparent;color:var(--ink);font:800 14.5px var(--sans);
+  cursor:pointer;transition:background .15s,color .15s;
+}
+.home-study-tabs button:last-child{border-right:0}
+.home-study-tabs button:hover{background:var(--bg)}
+.home-study-tabs button[aria-selected="true"]{background:var(--ink);color:var(--gy)}
+.home-study-panels{position:relative}
+.home-study-panel{animation:home-studyFade .18s ease-out}
+.home-study-panel[hidden]{display:none}
+@keyframes home-studyFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+/* Tab 2: Chặng đường */
+.home-roadmap-card{display:flex;flex-direction:column;gap:20px}
+.home-roadmap-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.home-roadmap-sub{font:700 15px var(--mono);color:var(--mute);margin-top:4px}
+.home-roadmap-track-wrap{position:relative;padding-top:44px}
+.home-roadmap-fox{
+  position:absolute;top:0;left:42.8%;transform:translateX(-50%);
+  width:56px;height:42px;
+  background-image:url("/home/foxy-traveler.webp");
+  background-size:336px 336px;background-position:0 -123.375px;
+  background-repeat:no-repeat;image-rendering:pixelated;
+}
+.home-roadmap-bar{margin:0;height:22px}
+.home-roadmap-bar i{background:var(--acc2)}
+.home-roadmap-grid{
+  display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:10px;
+}
+.home-term-box{
+  border:2px solid var(--ink);padding:10px 6px;text-align:center;
+  display:flex;flex-direction:column;gap:2px;box-shadow:2px 2px 0 var(--sh);
+}
+.home-term-box .home-term-num{font:800 12px var(--mono);text-transform:uppercase}
+.home-term-box strong{font:900 15px var(--sans)}
+.home-term-box small{font:700 11px var(--sans);color:var(--mute)}
+.home-term-done{background:var(--c3)}
+.home-term-now{background:var(--gy);transform:translateY(-3px);box-shadow:3px 4px 0 var(--sh)}
+.home-term-todo{background:var(--card)}
+.home-roadmap-foot{
+  display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
+  padding-top:12px;border-top:2px dashed var(--ink);
+}
+.home-roadmap-legend{display:flex;gap:16px;flex-wrap:wrap;font:700 13.5px var(--sans)}
+.home-roadmap-legend span{display:inline-flex;align-items:center;gap:6px}
+.home-lg-dot{display:inline-block;width:14px;height:14px;border:2px solid var(--ink)}
+.home-lg-cream{background:var(--card)}
+
+/* Tab 3: Mục tiêu học bổng */
+.home-goal-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:24px;align-items:stretch}
+.home-goal-presets{display:flex;gap:8px;flex-wrap:wrap}
+.home-goal-metrics{
+  display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px;
+}
+.home-goal-stat{
+  border:2px solid var(--ink);background:var(--bg);padding:12px 14px;
+}
+.home-goal-stat span{display:block;font:700 12.5px var(--mono);color:var(--mute);text-transform:uppercase}
+.home-goal-stat strong{display:block;font:900 26px/1.15 var(--sans);margin-top:3px}
+.home-sec h2{
+  font:900 clamp(26px,3.3vw,38px)/1.12 var(--sans);
+  text-transform:uppercase;letter-spacing:-.025em;margin-bottom:10px;
+}
+.home-sec h2 mark{background:linear-gradient(var(--acc2),var(--acc2)) no-repeat left center;background-size:calc(var(--m,1)*100%) 100%;color:var(--ink);padding:0 8px;margin:0 -4px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+/* Reveal Section 2 theo cuộn: mặc định --p:1 (hiện đủ khi JS lỗi); JS chỉ hạ --p và thêm .is-mv khi p<1 */
+.home-rv{--rvy:48px;opacity:var(--p,1)}
+.home-rv.home-is-mv{transform:translate3d(0,calc((1 - var(--p,1))*var(--rvy)),0) scale(calc(.985 + .015*var(--p,1)));transition:box-shadow .16s}
+.home-sec h3{font:900 18px/1.2 var(--sans);text-transform:uppercase;letter-spacing:-.01em}
+.home-lead{color:var(--mute);margin-bottom:28px;max-width:62ch;font-size:17px}
+.home-card{
+  border:3px solid var(--ink);background:var(--card);
+  box-shadow:5px 5px 0 var(--sh);padding:22px;position:relative;
+  transition:transform .16s,box-shadow .16s;
+}
+.home-card p{color:#4a3a31}
+.home-chip{
+  border:2px solid var(--ink);padding:2px 9px;font:800 12.5px var(--sans);
+  box-shadow:2px 2px 0 var(--sh);transform:rotate(-1.2deg);
+  white-space:nowrap;color:var(--ink);display:inline-block;
+}
+.home-c1{background:var(--c1)}
+.home-c2{background:var(--c2)}
+.home-c3{background:var(--c3)}
+.home-c4{background:var(--c4)}
+
+/* ==================== SECTION 2: GPA CHIẾN THUẬT + FOXY ==================== */
+.home-demo{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;align-items:stretch}
+.home-gpa-tools{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 14px}
+.home-scan-wrap{position:relative;overflow:hidden}
+.home-scan-beam{
+  position:absolute;left:0;right:0;top:-16px;height:14px;z-index:5;
+  background:linear-gradient(180deg,transparent,rgba(216,166,60,.85),var(--gy));
+  border-bottom:3px solid var(--ink);pointer-events:none;opacity:0;
+}
+.home-scan-beam.home-go{animation:home-scanDown .75s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes home-scanDown{0%{top:-16px;opacity:1}85%{opacity:1}100%{top:105%;opacity:0}}
+.home-row{
+  display:grid;grid-template-columns:1.5fr .75fr .65fr 40px;
+  gap:8px;margin:8px 0;align-items:center;
+}
+:where(.home-root) select,
+:where(.home-root) input[type=text],
+:where(.home-root) input[type=number]{
+  font:700 15px var(--sans);border:3px solid var(--ink);
+  background:var(--card);padding:8px 10px;width:100%;
+  color:var(--ink);min-height:42px;
+}
+.home-del-btn{
+  min-height:42px;width:40px;border:3px solid var(--ink);
+  background:var(--card);color:var(--acc);font:900 18px/1 var(--mono);
+  cursor:pointer;transition:background .12s,color .12s;
+}
+.home-del-btn:hover{background:var(--c2);color:var(--ink)}
+.home-target-box{
+  margin-top:16px;padding-top:14px;border-top:3px dashed var(--ink);
+}
+.home-target-head{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:14px;margin-bottom:8px}
+.home-target-head b{font-family:var(--mono);background:var(--ink);color:var(--gy);padding:2px 8px}
+:where(.home-root) input[type=range]{
+  width:100%;accent-color:var(--ink);height:10px;cursor:pointer;
+}
+.home-out{
+  background:var(--c1);display:flex;flex-direction:column;
+  justify-content:space-between;text-align:center;overflow:hidden;
+}
+.home-out.home-shake{animation:home-microShake .26s ease-out}
+@keyframes home-microShake{
+  0%,100%{transform:translate(0,0)}
+  25%{transform:translate(-4px,2px)}
+  55%{transform:translate(3px,-2px)}
+}
+.home-stamp{
+  position:absolute;top:16px;right:14px;z-index:4;
+  background:var(--c3);border:3px solid var(--ink);
+  font:900 12.5px var(--mono);padding:5px 12px;
+  transform:rotate(-5deg) scale(0);opacity:0;
+  box-shadow:3px 3px 0 var(--sh);
+}
+.home-stamp.home-warn{background:var(--c2)}
+.home-stamp.home-info{background:var(--c4)}
+.home-stamp.home-go{animation:home-st .26s cubic-bezier(.3,1.5,.6,1) forwards}
+@keyframes home-st{
+  from{transform:rotate(-8deg) scale(1.9);opacity:0}
+  to{transform:rotate(-5deg) scale(1);opacity:1}
+}
+.home-gpa-foxy-stage{
+  position:relative;margin:4px auto 4px;
+  width:168px;height:140px;
+}
+.home-gpa-sprite{
+  width:100%;height:100%;background-repeat:no-repeat;
+  background-position:0 0;image-rendering:auto;
+}
+.home-gpa-bubble{
+  display:inline-block;margin:0 auto 6px;max-width:34ch;
+  background:var(--card);border:2px solid var(--ink);
+  padding:5px 11px;font:700 13px/1.35 var(--sans);
+  box-shadow:2px 2px 0 var(--sh);
+}
+.home-out .home-big{font:900 68px/1 var(--sans);letter-spacing:-.03em}
+.home-out .home-big small{font:800 22px var(--mono)}
+.home-out em{display:block;font-style:normal;font-weight:800;font-size:14.5px;margin-top:4px;min-height:42px}
+
+/* ==================== SECTION 3: DAY / NIGHT ROOM CURTAIN SLIDER ==================== */
+.home-room-grid{display:grid;grid-template-columns:1.55fr .95fr;gap:24px;align-items:stretch}
+.home-room-frame{
+  padding:0;overflow:hidden;background:var(--dark);
+  display:flex;flex-direction:column;
+}
+.home-room-bar{
+  background:var(--dark);color:var(--cream);
+  border-bottom:3px solid var(--ink);
+  padding:9px 14px;display:flex;align-items:center;gap:8px;
+  font:700 12px var(--mono);
+}
+.home-room-dots{display:flex;gap:6px}
+.home-room-dots i{width:11px;height:11px;border-radius:50%;border:2px solid var(--cream);display:block}
+.home-room-dots i:nth-child(1){background:var(--c2)}
+.home-room-dots i:nth-child(2){background:var(--gy)}
+.home-room-dots i:nth-child(3){background:var(--c3)}
+.home-room-bar span{margin-left:auto;color:var(--gy)}
+.home-curtain{
+  position:relative;width:100%;aspect-ratio:1040/440;
+  overflow:hidden;user-select:none;touch-action:none;cursor:ew-resize;
+  background:var(--dark);
+}
+.home-room-layer{
+  position:absolute;inset:0;overflow:hidden;
+}
+.home-room-layer.home-night{
+  clip-path:inset(0 0 0 var(--split,52%));
+}
+.home-room-bg,
+.home-room-desk{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
+  pointer-events:none;
+}
+
+/* Foreground desk strip covers Foxy waist (y=340..440 of 440 = top 77.27%) */
+.home-room-desk{clip-path:inset(77.27% 0 0 0);z-index:3}
+.home-room-foxy{
+  position:absolute;z-index:2;
+  left:50.48%;top:32.73%;width:28.62%;height:56.36%;
+  background-repeat:no-repeat;pointer-events:none;
+}
+.home-room-badge{
+  position:absolute;top:12px;z-index:4;
+  border:2px solid var(--ink);padding:3px 9px;
+  font:800 11px var(--mono);text-transform:uppercase;
+  box-shadow:2px 2px 0 rgba(0,0,0,.45);
+}
+.home-room-badge.home-day{left:12px;background:var(--gy);color:var(--ink)}
+.home-room-badge.home-night{right:12px;background:var(--dark);color:var(--gy);border-color:var(--gy)}
+.home-curtain-line{
+  position:absolute;top:0;bottom:0;left:var(--split,52%);z-index:6;
+  width:4px;margin-left:-2px;background:var(--gy);
+  box-shadow:0 0 0 2px var(--ink);pointer-events:none;
+}
+.home-curtain-knob{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:44px;height:44px;border:3px solid var(--ink);
+  background:var(--gy);color:var(--ink);
+  display:grid;place-items:center;font:900 15px var(--mono);
+  box-shadow:3px 3px 0 var(--ink);
+}
+.home-room-controls{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 14px;background:var(--card);border-top:3px solid var(--ink);
+}
+.home-pose-pills{display:flex;gap:6px;flex-wrap:wrap}
+.home-pill{
+  border:2px solid var(--ink);background:var(--bg);color:var(--ink);
+  padding:6px 11px;font:800 12.5px var(--sans);cursor:pointer;
+  transition:transform .1s,background .12s,color .12s;
+}
+.home-pill:hover{transform:translateY(-1px)}
+.home-pill[aria-pressed="true"]{background:var(--ink);color:var(--gy)}
+.home-steps-col{
+  display:grid;grid-template-rows:repeat(3,1fr);
+  border:3px solid var(--ink);background:var(--card);box-shadow:5px 5px 0 var(--sh);
+}
+.home-step{
+  padding:18px 20px;border-bottom:3px solid var(--ink);
+  display:flex;gap:14px;align-items:flex-start;
+}
+.home-step:last-child{border:0}
+.home-step .home-n{
+  flex:none;display:grid;place-items:center;width:36px;height:36px;
+  background:var(--ink);color:var(--gy);font:900 17px var(--mono);
+}
+.home-step h3{font-size:16px;margin-bottom:3px}
+.home-step p{font-size:14.5px;color:#4a3a31}
+
+/* ==================== SECTION 4: SCHEDULE + TRAVELER & 2.5D FAN-OUT + LIBRARIAN ==================== */
+.home-duo{display:grid;grid-template-columns:1.1fr 1fr;gap:26px;align-items:stretch}
+
+/* Schedule Departure Board with Traveler Foxy */
+.home-sched-card{background:var(--c4);display:flex;flex-direction:column;justify-content:space-between}
+.home-sched-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:12px}
+.home-shift-tabs{display:flex;border:3px solid var(--ink);background:var(--card)}
+.home-shift-tabs button{
+  min-height:36px;padding:4px 11px;border:0;border-right:2px solid var(--ink);
+  background:transparent;color:var(--ink);font:800 12.5px var(--sans);cursor:pointer;
+}
+.home-shift-tabs button:last-child{border:0}
+.home-shift-tabs button[aria-selected="true"]{background:var(--ink);color:var(--gy)}
+.home-travel-btn{
+  position:relative;width:82px;height:60px;border:0;padding:0;
+  background:transparent;cursor:pointer;flex:none;
+}
+.home-travel-sprite{
+  display:block;width:72px;height:52px;margin:4px auto 0;
+  background-image:url("/home/foxy-traveler.webp");
+  background-size:432px 432px;background-repeat:no-repeat;
+  image-rendering:pixelated;
+}
+.home-travel-sprite.home-hurry{background-position-y:-86.625px;animation:home-tr6 520ms steps(6) infinite}
+.home-travel-sprite.home-watch{background-position-y:-158.625px;animation:home-tr4 1200ms steps(4) infinite}
+.home-travel-sprite.home-sleep{background-position-y:-302.625px;animation:home-tr4 2200ms steps(4) infinite}
+.home-travel-sprite.home-flag{background-position-y:-374.625px;animation:home-tr4 900ms steps(4) infinite}
+.home-travel-sprite.home-is-paused{animation-play-state:paused}
+@keyframes home-tr6{from{background-position-x:0}to{background-position-x:-432px}}
+@keyframes home-tr4{from{background-position-x:0}to{background-position-x:-288px}}
+.home-board{
+  background:var(--card);border:3px solid var(--ink);padding:8px 14px;
+  box-shadow:3px 3px 0 var(--sh);
+}
+.home-board-row{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:11px 0;border-bottom:2px dashed var(--ink);
+  transform-origin:top center;
+}
+.home-board-row:last-child{border:0}
+.home-board-row.home-flip{animation:home-flap .28s ease-out}
+@keyframes home-flap{from{transform:rotateX(-80deg);opacity:.2}to{transform:rotateX(0);opacity:1}}
+.home-board-row b{font-size:14.5px}
+.home-board-row small{display:block;font:700 12px var(--mono);color:var(--mute)}
+.home-credit-wrap{margin-top:16px;padding-top:14px;border-top:3px solid var(--ink)}
+.home-credit{height:28px;border:3px solid var(--ink);background:var(--card);display:flex;margin:8px 0 6px}
+.home-credit i{display:block}
+.home-legend{font-size:13.5px;font-weight:700}
+
+/* 2.5D Fan-Out Document Stack + Librarian Foxy */
+.home-vault-card{background:var(--card);display:flex;flex-direction:column;justify-content:space-between}
+.home-vault-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.home-lib-btn{
+  position:relative;width:118px;height:98px;border:0;padding:0;
+  background:transparent;cursor:pointer;flex:none;
+}
+.home-lib-sprite{
+  width:100%;height:100%;display:block;
+  background:url("/home/foxy-librarian.webp") 0% 0%/500% 300% no-repeat;
+}
+.home-lib-stamp-tag{
+  position:absolute;left:-22px;top:4px;
+  background:var(--c3);border:2px solid var(--ink);
+  font:900 10.5px var(--mono);padding:2px 6px;
+  transform:rotate(-8deg) scale(0);opacity:0;pointer-events:none;
+}
+.home-lib-stamp-tag.home-show{animation:home-st .25s cubic-bezier(.3,1.5,.6,1) forwards}
+.home-fan-stack{
+  position:relative;height:386px;margin:8px 0 12px;
+  perspective:900px;
+}
+.home-doc-sheet{
+  position:absolute;left:6px;right:6px;height:126px;
+  border:3px solid var(--ink);background:var(--card);
+  box-shadow:4px 4px 0 var(--sh);padding:12px 15px;
+  cursor:pointer;user-select:none;
+  display:flex;flex-direction:column;justify-content:space-between;
+  transition:transform .28s cubic-bezier(.22,1,.36,1),top .28s cubic-bezier(.22,1,.36,1),box-shadow .22s;
+}
+.home-doc-sheet[data-idx="0"]{top:0;background:var(--c1);transform:rotate(-1.2deg);z-index:1}
+.home-doc-sheet[data-idx="1"]{top:60px;background:var(--c4);transform:rotate(.9deg);z-index:2}
+.home-doc-sheet[data-idx="2"]{top:120px;background:var(--c2);transform:rotate(-.8deg);z-index:3}
+.home-doc-sheet[data-idx="3"]{top:180px;background:var(--card);transform:rotate(.6deg);z-index:4}
+.home-fan-stack:hover .home-doc-sheet:not(.home-picked){box-shadow:5px 6px 0 var(--sh)}
+.home-doc-sheet.home-below-picked{transform:translateY(66px) rotate(.6deg)}
+.home-doc-sheet.home-picked{
+  transform:rotate(0deg) translateY(-4px) scale(1.02) !important;
+  box-shadow:7px 8px 0 var(--sh);
+  z-index:8 !important;
+}
+.home-doc-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.home-doc-top strong{font:900 15.5px/1.2 var(--sans)}
+.home-doc-meta{display:flex;justify-content:space-between;align-items:center;font:700 12.5px var(--mono);color:var(--ink)}
+
+/* ==================== SECTION 5: ĐẤU TRƯỜNG KMA ==================== */
+.home-arena-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:24px;align-items:stretch}
+.home-arena-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.home-arena-icons{
+  display:flex;gap:8px;flex:none;
+  padding:8px;border:2px solid var(--ink);background:var(--card);
+  box-shadow:3px 3px 0 var(--sh);
+}
+.home-term-card{padding:0;overflow:hidden;background:var(--dark);color:var(--cream)}
+
+/* ==================== GẶP FOXY (COMPACT STRIP) ==================== */
+.home-room-sec{padding-top:64px}
+.home-room-compact{
+  display:grid;grid-template-columns:.85fr 1.35fr;gap:24px;align-items:center;
+}
+.home-room-intro h2{margin-bottom:8px}
+.home-term-head{
+  display:flex;align-items:center;gap:8px;padding:10px 14px;
+  background:var(--ink);border-bottom:3px solid var(--ink);
+  font:700 12px var(--mono);
+}
+.home-term-body{padding:18px 20px;font:600 14.5px/1.7 var(--mono);color:var(--gy)}
+.home-term-body .home-ok{color:var(--c3)}
+.home-term-body .home-dim{color:#c9b8a3}
+.home-ctf-form{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.home-ctf-form input{
+  flex:1;min-width:150px;background:var(--cream);color:var(--ink);
+  font:800 16px var(--mono);text-transform:uppercase;letter-spacing:.12em;
+}
+.home-ctf-status{margin-top:10px;min-height:24px;font:700 13.5px var(--mono)}
+.home-arena-card{background:var(--c3);display:flex;flex-direction:column;justify-content:space-between}
+.home-badge-slot{
+  margin:14px 0;padding:14px;border:3px dashed var(--ink);
+  background:var(--card);text-align:center;
+  transition:background .2s,border-style .2s,transform .2s;
+}
+.home-badge-slot.home-unlocked{
+  border-style:solid;background:var(--gy);transform:rotate(-1.2deg);
+  box-shadow:4px 4px 0 var(--sh);
+}
+.home-badge-slot strong{display:block;font:900 16px var(--mono);margin-bottom:3px}
+
+/* ==================== FAQ + CTA + FOOTER ==================== */
+.home-faq details{
+  border:3px solid var(--ink);background:var(--card);
+  box-shadow:3px 3px 0 var(--sh);margin-bottom:14px;
+}
+.home-faq summary{
+  cursor:pointer;list-style:none;font:800 16.5px var(--sans);
+  padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:52px;
+}
+.home-faq summary::-webkit-details-marker{display:none}
+.home-faq summary::marker{content:""}
+.home-faq-ico{
+  flex:none;width:32px;height:32px;display:grid;place-items:center;
+  border:2px solid var(--ink);background:var(--card);color:var(--ink);
+  box-shadow:2px 2px 0 var(--sh);
+  transition:transform .18s ease,background .18s ease;
+}
+.home-faq-ico svg{transition:transform .18s ease}
+.home-faq summary:hover .home-faq-ico{transform:translateY(-2px)}
+.home-faq details[open] summary{background:var(--ink);color:var(--gy)}
+.home-faq details[open] .home-faq-ico{background:var(--gy);color:var(--ink);border-color:var(--gy)}
+.home-faq details[open] .home-faq-ico svg{transform:rotate(180deg)}
+.home-faq details p{padding:14px 18px;color:#4a3a31}
+.home-cta{margin:84px auto 0;max-width:1160px;padding:0 28px}
+.home-cta .home-box{
+  position:relative;background:var(--card);border:3px solid var(--ink);
+  box-shadow:6px 6px 0 var(--sh);padding:36px 38px;
+  display:flex;align-items:center;gap:24px;flex-wrap:wrap;justify-content:space-between;
+}
+.home-cta .home-tem{
+  position:absolute;top:-16px;left:28px;background:var(--gy);
+  border:3px solid var(--ink);font:900 12.5px var(--mono);
+  padding:3px 14px;transform:rotate(-2deg);
+}
+.home-cta h2{margin:0 0 6px;font-size:1.5em;font-weight:700}
+.home-cta p{color:var(--mute)}
+.home-footer{
+  margin-top:72px;background:var(--dark);color:#e6d7bf;
+  border-top:4px solid var(--ink);padding:24px 32px;
+  display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  font-size:14px;font-weight:600;
+}
+
+/* ==================== BOTTOM FOXY TRAVEL PROGRESS RAIL ==================== */
+.home-rail{
+  position:fixed;left:0;right:0;bottom:0;z-index:35;
+  height:34px;background:var(--card);border-top:3px solid var(--ink);
+  display:flex;align-items:center;padding:0 18px;gap:12px;
+}
+.home-rail-track{
+  position:relative;flex:1;height:10px;
+  background:var(--bg);border:2px solid var(--ink);
+}
+.home-rail-fill{
+  position:absolute;inset:0 auto 0 0;width:0%;
+  background:var(--acc2);
+}
+.home-rail-fox{
+  position:absolute;top:-34px;left:0%;transform:translateX(-50%);
+  width:48px;height:36px;pointer-events:none;
+  background-image:url("/home/foxy-traveler.webp");
+  background-size:288px 288px;background-position:0 -57.75px;
+  background-repeat:no-repeat;image-rendering:pixelated;
+}
+.home-rail-fox.home-moving{animation:home-railWalk 460ms steps(6) infinite}
+@keyframes home-railWalk{from{background-position-x:0}to{background-position-x:-288px}}
+.home-rail-label{font:800 11.5px var(--mono);white-space:nowrap;min-width:136px;text-align:right}
+
+/* ==================== SHATTER / CIPHER OVERLAYS ==================== */
+.home-px-bit{
+  position:fixed;width:9px;height:9px;border:1.5px solid var(--ink);
+  pointer-events:none;z-index:102;
+  transition:transform .78s cubic-bezier(.15,.85,.3,1),opacity .74s ease-out;
+}
+.home-cipher-toast{
+  position:fixed;right:22px;bottom:48px;z-index:60;
+  width:min(360px,calc(100vw - 32px));
+  background:var(--dark);color:var(--gy);
+  border:3px solid var(--ink);box-shadow:6px 6px 0 var(--sh);
+  display:none;
+}
+.home-cipher-toast.home-open{display:block;animation:home-pin .2s ease-out}
+.home-cipher-toast pre{
+  margin:0;padding:12px 14px;font:600 13px/1.55 var(--mono);white-space:pre-wrap;
+}
+
+/* ==================== RESPONSIVE ==================== */@media(max-width:960px){.home-rv{--rvy:24px}
+.home-gate-stage{height:auto}
+.home-gate-sticky{position:relative;top:0;height:auto;min-height:0;overflow:visible;display:block}
+.home-gate-doors,
+.home-gate-placard{display:none}
+.home-hero-depth{transform:none !important;opacity:1 !important;padding:44px 20px 24px}
+.home-hero-depth h1 span{background-size:100% 100%}
+.home-hero,
+.home-demo,
+.home-goal-grid,
+.home-room-grid,
+.home-room-compact,
+.home-duo,
+.home-arena-grid{grid-template-columns:1fr}
+.home-roadmap-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.home-study-tabs{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.home-study-tabs button{padding:8px 6px;font-size:13px}
+.home-sticky-note{position:relative;right:auto;top:auto;margin:0 0 18px;transform:rotate(-1.5deg)}
+.home-top{padding:8px 12px;gap:6px}
+.home-logo{font-size:16px;gap:5px}
+.home-logo svg{width:20px;height:20px}
+.home-logo i{padding:1px 5px}
+.home-top nav{display:none}
+.home-menu{display:block}
+.home-menu summary{padding:6px 9px;font-size:12.5px;min-height:36px}
+.home-top .home-btn{padding:6px 10px;font-size:12.5px;min-height:36px}
+.home-sfxBtn{padding:6px 8px;min-height:36px}
+.home-sfxBtn span{display:none}
+.home-say{right:auto;left:12px;bottom:calc(100% + 10px);white-space:normal;max-width:58%}
+.home-say:after{display:none}
+.home-fox-stage{width:132px;height:132px;right:12px}
+.home-row{grid-template-columns:1fr 1fr 40px}
+.home-row input[type=text]{grid-column:1/-1}
+.home-sec{padding-top:64px}
+.home-cta .home-box{padding:30px 22px}
+.home-rail-label{display:none}
+
+}
+@media(prefers-reduced-motion:reduce){
+  html.home-page{scroll-behavior:auto}
+.home-gate-stage{height:auto}
+.home-gate-sticky{position:relative;top:0;height:auto;min-height:0}
+.home-gate-doors,
+.home-gate-placard{display:none}
+.home-hero-depth{transform:none !important;opacity:1 !important}
+.home-hero h1 span{background-size:100% 100%;transition:none}
+.home-tape,
+.home-scroll-cue,
+.home-travel-sprite,
+.home-rail-fox,
+.home-study-panel{animation:none !important}
+.home-faq-ico,
+.home-faq-ico svg{transition:none !important}
+.home-stamp.home-go{animation:none;transform:rotate(-5deg) scale(1);opacity:1}
+
+}
+
+/* ==================== TIN MỚI TỪ HỌC VIỆN ==================== */
+.home-news-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin-bottom:6px}
+.home-news-all{font:800 14px var(--mono);color:var(--ink);text-decoration:underline;text-underline-offset:4px;min-height:44px;display:inline-flex;align-items:center}
+.home-news-all:hover{background:var(--gy)}
+.home-news-chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 20px}
+.home-news-chips button{
+  min-height:44px;padding:6px 14px;border:2px solid var(--ink);background:var(--card);
+  color:var(--ink);font:800 13.5px var(--sans);cursor:pointer;
+}
+.home-news-chips button:hover{background:var(--gy)}
+.home-news-chips button[aria-pressed="true"]{background:var(--ink);color:var(--gy)}
+.home-news-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.home-news-card{
+  display:flex;flex-direction:column;gap:8px;min-height:208px;padding:14px;
+  border:2px solid var(--ink);background:var(--card);color:var(--ink);
+  text-decoration:none;box-shadow:2px 2px 0 var(--sh);
+}
+a.home-news-card:hover{background:var(--bg)}
+.home-news-card strong{font:800 16px/1.3 var(--sans);overflow-wrap:anywhere}
+.home-news-card p{
+  font-size:14px;line-height:1.45;color:var(--mute);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.home-news-card time{margin-top:auto;font:700 12.5px var(--mono);color:var(--mute)}
+.home-news-tag{width:max-content;max-width:100%;padding:2px 8px;border:2px solid var(--ink);font:800 12px var(--mono);color:var(--ink);text-transform:uppercase}
+.home-news-hoc-vu{background:var(--c4)}
+.home-news-hoc-bong{background:var(--c1)}
+.home-news-su-kien{background:var(--c2)}
+.home-news-thong-bao{background:var(--c3)}
+.home-news-skel{background:var(--bg);box-shadow:none;border-style:dashed}
+.home-news-state{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  min-height:208px;padding:20px;border:2px dashed var(--ink);background:var(--card);text-align:center;font-weight:700;
+}
+@media (max-width:1023px){.home-news-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:639px){
+  .home-news-grid{grid-template-columns:minmax(0,1fr)}
+  .home-news-card{min-height:0}
+  .home-news-grid>:nth-child(n+4){display:none}
+  .home-news-skel{min-height:132px}
+}

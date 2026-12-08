@@ -1,24 +1,29 @@
 "use client";
 
 import { foxyReact } from "@/lib/foxyReact";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
   Calculator,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ClipboardPaste,
   FileSpreadsheet,
   Info,
   RotateCcw,
   Save,
   Sparkles,
+  Target,
 } from "lucide-react";
-import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
+import { StudyPageHeader } from "@/components/dashboard/StudyTabs";
 import ScrollTopButton from "@/components/ui/ScrollTopButton";
+import { DataSkeleton } from "@/components/ui/DataStates";
 import GpaTable, {
   GPA_REFERENCE_RULES,
   formatRowErrorReasons,
+  getLetterGradeTier,
   parseScore0To10,
   round1,
   score10ToLetter,
@@ -26,8 +31,11 @@ import GpaTable, {
   type GpaCourseRow,
   type GpaRowError,
 } from "@/components/dashboard/GpaTable";
+import { computeGpaTargetAdvice } from "@/components/dashboard/GpaTargetCard";
+import { TOTAL_PROGRAM_CREDITS } from "@/lib/mock/dashboard";
 import { ApiError, apiFetch } from "@/lib/api";
 import "@/components/dashboard/study-pixel.css";
+import "@/components/dashboard/gpa-pixel.css";
 
 /**
  * Trang Tính điểm GPA (/dashboard/gpa) nối trực tiếp với backend Express:
@@ -191,6 +199,17 @@ export default function DashboardGpaPage() {
     totalCredits: number;
   } | null>(null);
   const [isResultStale, setIsResultStale] = useState(false);
+  const [targetGpa, setTargetGpa] = useState(3.6);
+  // Lỗi tải dữ liệu đã lưu từ server; loadKey tăng lên để "Thử lại"
+  const [loadError, setLoadError] = useState(false);
+  const [loadKey, setLoadKey] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  // Giữ bản mới nhất của rows để "Thử lại" không ghi đè các dòng người dùng đã nhập
+  const rowsRef = useRef<GpaCourseRow[]>([]);
+  useEffect(() => {
+    rowsRef.current = rows;
+  }, [rows]);
 
   // Tự động tải bảng điểm đã lưu và GPA tóm tắt từ server khi vào trang
   useEffect(() => {
@@ -202,12 +221,20 @@ export default function DashboardGpaPage() {
         apiFetch<GradesSummaryResponse>("/grades/summary", { method: "GET" }),
       ]);
       if (cancelled) return;
+      // Bảng đang có dòng người dùng nhập: summary đã lưu không phải kết quả của bảng này
+      const keepsUserRows = rowsRef.current.length > 0;
+
+      setLoading(false);
+      setLoadError(
+        snapshotRes.status === "rejected" || summaryRes.status === "rejected",
+      );
 
       if (snapshotRes.status === "fulfilled") {
         const savedCourses = Array.isArray(snapshotRes.value?.courses)
           ? snapshotRes.value.courses
           : [];
-        if (savedCourses.length > 0) {
+        // Bảng đã có dòng (người dùng nhập dở) thì không ghi đè
+        if (savedCourses.length > 0 && !keepsUserRows) {
           const nextTinChi: Record<string, string> = {};
           const restoredRows: GpaCourseRow[] = savedCourses.map((c, idx) => {
             const safeMon = typeof c.mon === "string" ? c.mon : "";
@@ -253,7 +280,7 @@ export default function DashboardGpaPage() {
             courseCount: Number(summary.coursesCount) || 0,
             totalCredits: Number(summary.totalCredits) || 0,
           });
-          setIsResultStale(false);
+          setIsResultStale(keepsUserRows);
         }
       }
     }
@@ -262,7 +289,7 @@ export default function DashboardGpaPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadKey]);
 
   /**
    * Kiểm tra toàn bộ danh sách môn bằng hàm validateRow(row) dùng chung cho cả
@@ -558,7 +585,53 @@ export default function DashboardGpaPage() {
     if (gpaResult) setIsResultStale(true);
   }
 
+  const [cardCollapsed, setCardCollapsed] = useState(false);
+  const autoCollapsedForEditRef = useRef(false);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      try {
+        if (window.localStorage.getItem("kma-gpa-card") === "collapsed") {
+          setCardCollapsed(true);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  function toggleCardCollapsed() {
+    autoCollapsedForEditRef.current = false;
+    setCardCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("kma-gpa-card", next ? "collapsed" : "open");
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }
+
   function handleToggleEditRow(id: string) {
+    const target = rows.find((r) => r.id === id);
+    const openingEdit = target ? !target.isEditing : false;
+    const isDesktop =
+      typeof window !== "undefined" &&
+      window.matchMedia("(min-width: 1024px)").matches;
+
+    if (openingEdit && isDesktop && !cardCollapsed) {
+      autoCollapsedForEditRef.current = true;
+      setCardCollapsed(true);
+    } else if (!openingEdit && autoCollapsedForEditRef.current) {
+      const othersEditing = rows.some((r) => r.id !== id && r.isEditing);
+      if (!othersEditing) {
+        autoCollapsedForEditRef.current = false;
+        setCardCollapsed(false);
+      }
+    }
+
     setRows((prev) =>
       prev.map((row) =>
         row.id === id ? { ...row, isEditing: !row.isEditing } : row,
@@ -756,466 +829,544 @@ export default function DashboardGpaPage() {
     excludedRowCount > 0 ||
     Object.keys(tinChiTheoMon).length > 0;
 
+  const activeStep: 1 | 2 | 3 =
+    rows.length === 0 ? 1 : gpaResult && !isResultStale ? 3 : 2;
+
+  const remainingCredits = Math.max(
+    0,
+    TOTAL_PROGRAM_CREDITS - (gpaResult?.totalCredits ?? 0),
+  );
+  const targetAdvice = gpaResult
+    ? computeGpaTargetAdvice(
+        gpaResult.gpa,
+        gpaResult.totalCredits,
+        remainingCredits,
+        targetGpa,
+      )
+    : null;
+
   return (
     <>
-      <DashboardPageHeader
-        icon={Calculator}
-        scene="ledger"
-        back={{ href: "/dashboard/study", label: "Học tập" }}
-        title="Tính điểm"
-        titleHighlight="GPA"
-        description="Dán bảng điểm từ cổng đào tạo, lưu bảng điểm và tính GPA thang 4."
-        meta={
-          <>
-            <span className="dash-header-stat">GPA <strong>{gpaResult ? gpaResult.gpa.toFixed(2) : "—"}</strong></span>
-            <span className="dash-header-stat"><strong>{gpaResult ? gpaResult.courseCount : rows.length}</strong> môn</span>
-            <span className="dash-header-stat"><strong>{gpaResult ? gpaResult.totalCredits : "—"}</strong> tín chỉ</span>
-          </>
-        }
-      />
-
       <main className="dash-main pg-study pg-study--gpa">
         <div className="dash-stack">
-          {/* Khu vực dán bảng điểm nối tiếp gọi POST /grades/parse */}
-          <form
-            className="dash-card dash-stack"
-            style={{ gap: 14 }}
-            onSubmit={handleParseTranscript}
-          >
-            <div className="dash-card-head" style={{ marginBottom: 0 }}>
-              <h2 className="dash-card-title">
-                <ClipboardPaste size={19} />
-                Dán bảng điểm từ cổng đào tạo
-              </h2>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                <span className="dash-badge dash-badge--gold dash-num">
-                  Đã dán {pasteCount} lần
+          <StudyPageHeader
+            as="h1"
+            subtitle="Dán bảng điểm từ cổng đào tạo, kiểm tra các môn, lưu bảng điểm và tính GPA thang 4."
+          />
+
+          {/* Chỉ dẫn quy trình 3 bước tuần tự */}
+          <ol className="gpa-stepper" aria-label="Quy trình tính GPA gồm 3 bước">
+            <li
+              className={`gpa-stepper-item ${activeStep === 1 ? "is-active" : "is-done"}`}
+              aria-current={activeStep === 1 ? "step" : undefined}
+            >
+              <span className="gpa-stepper-num">1</span>
+              Dán bảng điểm
+            </li>
+            <li className="gpa-stepper-arrow" aria-hidden="true">
+              →
+            </li>
+            <li
+              className={`gpa-stepper-item ${activeStep === 2 ? "is-active" : activeStep === 3 ? "is-done" : ""}`}
+              aria-current={activeStep === 2 ? "step" : undefined}
+            >
+              <span className="gpa-stepper-num">2</span>
+              Kiểm tra các môn
+            </li>
+            <li className="gpa-stepper-arrow" aria-hidden="true">
+              →
+            </li>
+            <li
+              className={`gpa-stepper-item ${activeStep === 3 ? "is-active" : ""}`}
+              aria-current={activeStep === 3 ? "step" : undefined}
+            >
+              <span className="gpa-stepper-num">3</span>
+              Tính &amp; Lưu
+            </li>
+          </ol>
+
+          <div className={`gpa-workspace ${cardCollapsed ? "is-card-collapsed" : "is-card-open"}`}>
+            {/* Dải kết quả thu gọn (chỉ hiện >=1024px khi thẻ kết quả thu gọn) */}
+            <div
+              className="dash-card gpa-result-strip"
+              role="region"
+              aria-label="Tóm tắt kết quả GPA"
+            >
+              <div className="gpa-result-strip-info">
+                <strong className="gpa-result-strip-score dash-num">
+                  GPA {gpaResult ? gpaResult.gpa.toFixed(2) : "—"} / 4
+                </strong>
+                {gpaResult && (
+                  <span className="gpa-result-strip-rank">
+                    {gpaResult.gpa >= 3.6
+                      ? "Xuất sắc"
+                      : gpaResult.gpa >= 3.2
+                        ? "Giỏi"
+                        : gpaResult.gpa >= 2.5
+                          ? "Khá"
+                          : "Trung bình"}
+                  </span>
+                )}
+                <span className="gpa-result-strip-meta dash-num">
+                  · Mục tiêu {targetGpa.toFixed(2)}
                 </span>
-                <span className="dash-badge dash-badge--crimson-soft dash-num">
-                  Đang có {rows.length} môn
-                </span>
+                {isResultStale && gpaResult && (
+                  <span className="gpa-result-strip-stale" role="status">
+                    <AlertTriangle size={13} strokeWidth={2.5} aria-hidden="true" />
+                    Chưa cập nhật
+                  </span>
+                )}
+              </div>
+              <div className="gpa-result-strip-acts">
+                <button
+                  type="button"
+                  className="dash-btn dash-btn--primary gpa-btn gpa-btn--primary"
+                  onClick={handleCalculateGpa}
+                  disabled={calculating || saving || rows.length === 0}
+                  aria-busy={calculating}
+                >
+                  <Calculator size={15} strokeWidth={2.5} aria-hidden="true" />
+                  {calculating ? "Đang tính..." : "Tính GPA"}
+                </button>
+                <button
+                  type="button"
+                  className="dash-btn gpa-btn gpa-btn--save"
+                  onClick={handleSaveSnapshot}
+                  disabled={saving || calculating || rows.length === 0}
+                  aria-busy={saving}
+                >
+                  <Save size={15} strokeWidth={2.5} aria-hidden="true" />
+                  {saving ? "Đang lưu..." : "Lưu bảng điểm"}
+                </button>
+                <button
+                  type="button"
+                  className="dash-btn gpa-btn gpa-collapse-btn"
+                  aria-expanded={!cardCollapsed}
+                  aria-controls="gpa-result-panel"
+                  onClick={toggleCardCollapsed}
+                >
+                  Mở rộng
+                  <ChevronDown size={15} strokeWidth={2.5} aria-hidden="true" />
+                </button>
               </div>
             </div>
-
-            <label className="dash-field">
-              <span className="dash-label">
-                {pasteCount > 0 || rows.length > 0
-                  ? "Dán thêm trang bảng điểm tiếp theo — hệ thống sẽ gộp vào danh sách môn hiện có và giữ nguyên các môn/tín chỉ bạn đã có"
-                  : "Sao chép bảng điểm (dạng bảng cách nhau bởi phím Tab) và dán vào ô dưới đây. Có thể dán nhiều lần cho nhiều trang."}
+            {/* Bước 1: Dán bảng điểm nối tiếp gọi POST /grades/parse */}
+            <form
+              className={`dash-card dash-stack gpa-step-card gpa-step-paste gpa-paste-form ${activeStep === 1 ? "is-active" : ""}`}
+              onSubmit={handleParseTranscript}
+            >
+              <span
+                className={`gpa-step-tag ${activeStep === 1 ? "is-active" : ""}`}
+              >
+                1 · DÁN BẢNG ĐIỂM
               </span>
-              <textarea
-                className="dash-input"
-                rows={4}
-                style={{
-                  height: "auto",
-                  minHeight: 108,
-                  padding: "12px 14px",
-                  resize: "vertical",
-                  fontFamily: "inherit",
-                  lineHeight: 1.5,
-                }}
-                placeholder={
-                  pasteCount > 0 || rows.length > 0
-                    ? "Dán thêm phần bảng điểm tiếp theo vào đây..."
-                    : "Dán các dòng bảng điểm từ hệ thống đào tạo KMA vào đây..."
-                }
-                value={pasteInput}
-                onChange={(e) => {
-                  setPasteInput(e.target.value);
-                  if (parseError) setParseError(null);
-                  if (parseWarnings.length > 0) setParseWarnings([]);
-                  if (duplicateCourses.length > 0) setDuplicateCourses([]);
-                }}
-                disabled={parsing}
-              />
-            </label>
 
-            {parseError && (
-              <div
-                role="alert"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  padding: "10px 14px",
-                  borderRadius: 8,
-                  background: "color-mix(in srgb, var(--tag-noti-bg) 6%, var(--bg-card))",
-                  border: "1.5px solid var(--tag-noti-bg)",
-                  color: "var(--text-main)",
-                  fontSize: "0.85rem",
-                  fontWeight: 500,
-                }}
-              >
-                <AlertCircle size={16} style={{ flex: "none" }} />
-                <span>{parseError}</span>
-              </div>
-            )}
-
-            {parseWarnings.length > 0 && (
-              <div
-                role="status"
-                style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: 10,
-                  padding: "10px 14px",
-                  borderRadius: 8,
-                  background: "var(--bg-sub)",
-                  border: "1.5px solid var(--border)",
-                  color: "var(--text-sub)",
-                  fontSize: "0.84rem",
-                }}
-              >
-                <AlertTriangle
-                  size={16}
-                  style={{ flex: "none", marginTop: 2 }}
-                />
-                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  <strong>
-                    Bỏ qua {parseWarnings.length} dòng có điểm không hợp lệ
-                  </strong>
-                  <ul
-                    style={{
-                      margin: 0,
-                      paddingLeft: 18,
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 2,
-                    }}
-                  >
-                    {parseWarnings.slice(0, 3).map((w, idx) => (
-                      <li key={`${w.line}_${w.mon}_${idx}`}>
-                        Dòng {w.line} – {w.mon}: {w.reason}
-                      </li>
-                    ))}
-                  </ul>
-                  {parseWarnings.length > 3 && (
-                    <span style={{ fontWeight: 500 }}>
-                      và {parseWarnings.length - 3} dòng khác
-                    </span>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {duplicateCourses.length > 0 && (
-              <div
-                role="status"
-                style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: 10,
-                  padding: "10px 14px",
-                  borderRadius: 8,
-                  background: "var(--bg-sub)",
-                  border: "1.5px solid var(--border)",
-                  color: "var(--text-sub)",
-                  fontSize: "0.84rem",
-                }}
-              >
-                <AlertTriangle
-                  size={16}
-                  style={{ flex: "none", marginTop: 2 }}
-                />
-                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  <strong>
-                    Có {duplicateCourses.length} môn đã có sẵn, đã giữ bản cũ
-                  </strong>
-                  <ul
-                    style={{
-                      margin: 0,
-                      paddingLeft: 18,
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 2,
-                    }}
-                  >
-                    {duplicateCourses.slice(0, 5).map((mon, idx) => (
-                      <li key={`${mon}_${idx}`}>{mon}</li>
-                    ))}
-                  </ul>
-                  {duplicateCourses.length > 5 && (
-                    <span style={{ fontWeight: 500 }}>
-                      và {duplicateCourses.length - 5} môn khác
-                    </span>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {excludedRowCount > 0 && (
-              <div
-                role="status"
-                style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: 10,
-                  padding: "10px 14px",
-                  borderRadius: 8,
-                  background: "var(--bg-sub)",
-                  border: "1.5px solid var(--border)",
-                  color: "var(--text-main)",
-                  fontSize: "0.84rem",
-                }}
-              >
-                <Info size={16} style={{ flex: "none", marginTop: 2 }} />
-                <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                  <strong>{excludedRowCount} dòng không tính vào GPA</strong>
-                  <span style={{ lineHeight: 1.45 }}>
-                    Hệ thống chỉ tính môn đã có điểm thi và loại các dòng: môn
-                    Giáo dục thể chất, môn chưa có điểm thi, môn điểm F, và các
-                    lần học cũ khi môn đã được học lại (giữ lần cao nhất).
+              <div className="dash-card-head gpa-card-head">
+                <h2 className="dash-card-title">
+                  <ClipboardPaste size={18} strokeWidth={2.5} aria-hidden="true" />
+                  Dán bảng điểm từ cổng đào tạo
+                </h2>
+                <div className="gpa-meta-badges">
+                  <span className="gpa-meta-chip gpa-meta-chip--gold">
+                    Đã dán {pasteCount} lần
+                  </span>
+                  <span className="gpa-meta-chip gpa-meta-chip--pink">
+                    Đang có {rows.length} môn
                   </span>
                 </div>
               </div>
-            )}
 
-            {parseNotice && (
-              <div
-                role="status"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  padding: "10px 14px",
-                  borderRadius: 8,
-                  background: "color-mix(in srgb, var(--green-done) 8%, var(--bg-card))",
-                  border: "1.5px solid var(--green-done)",
-                  color: "var(--text-main)",
-                  fontSize: "0.85rem",
-                  fontWeight: 500,
-                }}
-              >
-                <FileSpreadsheet size={16} style={{ flex: "none" }} />
-                <span>{parseNotice}</span>
-              </div>
-            )}
-
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                justifyContent: "flex-end",
-                gap: 10,
-              }}
-            >
-              {hasAnyData && (
-                <button
-                  type="button"
-                  className="dash-btn dash-btn--outline-crimson dash-btn--sm"
-                  onClick={handleResetAll}
-                  disabled={parsing || calculating || saving}
-                >
-                  <RotateCcw size={14} />
-                  Xóa hết, dán lại
-                </button>
-              )}
-              <button
-                type="submit"
-                className="dash-btn dash-btn--primary"
-                disabled={parsing}
-                aria-busy={parsing}
-              >
-                <Sparkles size={15} />
-                {parsing
-                  ? "Đang phân tích..."
-                  : pasteCount > 0 || rows.length > 0
-                    ? "Nối thêm & Phân tích"
-                    : "Phân tích"}
-              </button>
-            </div>
-          </form>
-
-          {/* Bảng môn học full-width để hiển thị đủ 13 cột KMA + nút Sửa/Xóa ở từng dòng */}
-          <GpaTable
-            rows={rows}
-            rowErrors={rowErrors}
-            highlightedRowId={highlightedRowId}
-            onChangeRow={handleChangeRow}
-            onToggleEditRow={handleToggleEditRow}
-            onAddManualRow={handleAddManualRow}
-            onDeleteRow={handleDeleteRow}
-            onClearAll={handleResetAll}
-          />
-
-          {/* Card Kết quả GPA, nút Lưu bảng điểm & nút Tính GPA */}
-          <section
-            className="dash-card kma-seal-frame study-gpa-result"
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 18,
-            }}
-          >
-            <div className="study-result-main">
-              <div
-                className="dash-gpa-box"
-                style={{ minWidth: 180, textAlign: "center", padding: "12px 20px" }}
-              >
-                <div style={{ fontSize: "0.78rem", color: "var(--text-sub)" }}>
-                  GPA thang 4.00
-                </div>
-                <div
-                  className="dash-gpa-big dash-num study-result-value"
-                  style={{ margin: "2px 0" }}
-                >
-                  {gpaResult ? gpaResult.gpa.toFixed(2) : "—"}
-                </div>
-              </div>
-
-              <div>
-                <h2 className="dash-card-title" style={{ marginBottom: 4 }}>
-                  <Calculator size={19} />
-                  Kết quả GPA tổng kết
-                </h2>
-                <p
-                  className="dash-num"
-                  style={{ margin: 0, fontSize: "0.86rem", color: "var(--text-sub)" }}
-                >
-                  {gpaResult
-                    ? `Tính từ ${gpaResult.courseCount} môn học • Tổng ${gpaResult.totalCredits} tín chỉ`
-                    : `Hiện có ${rows.length} môn trong danh sách. Điền đủ tín chỉ (1–10) rồi bấm Tính GPA hoặc Lưu bảng điểm.`}
-                </p>
-                {isResultStale && gpaResult && (
-                  <p
-                    role="status"
-                    style={{
-                      margin: "6px 0 0",
-                      fontSize: "0.82rem",
-                      color: "var(--text-sub)",
-                      fontWeight: 600,
-                    }}
-                  >
-                    Bảng điểm vừa thay đổi — nhấn &ldquo;Tính GPA&rdquo; để cập nhật
-                    kết quả mới.
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div
-              className="gpa-action-row"
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                justifyContent: "flex-end",
-                gap: 10,
-              }}
-            >
-              <button
-                type="button"
-                className="dash-btn dash-btn--outline-crimson"
-                onClick={handleSaveSnapshot}
-                disabled={saving || calculating || rows.length === 0}
-                aria-busy={saving}
-              >
-                <Save size={16} />
-                {saving ? "Đang lưu..." : "Lưu bảng điểm"}
-              </button>
-
-              <button
-                type="button"
-                className="dash-btn dash-btn--primary"
-                style={{ minWidth: 160 }}
-                onClick={handleCalculateGpa}
-                disabled={calculating || saving || rows.length === 0}
-                aria-busy={calculating}
-              >
-                <Calculator size={16} />
-                {calculating ? "Đang tính GPA..." : "Tính GPA"}
-              </button>
-            </div>
-
-            {saveNotice && (
-              <div
-                role="status"
-                style={{
-                  width: "100%",
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: 8,
-                  padding: "10px 14px",
-                  borderRadius: 10,
-                  background: "color-mix(in srgb, var(--green-done) 8%, var(--bg-card))",
-                  border: "1.5px solid var(--green-done)",
-                  color: "var(--text-main)",
-                  fontSize: "0.83rem",
-                  fontWeight: 500,
-                }}
-              >
-                <CheckCircle2
-                  size={15}
-                  style={{ flex: "none", marginTop: 2 }}
-                />
-                <span>{saveNotice}</span>
-              </div>
-            )}
-
-            {(saveError || gpaError) && (() => {
-              const activeError = saveError ?? gpaError ?? "";
-              const lines = activeError.split("\n").filter(Boolean);
-              return (
-                <div
-                  role="alert"
-                  style={{
-                    width: "100%",
-                    display: "flex",
-                    alignItems: "flex-start",
-                    gap: 8,
-                    padding: "10px 14px",
-                    borderRadius: 10,
-                    background: "color-mix(in srgb, var(--tag-noti-bg) 6%, var(--bg-card))",
-                    border: "1.5px solid var(--tag-noti-bg)",
-                    color: "var(--text-main)",
-                    fontSize: "0.83rem",
+              <label className="dash-field">
+                <span className="dash-label">
+                  {pasteCount > 0 || rows.length > 0
+                    ? "Dán thêm trang bảng điểm tiếp theo — hệ thống sẽ gộp vào danh sách môn hiện có và giữ nguyên các môn/tín chỉ bạn đã có"
+                    : "Sao chép bảng điểm (dạng bảng cách nhau bởi phím Tab) và dán vào ô dưới đây. Có thể dán nhiều lần cho nhiều trang."}
+                </span>
+                <textarea
+                  className="dash-input gpa-textarea"
+                  rows={4}
+                  placeholder={
+                    pasteCount > 0 || rows.length > 0
+                      ? "Dán thêm phần bảng điểm tiếp theo vào đây..."
+                      : "Dán các dòng bảng điểm từ hệ thống đào tạo KMA vào đây..."
+                  }
+                  value={pasteInput}
+                  onChange={(e) => {
+                    setPasteInput(e.target.value);
+                    if (parseError) setParseError(null);
+                    if (parseWarnings.length > 0) setParseWarnings([]);
+                    if (duplicateCourses.length > 0) setDuplicateCourses([]);
                   }}
-                >
-                  <AlertCircle
-                    size={15}
-                    style={{ flex: "none", marginTop: 2 }}
-                  />
-                  {lines.length > 1 ? (
-                    <ul
-                      style={{
-                        margin: 0,
-                        paddingLeft: 18,
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: 2,
+                  disabled={parsing}
+                />
+              </label>
+
+              {loadError && (
+                <div role="alert" className="gpa-banner gpa-banner--error">
+                  <AlertCircle size={16} strokeWidth={2.4} aria-hidden="true" />
+                  <div className="gpa-banner-body">
+                    <span>Không tải được bảng điểm đã lưu.</span>
+                    <button
+                      type="button"
+                      className="dash-btn dash-btn--sm"
+                      onClick={() => {
+                        setLoading(true);
+                        setLoadKey((k) => k + 1);
                       }}
+                      disabled={loading}
                     >
-                      {lines.map((line, idx) => (
-                        <li key={idx}>{line}</li>
+                      Thử lại
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {parseError && (
+                <div role="alert" className="gpa-banner gpa-banner--error">
+                  <AlertCircle size={16} strokeWidth={2.4} aria-hidden="true" />
+                  <span>{parseError}</span>
+                </div>
+              )}
+
+              {parseWarnings.length > 0 && (
+                <div role="status" className="gpa-banner gpa-banner--warn">
+                  <AlertTriangle size={16} strokeWidth={2.4} aria-hidden="true" />
+                  <div className="gpa-banner-body">
+                    <strong>
+                      Bỏ qua {parseWarnings.length} dòng có điểm không hợp lệ
+                    </strong>
+                    <ul className="gpa-banner-list">
+                      {parseWarnings.slice(0, 3).map((w, idx) => (
+                        <li key={`${w.line}_${w.mon}_${idx}`}>
+                          Dòng {w.line} – {w.mon}: {w.reason}
+                        </li>
                       ))}
                     </ul>
+                    {parseWarnings.length > 3 && (
+                      <span className="gpa-banner-more">
+                        và {parseWarnings.length - 3} dòng khác
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {duplicateCourses.length > 0 && (
+                <div role="status" className="gpa-banner gpa-banner--warn">
+                  <AlertTriangle size={16} strokeWidth={2.4} aria-hidden="true" />
+                  <div className="gpa-banner-body">
+                    <strong>
+                      Có {duplicateCourses.length} môn đã có sẵn, đã giữ bản cũ
+                    </strong>
+                    <ul className="gpa-banner-list">
+                      {duplicateCourses.slice(0, 5).map((mon, idx) => (
+                        <li key={`${mon}_${idx}`}>{mon}</li>
+                      ))}
+                    </ul>
+                    {duplicateCourses.length > 5 && (
+                      <span className="gpa-banner-more">
+                        và {duplicateCourses.length - 5} môn khác
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {excludedRowCount > 0 && (
+                <div role="status" className="gpa-banner gpa-banner--info">
+                  <Info size={16} strokeWidth={2.4} aria-hidden="true" />
+                  <div className="gpa-banner-body">
+                    <strong>{excludedRowCount} dòng không tính vào GPA</strong>
+                    <span>
+                      Hệ thống chỉ tính môn đã có điểm thi và loại các dòng: môn
+                      Giáo dục thể chất, môn chưa có điểm thi, môn điểm F, và
+                      các lần học cũ khi môn đã được học lại (giữ lần cao nhất).
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {parseNotice && (
+                <div role="status" className="gpa-banner gpa-banner--success">
+                  <FileSpreadsheet
+                    size={16}
+                    strokeWidth={2.4}
+                    aria-hidden="true"
+                  />
+                  <span>{parseNotice}</span>
+                </div>
+              )}
+
+              <div className="gpa-paste-actions">
+                {hasAnyData && (
+                  <button
+                    type="button"
+                    className="dash-btn dash-btn--sm gpa-btn gpa-btn--danger"
+                    onClick={handleResetAll}
+                    disabled={parsing || calculating || saving}
+                  >
+                    <RotateCcw size={14} strokeWidth={2.5} aria-hidden="true" />
+                    Xóa hết, dán lại
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  className="dash-btn gpa-btn"
+                  disabled={parsing}
+                  aria-busy={parsing}
+                >
+                  <Sparkles size={15} strokeWidth={2.5} aria-hidden="true" />
+                  {parsing
+                    ? "Đang phân tích..."
+                    : pasteCount > 0 || rows.length > 0
+                      ? "Nối thêm & Phân tích"
+                      : "Phân tích"}
+                </button>
+              </div>
+            </form>
+
+            {/* Bước 2: Bảng môn học chi tiết + nút Sửa/Xóa ở từng dòng */}
+            {loading && rows.length === 0 ? (
+              <DataSkeleton variant="table" count={3} />
+            ) : (
+            <GpaTable
+              rows={rows}
+              rowErrors={rowErrors}
+              highlightedRowId={highlightedRowId}
+              onChangeRow={handleChangeRow}
+              onToggleEditRow={handleToggleEditRow}
+              onAddManualRow={handleAddManualRow}
+              onDeleteRow={handleDeleteRow}
+              onClearAll={handleResetAll}
+              isActiveStep={activeStep === 2}
+              duplicateCourses={duplicateCourses}
+            />
+            )}
+
+            {/* Cột phải (>=1024px sticky khi mở; ẩn vào dải trên khi thu gọn) */}
+            <aside className="gpa-rail" id="gpa-result-panel" aria-label="Kết quả GPA và quy đổi điểm">
+              <section
+                className={`dash-card study-gpa-result gpa-step-card gpa-result-card ${activeStep === 3 ? "is-active" : ""}`}
+                aria-labelledby="gpa-step-3-title"
+              >
+                <span
+                  className={`gpa-step-tag ${activeStep === 3 ? "is-active" : ""}`}
+                >
+                  3 · TÍNH &amp; LƯU
+                </span>
+
+                <div className="gpa-result-head-row">
+                  <h2 id="gpa-step-3-title" className="dash-card-title">
+                    <Calculator size={18} strokeWidth={2.5} aria-hidden="true" />
+                    Kết quả GPA
+                  </h2>
+                  <button
+                    type="button"
+                    className="dash-btn dash-btn--sm gpa-btn gpa-collapse-btn"
+                    aria-expanded={!cardCollapsed}
+                    aria-controls="gpa-result-panel"
+                    onClick={toggleCardCollapsed}
+                  >
+                    Thu gọn
+                    <ChevronUp size={14} strokeWidth={2.5} aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="gpa-result-hero">
+                  <div className="gpa-result-kicker">GPA thang 4.00</div>
+                  <div className="gpa-result-score">
+                    <strong>
+                      {gpaResult ? gpaResult.gpa.toFixed(2) : "—"}
+                    </strong>
+                    <small>/ 4.00</small>
+                  </div>
+                  <p className="gpa-result-stats">
+                    {gpaResult
+                      ? `${gpaResult.courseCount} môn · ${gpaResult.totalCredits} TC`
+                      : `${rows.length} môn trong danh sách`}
+                  </p>
+                </div>
+
+                {isResultStale && gpaResult && (
+                  <p role="status" className="gpa-result-stale">
+                    <AlertTriangle
+                      size={15}
+                      strokeWidth={2.5}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      Bảng điểm vừa thay đổi — nhấn &ldquo;Tính GPA&rdquo; để
+                      cập nhật kết quả mới.
+                    </span>
+                  </p>
+                )}
+
+                <div className="gpa-result-actions">
+                  <button
+                    type="button"
+                    className="dash-btn dash-btn--primary gpa-btn gpa-btn--primary"
+                    onClick={handleCalculateGpa}
+                    disabled={calculating || saving || rows.length === 0}
+                    aria-busy={calculating}
+                  >
+                    <Calculator size={15} strokeWidth={2.5} aria-hidden="true" />
+                    {calculating ? "Đang tính..." : "Tính GPA"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="dash-btn gpa-btn gpa-btn--save"
+                    onClick={handleSaveSnapshot}
+                    disabled={saving || calculating || rows.length === 0}
+                    aria-busy={saving}
+                  >
+                    <Save size={15} strokeWidth={2.5} aria-hidden="true" />
+                    {saving ? "Đang lưu..." : "Lưu bảng điểm"}
+                  </button>
+                </div>
+
+                {saveNotice && (
+                  <div role="status" className="gpa-banner gpa-banner--success">
+                    <CheckCircle2
+                      size={15}
+                      strokeWidth={2.5}
+                      aria-hidden="true"
+                    />
+                    <span>{saveNotice}</span>
+                  </div>
+                )}
+
+                {(saveError || gpaError) &&
+                  (() => {
+                    const activeError = saveError ?? gpaError ?? "";
+                    const lines = activeError.split("\n").filter(Boolean);
+                    return (
+                      <div role="alert" className="gpa-banner gpa-banner--error">
+                        <AlertCircle
+                          size={15}
+                          strokeWidth={2.5}
+                          aria-hidden="true"
+                        />
+                        {lines.length > 1 ? (
+                          <ul className="gpa-banner-list">
+                            {lines.map((line, idx) => (
+                              <li key={idx}>{line}</li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <span>{activeError}</span>
+                        )}
+                      </div>
+                    );
+                  })()}
+
+                {/* Mục tiêu GPA gọn (dùng đúng công thức GpaTargetCard) */}
+                <div className="gpa-goal-box">
+                  <div className="gpa-goal-head">
+                    <label
+                      htmlFor="gpa-target-input"
+                      className="gpa-goal-label"
+                    >
+                      <Target size={15} strokeWidth={2.5} aria-hidden="true" />
+                      Mục tiêu GPA
+                    </label>
+                    <input
+                      id="gpa-target-input"
+                      type="number"
+                      min={2.0}
+                      max={4.0}
+                      step={0.05}
+                      className="gpa-goal-input"
+                      value={targetGpa}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setTargetGpa(
+                          Math.max(
+                            0,
+                            Math.min(4, Number.isNaN(val) ? 3.2 : val),
+                          ),
+                        );
+                      }}
+                    />
+                  </div>
+                  {targetAdvice ? (
+                    <p
+                      className={`gpa-goal-hint ${targetAdvice.isWarn ? "gpa-goal-hint--warn" : "gpa-goal-hint--ok"}`}
+                    >
+                      {targetAdvice.shortHint}
+                    </p>
                   ) : (
-                    <span>{activeError}</span>
+                    <p className="gpa-goal-hint">
+                      Điền đủ tín chỉ (1–10) rồi bấm <strong>Tính GPA</strong>{" "}
+                      để xem điểm cần đạt cho mục tiêu {targetGpa.toFixed(2)}.
+                    </p>
                   )}
                 </div>
-              );
-            })()}
-          </section>
+              </section>
 
-          {/* Bảng tham chiếu thang quy đổi điểm */}
-          <section className="dash-card">
-            <h3 className="dash-card-title" style={{ marginBottom: 12 }}>
-              Thang quy đổi điểm hệ 10 sang điểm chữ & hệ 4
-            </h3>
-            <div className="dash-chip-group">
-              {GPA_REFERENCE_RULES.map((rule) => (
-                <span key={rule.letter} className="study-grade-rule">
-                  <strong className="dash-badge study-letter-grade">{rule.letter}</strong>
-                  <span>≥ {rule.minScore10.toFixed(1)} → {rule.score4.toFixed(1)}</span>
-                </span>
-              ))}
-            </div>
-          </section>
+              {/* Khối gập mặc định đóng: Quy đổi điểm */}
+              <details className="gpa-rules-details">
+                <summary className="gpa-rules-summary">
+                  <span>Quy đổi điểm</span>
+                  <ChevronDown
+                    size={17}
+                    strokeWidth={2.6}
+                    className="gpa-rules-chevron"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <div className="gpa-rules-grid">
+                  {GPA_REFERENCE_RULES.map((rule) => (
+                    <span key={rule.letter} className="gpa-rule-item">
+                      <strong
+                        className={`gpa-grade-chip gpa-grade-chip--${getLetterGradeTier(rule.letter)}`}
+                      >
+                        {rule.letter}
+                      </strong>
+                      <span>
+                        ≥ {rule.minScore10.toFixed(1)} → {rule.score4.toFixed(1)}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              </details>
+            </aside>
+          </div>
         </div>
       </main>
+
+      {/* Thanh cố định ở đáy điện thoại (<768px) */}
+      <div
+        className="gpa-mobile-bar"
+        role="region"
+        aria-label="Thanh thao tác nhanh GPA"
+      >
+        <div className="gpa-mobile-bar-score">
+          <span>{isResultStale && gpaResult ? "GPA cũ" : "GPA"}</span>
+          <strong>{gpaResult ? gpaResult.gpa.toFixed(2) : "—"}</strong>
+        </div>
+        <div className="gpa-mobile-bar-acts">
+          <button
+            type="button"
+            className="dash-btn dash-btn--primary gpa-btn gpa-btn--primary"
+            onClick={handleCalculateGpa}
+            disabled={calculating || saving || rows.length === 0}
+            aria-busy={calculating}
+          >
+            {calculating ? "Đang tính..." : "Tính"}
+          </button>
+          <button
+            type="button"
+            className="dash-btn gpa-btn gpa-btn--save"
+            onClick={handleSaveSnapshot}
+            disabled={saving || calculating || rows.length === 0}
+            aria-busy={saving}
+          >
+            {saving ? "Đang lưu..." : "Lưu"}
+          </button>
+        </div>
+      </div>
+
       <ScrollTopButton />
     </>
   );

@@ -20,7 +20,7 @@ interface AdminChartsProps {
 }
 
 const NEO_PALETTE = [
-  "var(--admin-crimson)",
+  "var(--admin-ink)",
   "var(--admin-c1)",
   "var(--admin-c3)",
   "var(--admin-c4)",

@@ -34,10 +34,19 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <AdminShell
-      fontClassName={`${beVietnamPro.variable} ${lora.variable}`}
-    >
-      {children}
-    </AdminShell>
+    <>
+      {/* Áp trạng thái thu gọn sidebar trước khi vẽ để không nháy sai trạng thái khi tải lại */}
+      <script
+        id="kma-admin-sidebar-init"
+        dangerouslySetInnerHTML={{
+          __html: `try{var s=localStorage.getItem("kma-sidebar-admin");var c=s==="1"||(s!=="0"&&matchMedia("(min-width: 1024px) and (max-width: 1279px)").matches);document.documentElement.dataset.adminSidebar=c?"collapsed":"expanded"}catch(e){}`,
+        }}
+      />
+      <AdminShell
+        fontClassName={`${beVietnamPro.variable} ${lora.variable}`}
+      >
+        {children}
+      </AdminShell>
+    </>
   );
 }
