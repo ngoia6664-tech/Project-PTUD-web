@@ -7,8 +7,7 @@ import {
 } from "../queries/scheduleQueries";
 //hàm lấy toàn bộ
 export async function getSchedulesControllers(req: Request, res: Response) {
-  // const user_id = res.locals.user.id
-  const user_id = Number(req.query.user_id);
+  const user_id = res.locals.user.id;
   try {
     const schedule = await getSchedules(user_id as number);
     res.status(200).json({
@@ -22,19 +21,10 @@ export async function getSchedulesControllers(req: Request, res: Response) {
   }
 }
 //hàm thêm
-type schedule = {
-  subject: string;
-  room: string;
-  start_period: number;
-  end_period: number;
-  day_of_week: number;
-  valid_from: Date;
-  valid_to: Date;
-  note?: string | undefined;
-};
+
 export async function addSchedulesControllers(req: Request, res: Response) {
-  const id = Number(req.query.user_id);
-  const data: schedule = req.body ?? {};
+  const user_id = res.locals.user.id;
+  const data = req.body ?? {};
   console.log(data);
   if (!data || typeof data !== "object") {
     res
@@ -43,8 +33,10 @@ export async function addSchedulesControllers(req: Request, res: Response) {
     return;
   }
   try {
-    const schedule = await addSchedules(id, data);
-    res.status(200).json({
+    const schedule = await addSchedules(user_id, {
+      ...data,
+    });
+    res.status(201).json({
       message: "Thêm lịch học thành công",
       ok: true,
       schedule: schedule,
@@ -63,8 +55,12 @@ export async function addSchedulesControllers(req: Request, res: Response) {
 }
 //hàm cập nhật
 export async function updateSchedulesControllers(req: Request, res: Response) {
-  const user_id = Number(req.query.user_id);
-  const id = Number(req.body.id) ?? undefined;
+  const user_id = res.locals.user.id;
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ message: "id không hợp lệ", ok: false });
+    return;
+  }
   const data = req.body ?? {};
   console.log(`USER_ID: ${user_id} , ID:${id} , DATA:${data}`);
 
@@ -76,6 +72,10 @@ export async function updateSchedulesControllers(req: Request, res: Response) {
   }
   try {
     const schedule = await updateSchedules(id, user_id, data);
+    if (!schedule) {
+      res.status(404).json({ message: "Không tìm thấy lịch học", ok: false });
+      return;
+    }
     res.status(200).json({
       message: "Cập nhật dữ liệu thành công",
       ok: true,
@@ -88,12 +88,16 @@ export async function updateSchedulesControllers(req: Request, res: Response) {
 }
 //hàm xóa
 export async function deleteSchedulesControllers(req: Request, res: Response) {
-  const user_id = Number(req.query.user_id);
-  const id = Number(req.body.id) ?? undefined; // vì lấy id trong body nên là client phải gửi body , nên xử lí sao??
+  const user_id = res.locals.user.id;
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ message: "id không hợp lệ", ok: false });
+    return;
+  }
   try {
     const kq = await deleteSchedules(id, user_id);
     if (!kq) {
-      res.status(400).json({ message: "Không có lịch để xóa", ok: false });
+      res.status(404).json({ message: "Không có lịch để xóa", ok: false });
       return;
     }
     res.status(200).json({ message: "Xóa lịch thành công", ok: true, id: id }); // ban đầu em để 204 nhưng 204 mặc định gửi chuỗi rỗng
