@@ -41,6 +41,7 @@ export async function addSchedulesControllers(req: Request, res: Response) {
         ok: false,
         conflicts: conflicts,
       });
+      return;
     }
     const schedule = await addSchedules(user_id, data);
     res.status(201).json({
@@ -105,7 +106,7 @@ export async function deleteSchedulesControllers(req: Request, res: Response) {
   const user_id = res.locals.user.id;
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
-    res.status(409).json({ message: "id không hợp lệ", ok: false });
+    res.status(400).json({ message: "id không hợp lệ", ok: false });
     return;
   }
   try {
