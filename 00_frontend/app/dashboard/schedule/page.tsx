@@ -1,27 +1,39 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
+  AlertCircle,
   AlertTriangle,
   Calendar,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   Clock,
-  Info,
   List,
   MapPin,
   Plus,
   Timer,
 } from "lucide-react";
+import { ApiError } from "@/lib/api";
 import { foxyReact } from "@/lib/foxyReact";
+import {
+  createSchedule,
+  deleteSchedule,
+  getSchedules,
+  mapApiScheduleToEvent,
+  updateSchedule,
+  type ScheduleItemEvent,
+  type SchedulePayload,
+} from "@/lib/scheduleApi";
 import { pickNextScheduleClass } from "@/components/dashboard/NextClassCard";
 import StatsStrip, {
   type StatsStripItem,
 } from "@/components/dashboard/StatsStrip";
 import ScheduleWeekGrid from "@/components/dashboard/ScheduleWeekGrid";
 import ScheduleDayList from "@/components/dashboard/ScheduleDayList";
-import ScheduleEventForm from "@/components/dashboard/ScheduleEventForm";
+import ScheduleEventForm, {
+  type ScheduleWeekDayOption,
+} from "@/components/dashboard/ScheduleEventForm";
 import BottomSheet from "@/components/ui/BottomSheet";
 import FloatingActionButton from "@/components/ui/FloatingActionButton";
 import ScrollTopButton from "@/components/ui/ScrollTopButton";
@@ -31,25 +43,16 @@ import {
   ErrorState,
 } from "@/components/ui/DataStates";
 import KmaSegmentedTabs from "@/components/ui/KmaSegmentedTabs";
-import KmaSelect from "@/components/ui/KmaSelect";
 import { useDemoState } from "@/components/ui/useDemoState";
-import {
-  MOCK_OVERVIEW_RESPONSE,
-  MOCK_SCHEDULE_RESPONSE,
-  WEEK_DAYS,
-  type ScheduleEvent,
-  type WeekDay,
-} from "@/lib/mock/dashboard";
-import { MOCK_ADMIN_NOTICES_RESPONSE } from "@/lib/mock/admin";
+import { WEEK_DAYS, type WeekDay } from "@/lib/mock/dashboard";
 import "@/components/dashboard/schedule-pixel.css";
 
 /**
- * Trang Lịch học (/dashboard/schedule) theo phong cách Neo-brutalism:
- * - Tiêu đề 1 dòng kèm Tuần trước / Hôm nay / Tuần sau + nhãn "Dữ liệu mẫu".
- * - Dải 4 số liệu dùng chung StatsStrip (Buổi tuần này, Giờ học, Ca tiếp theo, Trùng giờ).
- * - Thanh chọn học kỳ, Tuần/Ngày, chú giải 4 màu loại buổi, nút "+ Thêm buổi học".
- * - Dải 5 ngày T2–T6 phía trên lưới thay cho panel "Tuần này".
- * - Lưới tuần / Danh sách ngày + cột phải cố định >=1280px (Thẻ Ca tiếp theo + Form + Cảnh báo trùng).
+ * Trang Lịch học (/dashboard/schedule) nối với backend thật (/api/schedules):
+ * - Tải danh sách lịch từ GET /schedules khi vào trang (có trạng thái đang tải, lỗi + thử lại, rỗng).
+ * - Lọc lịch đang có hiệu lực theo tuần đang xem bằng so sánh chuỗi YYYY-MM-DD (valid_from <= ngày <= valid_to).
+ * - Thêm / Sửa / Xóa qua POST / PUT / DELETE /schedules và cập nhật giao diện ngay lập tức.
+ * - Hiển thị lỗi 400 ngay dưới từng trường trong form; lỗi 401 tự chuyển về /login qua apiFetch.
  */
 
 function subscribeToClock(onChange: () => void) {
@@ -80,17 +83,59 @@ function makeMediaStore(query: string) {
 const mobileStore = makeMediaStore("(max-width: 767px)");
 const desktopSplitStore = makeMediaStore("(min-width: 1280px)");
 
-function getScheduleWeekDays(weekNumber: number) {
-  const [day, month] = WEEK_DAYS[0].dateHint.split("/").map(Number);
-  const year = Number(MOCK_SCHEDULE_RESPONSE.fetchedAt.slice(0, 4));
+function toLocalYmd(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function toDayMonthHint(date: Date): string {
+  const d = String(date.getDate()).padStart(2, "0");
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  return `${d}/${m}`;
+}
+
+function getIsoWeekNumber(date: Date): number {
+  const tmp = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const dayNum = tmp.getDay() || 7;
+  tmp.setDate(tmp.getDate() + 4 - dayNum);
+  const yearStart = new Date(tmp.getFullYear(), 0, 1);
+  return Math.ceil(((tmp.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
+}
+
+function getScheduleWeekDays(
+  now: Date | null,
+  weekOffset: number,
+): ScheduleWeekDayOption[] {
+  if (!now) {
+    return WEEK_DAYS.map((item) => ({
+      day: item.day,
+      label: item.label,
+      short: item.short,
+      dateHint: "--/--",
+      iso: "",
+    }));
+  }
+
+  const monday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() - ((now.getDay() + 6) % 7) + weekOffset * 7,
+  );
+
   return WEEK_DAYS.map((item, index) => {
-    const date = new Date(year, month - 1, day + (weekNumber - 12) * 7 + index);
-    const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    const date = new Date(
+      monday.getFullYear(),
+      monday.getMonth(),
+      monday.getDate() + index,
+    );
     return {
-      ...item,
-      date,
-      iso,
-      dateHint: `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}`,
+      day: item.day,
+      label: item.label,
+      short: item.short,
+      iso: toLocalYmd(date),
+      dateHint: toDayMonthHint(date),
     };
   });
 }
@@ -100,7 +145,7 @@ function parseMinutes(hhmm: string): number {
   return (h || 0) * 60 + (m || 0);
 }
 
-function findConflicts(events: ScheduleEvent[]): {
+function findConflicts(events: ScheduleItemEvent[]): {
   conflictIds: Set<string>;
   messages: string[];
 } {
@@ -128,17 +173,22 @@ function findConflicts(events: ScheduleEvent[]): {
 
 export default function DashboardSchedulePage() {
   const { demoMode, retryDemo } = useDemoState();
-  const [events, setEvents] = useState<ScheduleEvent[]>(
-    MOCK_SCHEDULE_RESPONSE.data,
-  );
+  const [events, setEvents] = useState<ScheduleItemEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
+
   const [selectedViewMode, setViewMode] = useState<"week" | "day" | null>(null);
-  const [semester, setSemester] = useState("current");
   const [selectedDay, setSelectedDay] = useState<WeekDay>(2);
   const [highlightedDay, setHighlightedDay] = useState<WeekDay | undefined>(
     undefined,
   );
-  const [weekNumber, setWeekNumber] = useState(12);
-  const [editingEvent, setEditingEvent] = useState<ScheduleEvent | null>(null);
+  const [weekOffset, setWeekOffset] = useState(0);
+  const [editingEvent, setEditingEvent] = useState<ScheduleItemEvent | null>(
+    null,
+  );
   const [formOpen, setFormOpen] = useState(false);
 
   const isMobile = useSyncExternalStore(
@@ -164,52 +214,75 @@ export default function DashboardSchedulePage() {
     [currentMinute],
   );
 
-  // Ngày phụ thuộc đồng hồ/múi giờ: chỉ hiển thị sau khi mount để SSR và client khớp nhau.
+  useEffect(() => {
+    let active = true;
+
+    getSchedules()
+      .then((items) => {
+        if (!active) return;
+        setEvents(items.map(mapApiScheduleToEvent));
+        setLoadError(null);
+        setLoading(false);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        if (err instanceof ApiError && err.status === 401) {
+          return;
+        }
+        setLoadError(
+          err instanceof Error && err.message
+            ? err.message
+            : "Không thể tải thời khóa biểu từ máy chủ. Vui lòng thử lại.",
+        );
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [reloadTick]);
+
   const weekDays = useMemo(
-    () =>
-      getScheduleWeekDays(weekNumber).map((d) =>
-        now ? d : { ...d, dateHint: "--/--" },
-      ),
-    [weekNumber, now],
+    () => getScheduleWeekDays(now, weekOffset),
+    [now, weekOffset],
   );
 
   const weekRange = `${weekDays[0].dateHint} – ${weekDays[weekDays.length - 1].dateHint}`;
-  const today = now
-    ? weekDays.find((day) => day.date.toDateString() === now.toDateString())?.day
+  const todayIso = now ? toLocalYmd(now) : "";
+  const today = todayIso
+    ? weekDays.find((day) => day.iso === todayIso)?.day
     : undefined;
 
-  const isLoading = demoMode === "loading";
-  const isError = demoMode === "error";
-  const isEmpty = demoMode === "empty";
-  const activeEvents = useMemo(
-    () => (isLoading || isError || isEmpty ? [] : events),
-    [isLoading, isError, isEmpty, events],
-  );
+  const displayWeekNumber = useMemo(() => {
+    if (!now) return null;
+    const monday = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - ((now.getDay() + 6) % 7) + weekOffset * 7,
+    );
+    return getIsoWeekNumber(monday);
+  }, [now, weekOffset]);
+
+  const isLoading = demoMode === "loading" || (demoMode === "normal" && loading);
+  const isError =
+    demoMode === "error" || (demoMode === "normal" && loadError !== null);
+  const isDemoEmpty = demoMode === "empty";
+
+  // Lọc lịch có hiệu lực trong tuần đang xem (so sánh chuỗi YYYY-MM-DD, không dùng new Date)
+  const activeEvents = useMemo(() => {
+    if (isLoading || isError || isDemoEmpty) return [];
+    if (!now) return [];
+    return events.filter((ev) => {
+      const dayEntry = weekDays.find((d) => d.day === ev.dayOfWeek);
+      if (!dayEntry || !dayEntry.iso) return false;
+      return ev.validFrom <= dayEntry.iso && dayEntry.iso <= ev.validTo;
+    });
+  }, [isLoading, isError, isDemoEmpty, now, events, weekDays]);
 
   const { conflictIds, messages } = useMemo(
     () => findConflicts(activeEvents),
     [activeEvents],
   );
-
-  const classNotice = MOCK_ADMIN_NOTICES_RESPONSE.data[0];
-
-  // Khớp buổi học tương ứng với thông báo dạy bù (nếu trùng môn & đúng ngày trong tuần)
-  const makeupEventIds = useMemo(() => {
-    const ids = new Set<string>();
-    if (!classNotice || classNotice.noticeType !== "day-bu") return ids;
-    const noticeCourse = classNotice.courseName.trim().toLowerCase();
-    for (const ev of activeEvents) {
-      const dayEntry = weekDays.find((d) => d.day === ev.dayOfWeek);
-      if (
-        dayEntry &&
-        dayEntry.iso === classNotice.effectiveDate &&
-        ev.courseName.trim().toLowerCase() === noticeCourse
-      ) {
-        ids.add(ev.id);
-      }
-    }
-    return ids;
-  }, [activeEvents, classNotice, weekDays]);
 
   const totalStudyStats = useMemo(() => {
     let mins = 0;
@@ -223,7 +296,7 @@ export default function DashboardSchedulePage() {
     return { hours, periods };
   }, [activeEvents]);
 
-  const isCurrentWeek = weekNumber === 12;
+  const isCurrentWeek = weekOffset === 0;
   const nextClassPick = useMemo(
     () =>
       isCurrentWeek && now
@@ -232,11 +305,17 @@ export default function DashboardSchedulePage() {
     [activeEvents, isCurrentWeek, now],
   );
 
+  const weekTagLabel = isCurrentWeek
+    ? "TUẦN NÀY"
+    : displayWeekNumber !== null
+      ? `TUẦN ${displayWeekNumber}`
+      : "TUẦN";
+
   const statsItems: StatsStripItem[] = [
     {
       id: "sessions",
       label: "Buổi tuần này",
-      tag: `TUẦN ${weekNumber}`,
+      tag: weekTagLabel,
       value: isError ? "—" : activeEvents.length,
       sub: isError ? undefined : `${totalStudyStats.periods} tiết học`,
       icon: <CalendarDays size={14} strokeWidth={2.5} aria-hidden="true" />,
@@ -262,7 +341,9 @@ export default function DashboardSchedulePage() {
           : nextClassPick.ev.startTime,
       sub:
         !isError && now && isCurrentWeek && nextClassPick.ev
-          ? `${nextClassPick.countdown} · ${nextClassPick.ev.room}`
+          ? nextClassPick.ev.room
+            ? `${nextClassPick.countdown} · ${nextClassPick.ev.room}`
+            : nextClassPick.countdown
           : undefined,
       icon: <Timer size={14} strokeWidth={2.5} aria-hidden="true" />,
       tone: "c3",
@@ -281,6 +362,16 @@ export default function DashboardSchedulePage() {
       tagAlt: true,
     },
   ];
+
+  function handleRetry() {
+    if (demoMode !== "normal") {
+      retryDemo();
+      return;
+    }
+    setLoading(true);
+    setLoadError(null);
+    setReloadTick((t) => t + 1);
+  }
 
   function handleSelectDayTile(day: WeekDay) {
     setSelectedDay(day);
@@ -315,41 +406,82 @@ export default function DashboardSchedulePage() {
     input?.focus();
   }
 
-  function handleSaveEvent(saved: ScheduleEvent) {
-    setEvents((prev) => {
-      const exists = prev.some((item) => item.id === saved.id);
-      if (exists) {
-        return prev.map((item) => (item.id === saved.id ? saved : item));
-      }
-      return [...prev, saved];
-    });
-    foxyReact(
-      "success",
-      editingEvent ? "Đã cập nhật sự kiện!" : "Đã thêm sự kiện!",
-    );
-    setEditingEvent(null);
-    setFormOpen(false);
+  async function handleSaveSchedule(payload: SchedulePayload) {
+    setActionError(null);
+
+    if (editingEvent) {
+      const updated = await updateSchedule(editingEvent.apiId, payload);
+      const mapped = mapApiScheduleToEvent(updated);
+      setEvents((prev) =>
+        prev.map((item) => (item.id === mapped.id ? mapped : item)),
+      );
+      foxyReact("success", "Đã cập nhật buổi học!");
+      setEditingEvent(null);
+      setFormOpen(false);
+    } else {
+      const created = await createSchedule(payload);
+      const mapped = mapApiScheduleToEvent(created);
+      setEvents((prev) => [...prev, mapped]);
+      foxyReact("success", "Đã thêm buổi học!");
+      setFormOpen(false);
+    }
   }
 
-  function handleEdit(ev: ScheduleEvent) {
-    if (ev.source !== "personal") return;
+  function handleEdit(ev: ScheduleItemEvent) {
+    setActionError(null);
     setEditingEvent(ev);
-    if (isMobile) setFormOpen(true);
+    if (isMobile) {
+      setFormOpen(true);
+      return;
+    }
+    const input = document.getElementById("schedule-event-title");
+    input?.scrollIntoView({ behavior: "smooth", block: "center" });
+    input?.focus();
   }
 
-  function handleDelete(id: string) {
-    setEvents((prev) => prev.filter((item) => item.id !== id));
-    foxyReact("success", "Đã xóa sự kiện.");
-    if (editingEvent?.id === id) setEditingEvent(null);
+  async function handleDelete(id: string) {
+    if (deletingId === id) return;
+    setActionError(null);
+    setDeletingId(id);
+
+    try {
+      await deleteSchedule(id);
+      setEvents((prev) => prev.filter((item) => item.id !== id));
+      foxyReact("success", "Đã xóa buổi học.");
+      if (editingEvent?.id === id) {
+        setEditingEvent(null);
+      }
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        return;
+      }
+      setActionError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Không thể xóa buổi học. Vui lòng thử lại.",
+      );
+      foxyReact("error", "Không thể xóa buổi học.");
+    } finally {
+      setDeletingId(null);
+    }
   }
+
+  const defaultValidFrom = weekDays[0]?.iso ?? "";
+  const defaultValidTo = weekDays[weekDays.length - 1]?.iso ?? "";
 
   const eventForm = (
     <ScheduleEventForm
       weekDays={weekDays}
-      key={editingEvent?.id ?? "create"}
+      key={
+        editingEvent
+          ? `edit-${editingEvent.id}`
+          : `create-${defaultValidFrom}`
+      }
       initialEvent={editingEvent}
       existingEvents={events}
-      onSubmit={handleSaveEvent}
+      defaultValidFrom={defaultValidFrom}
+      defaultValidTo={defaultValidTo}
+      onSubmit={handleSaveSchedule}
       onCancelEdit={() => {
         setEditingEvent(null);
         setFormOpen(false);
@@ -378,31 +510,38 @@ export default function DashboardSchedulePage() {
           {!now
             ? "Đang cập nhật thời gian…"
             : !isCurrentWeek
-              ? `Đang xem Tuần ${weekNumber} (quay lại Tuần 12 để xem ca sắp tới).`
+              ? "Đang xem tuần khác (bấm Hôm nay để xem ca sắp tới trong tuần này)."
               : "Không còn ca học nào sắp tới trong tuần."}
         </p>
       ) : (
         <div className="sp-next-body">
-          <strong className="sp-next-course">{nextClassPick.ev.courseName}</strong>
+          <strong className="sp-next-course">
+            {nextClassPick.ev.courseName}
+          </strong>
           <div className="sp-next-meta">
             <span>
               <Clock size={13} aria-hidden="true" />
               {nextClassPick.ev.startTime} – {nextClassPick.ev.endTime}
             </span>
-            <span>
-              <MapPin size={13} aria-hidden="true" />
-              {nextClassPick.ev.room}
-            </span>
+            {nextClassPick.ev.room && (
+              <span>
+                <MapPin size={13} aria-hidden="true" />
+                {nextClassPick.ev.room}
+              </span>
+            )}
           </div>
         </div>
       )}
     </section>
   );
 
+  const hasNoEventsAtAll = isDemoEmpty || events.length === 0;
+  const hasNoEventsThisWeek = !hasNoEventsAtAll && activeEvents.length === 0;
+
   return (
     <main className="dash-main pg-schedule">
       <div className="sp-stack">
-        {/* Tiêu đề 1 dòng thay thế ScheduleHero */}
+        {/* Tiêu đề 1 dòng + điều hướng tuần */}
         <header className="sp-header">
           <div className="sp-header-left">
             <h1 className="dash-title-plate">
@@ -411,19 +550,25 @@ export default function DashboardSchedulePage() {
               </span>
               <span className="dash-title-plate-text">Lịch học</span>
             </h1>
-            <span className="sp-header-sep" aria-hidden="true">·</span>
-            <span className="sp-header-week">
-              Tuần {weekNumber} · {weekRange}
+            <span className="sp-header-sep" aria-hidden="true">
+              ·
             </span>
-            <span className="sp-sample-chip">Dữ liệu mẫu</span>
+            <span className="sp-header-week">
+              {displayWeekNumber !== null
+                ? `Tuần ${displayWeekNumber} · ${weekRange}`
+                : weekRange}
+            </span>
           </div>
 
-          <div className="sp-week-nav" role="group" aria-label="Điều hướng tuần học">
+          <div
+            className="sp-week-nav"
+            role="group"
+            aria-label="Điều hướng tuần học"
+          >
             <button
               type="button"
               className="sp-nav-btn"
-              onClick={() => setWeekNumber((w) => Math.max(1, w - 1))}
-              disabled={weekNumber <= 1}
+              onClick={() => setWeekOffset((w) => w - 1)}
             >
               <ChevronLeft size={15} strokeWidth={2.6} aria-hidden="true" />
               <span>Tuần trước</span>
@@ -432,9 +577,14 @@ export default function DashboardSchedulePage() {
               type="button"
               className="sp-nav-btn sp-nav-btn--today"
               onClick={() => {
-                setWeekNumber(12);
-                setSelectedDay(today ?? 2);
-                setHighlightedDay(today ?? 2);
+                setWeekOffset(0);
+                const nowDow = now
+                  ? ((now.getDay() === 0 ? 7 : now.getDay()) + 1)
+                  : 2;
+                const safeDay: WeekDay =
+                  nowDow >= 2 && nowDow <= 6 ? (nowDow as WeekDay) : 2;
+                setSelectedDay(safeDay);
+                setHighlightedDay(safeDay);
               }}
             >
               Hôm nay
@@ -442,8 +592,7 @@ export default function DashboardSchedulePage() {
             <button
               type="button"
               className="sp-nav-btn"
-              onClick={() => setWeekNumber((w) => Math.min(20, w + 1))}
-              disabled={weekNumber >= 20}
+              onClick={() => setWeekOffset((w) => w + 1)}
             >
               <span>Tuần sau</span>
               <ChevronRight size={15} strokeWidth={2.6} aria-hidden="true" />
@@ -461,19 +610,7 @@ export default function DashboardSchedulePage() {
         {/* Dưới 1280px: thẻ Ca tiếp theo thu gọn 1 dòng dưới dải số liệu */}
         {!isDesktopSplit && !isLoading && !isError && nextClassCard}
 
-        {/* Thông báo nghỉ / dạy bù / đổi phòng (giữ nguyên khi không khớp ô buổi cụ thể) */}
-        {classNotice && now && makeupEventIds.size === 0 && (
-          <div role="note" className="sp-notice">
-            <Info size={17} strokeWidth={2.4} aria-hidden="true" />
-            <span>
-              <strong>Thông báo lớp {classNotice.classCode}:</strong>{" "}
-              {classNotice.courseName} ({classNotice.effectiveDate}) —{" "}
-              {classNotice.content}
-            </span>
-          </div>
-        )}
-
-        {/* Thanh công cụ: Học kỳ, Tuần/Ngày, chú giải 4 màu, nút + Thêm */}
+        {/* Thanh công cụ: Tuần/Ngày + nút + Thêm */}
         <div className="sp-toolbar">
           <div
             className="sp-toolbar-left"
@@ -502,27 +639,15 @@ export default function DashboardSchedulePage() {
                   ? 0
                   : event.key === "End"
                     ? tabs.length - 1
-                    : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) %
+                    : (index +
+                        (event.key === "ArrowRight" ? 1 : -1) +
+                        tabs.length) %
                       tabs.length;
               event.preventDefault();
               tabs[next]?.focus();
               tabs[next]?.click();
             }}
           >
-            <KmaSelect
-              className="sp-semester"
-              ariaLabel="Chọn học kỳ"
-              value={semester}
-              onChange={setSemester}
-              options={[
-                {
-                  value: "current",
-                  label: MOCK_OVERVIEW_RESPONSE.data.currentSemester,
-                },
-                { value: "hk2-2526", label: "Học kỳ 2 (2025 – 2026)" },
-              ]}
-            />
-
             <KmaSegmentedTabs
               ariaLabel="Chọn chế độ xem thời khóa biểu"
               value={viewMode}
@@ -555,163 +680,220 @@ export default function DashboardSchedulePage() {
         {/* Chú giải 4 màu loại buổi ngay dưới thanh công cụ */}
         <div className="sp-legend" aria-label="Chú giải màu loại buổi học">
           <span className="sp-legend-item">
-            <span className="sp-legend-swatch sp-type-class" aria-hidden="true" />
+            <span
+              className="sp-legend-swatch sp-type-class"
+              aria-hidden="true"
+            />
             Lớp
           </span>
           <span className="sp-legend-item">
-            <span className="sp-legend-swatch sp-type-lab" aria-hidden="true" />
+            <span
+              className="sp-legend-swatch sp-type-lab"
+              aria-hidden="true"
+            />
             Thực hành
           </span>
           <span className="sp-legend-item">
-            <span className="sp-legend-swatch sp-type-self" aria-hidden="true" />
+            <span
+              className="sp-legend-swatch sp-type-self"
+              aria-hidden="true"
+            />
             Tự học
           </span>
           <span className="sp-legend-item">
-            <span className="sp-legend-swatch sp-type-personal" aria-hidden="true" />
+            <span
+              className="sp-legend-swatch sp-type-personal"
+              aria-hidden="true"
+            />
             Cá nhân
           </span>
         </div>
+
+        {actionError && (
+          <div className="sp-action-error" role="alert">
+            <AlertCircle size={16} style={{ flex: "none", marginTop: 1 }} />
+            <span>{actionError}</span>
+          </div>
+        )}
 
         {isLoading ? (
           <DataSkeleton variant="schedule" count={4} />
         ) : isError ? (
           <ErrorState
             title="Không thể tải thời khóa biểu"
-            message="Không thể đồng bộ lịch học từ cổng đào tạo. Vui lòng thử lại."
-            onRetry={retryDemo}
-          />
-        ) : isEmpty ? (
-          <EmptyState
-            title="Tuần này chưa có buổi học"
-            description="Bạn có thể thêm buổi tự học cá nhân hoặc chuyển sang tuần học khác."
-            actionLabel="Xem lại lịch mặc định"
-            onAction={retryDemo}
+            message={
+              loadError ??
+              "Không thể đồng bộ lịch học từ máy chủ. Vui lòng thử lại."
+            }
+            onRetry={handleRetry}
           />
         ) : (
           <div className="dash-schedule-layout">
             <div className="sp-main-col">
-              {/* Dải 5 ngày T2–T6 phía trên lưới (thay cho panel Tuần này ở cột phải) */}
-              <div
-                className="sp-day-strip"
-                role="group"
-                aria-label="Chọn nhanh thứ Hai đến thứ Sáu"
-              >
-                {weekDays.map((d) => {
-                  const dayEvents = activeEvents.filter(
-                    (ev) => ev.dayOfWeek === d.day,
-                  );
-                  const kinds = [...new Set(dayEvents.map((ev) => ev.eventType))];
-                  const isToday = d.day === today;
-                  const isSelected = selectedDay === d.day;
+              {hasNoEventsAtAll ? (
+                <EmptyState
+                  title="Chưa có lịch học nào"
+                  description="Bạn chưa có buổi học nào được lưu. Hãy thêm buổi học đầu tiên để bắt đầu quản lý thời khóa biểu."
+                  actionLabel={
+                    isDemoEmpty ? "Xem lại lịch hiện tại" : "Thêm buổi học"
+                  }
+                  onAction={isDemoEmpty ? retryDemo : focusEventForm}
+                />
+              ) : (
+                <>
+                  {/* Dải 5 ngày T2–T6 phía trên lưới */}
+                  <div
+                    className="sp-day-strip"
+                    role="group"
+                    aria-label="Chọn nhanh thứ Hai đến thứ Sáu"
+                  >
+                    {weekDays.map((d) => {
+                      const dayEvents = activeEvents.filter(
+                        (ev) => ev.dayOfWeek === d.day,
+                      );
+                      const kinds = [
+                        ...new Set(dayEvents.map((ev) => ev.eventType)),
+                      ];
+                      const isToday = d.day === today;
+                      const isSelected = selectedDay === d.day;
 
-                  return (
-                    <button
-                      key={d.day}
-                      type="button"
-                      className={`sp-day-tile ${isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""}`}
-                      aria-pressed={isSelected}
-                      aria-current={isToday ? "date" : undefined}
-                      aria-label={`${d.label} ${d.dateHint}, ${dayEvents.length} buổi${isToday ? ", hôm nay" : ""}`}
-                      onClick={() => handleSelectDayTile(d.day)}
-                    >
-                      <span className="sp-day-tile-top">
-                        <strong>{d.short}</strong>
-                        <small>{d.dateHint}</small>
-                      </span>
-                      <span className="sp-day-tile-count">
-                        {dayEvents.length > 0 ? `${dayEvents.length} buổi` : "Trống"}
-                      </span>
-                      <span className="sp-day-tile-dots" aria-hidden="true">
-                        {kinds.map((k) => (
-                          <span key={k} className={`sp-dot sp-type-${k}`} />
-                        ))}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                      return (
+                        <button
+                          key={d.day}
+                          type="button"
+                          className={`sp-day-tile ${isToday ? "is-today" : ""} ${isSelected ? "is-selected" : ""}`}
+                          aria-pressed={isSelected}
+                          aria-current={isToday ? "date" : undefined}
+                          aria-label={`${d.label} ${d.dateHint}, ${dayEvents.length} buổi${isToday ? ", hôm nay" : ""}`}
+                          onClick={() => handleSelectDayTile(d.day)}
+                        >
+                          <span className="sp-day-tile-top">
+                            <strong>{d.short}</strong>
+                            <small>{d.dateHint}</small>
+                          </span>
+                          <span className="sp-day-tile-count">
+                            {dayEvents.length > 0
+                              ? `${dayEvents.length} buổi`
+                              : "Trống"}
+                          </span>
+                          <span className="sp-day-tile-dots" aria-hidden="true">
+                            {kinds.map((k) => (
+                              <span key={k} className={`sp-dot sp-type-${k}`} />
+                            ))}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
 
-              {/* Khối lịch chính */}
-              <section className="dash-card sp-calendar">
-                <div className="dash-card-head">
-                  <h2 className="dash-card-title">
-                    <Calendar size={17} strokeWidth={2.5} aria-hidden="true" />
-                    {viewMode === "week"
-                      ? `Thời khóa biểu tuần ${weekNumber}`
-                      : `${weekDays.find((d) => d.day === selectedDay)?.label ?? "Lịch ngày"} (${weekDays.find((d) => d.day === selectedDay)?.dateHint ?? ""})`}
-                  </h2>
-                  <span className="sp-date-range">{weekRange}</span>
-                </div>
+                  {hasNoEventsThisWeek ? (
+                    <EmptyState
+                      title="Tuần này chưa có buổi học"
+                      description="Không có lịch học nào đang có hiệu lực trong tuần này. Bạn có thể chuyển sang tuần khác hoặc thêm buổi học mới."
+                      actionLabel="Thêm buổi học"
+                      onAction={focusEventForm}
+                    />
+                  ) : (
+                    /* Khối lịch chính */
+                    <section className="dash-card sp-calendar">
+                      <div className="dash-card-head">
+                        <h2 className="dash-card-title">
+                          <Calendar
+                            size={17}
+                            strokeWidth={2.5}
+                            aria-hidden="true"
+                          />
+                          {viewMode === "week"
+                            ? displayWeekNumber !== null
+                              ? `Thời khóa biểu tuần ${displayWeekNumber}`
+                              : "Thời khóa biểu tuần"
+                            : `${weekDays.find((d) => d.day === selectedDay)?.label ?? "Lịch ngày"} (${weekDays.find((d) => d.day === selectedDay)?.dateHint ?? ""})`}
+                        </h2>
+                        <span className="sp-date-range">{weekRange}</span>
+                      </div>
 
-                {isMobile && viewMode === "week" ? (
-                  <div className="sp-mobile-week-groups">
-                    {weekDays.map((day) => (
-                      <section
-                        key={day.day}
-                        className={`sp-week-day-group${day.day === today ? " sp-week-day-group--today" : ""}`}
-                        aria-labelledby={`schedule-day-${day.day}`}
-                        aria-current={day.day === today ? "date" : undefined}
-                      >
-                        <h3 id={`schedule-day-${day.day}`}>
-                          {day.label} ({day.dateHint})
-                          {day.day === today && <span>Hôm nay</span>}
-                        </h3>
+                      {isMobile && viewMode === "week" ? (
+                        <div className="sp-mobile-week-groups">
+                          {weekDays.map((day) => (
+                            <section
+                              key={day.day}
+                              className={`sp-week-day-group${day.day === today ? " sp-week-day-group--today" : ""}`}
+                              aria-labelledby={`schedule-day-${day.day}`}
+                              aria-current={
+                                day.day === today ? "date" : undefined
+                              }
+                            >
+                              <h3 id={`schedule-day-${day.day}`}>
+                                {day.label} ({day.dateHint})
+                                {day.day === today && <span>Hôm nay</span>}
+                              </h3>
+                              <ScheduleDayList
+                                weekDays={weekDays}
+                                today={today}
+                                selectedDay={day.day}
+                                showDayPicker={false}
+                                onSelectDay={setSelectedDay}
+                                events={activeEvents}
+                                conflictIds={conflictIds}
+                                deletingId={deletingId}
+                                onEdit={handleEdit}
+                                onDelete={handleDelete}
+                              />
+                            </section>
+                          ))}
+                        </div>
+                      ) : viewMode === "week" ? (
+                        <ScheduleWeekGrid
+                          weekDays={weekDays}
+                          today={today}
+                          highlightedDay={highlightedDay}
+                          currentMinutes={
+                            now
+                              ? now.getHours() * 60 + now.getMinutes()
+                              : undefined
+                          }
+                          events={activeEvents}
+                          conflictIds={conflictIds}
+                          deletingId={deletingId}
+                          onEdit={handleEdit}
+                          onDelete={handleDelete}
+                        />
+                      ) : (
                         <ScheduleDayList
                           weekDays={weekDays}
                           today={today}
-                          selectedDay={day.day}
+                          selectedDay={selectedDay}
                           showDayPicker={false}
                           onSelectDay={setSelectedDay}
                           events={activeEvents}
                           conflictIds={conflictIds}
-                          makeupEventIds={makeupEventIds}
+                          deletingId={deletingId}
                           onEdit={handleEdit}
                           onDelete={handleDelete}
                         />
-                      </section>
-                    ))}
-                  </div>
-                ) : viewMode === "week" ? (
-                  <ScheduleWeekGrid
-                    weekDays={weekDays}
-                    today={today}
-                    highlightedDay={highlightedDay}
-                    currentMinutes={
-                      now ? now.getHours() * 60 + now.getMinutes() : undefined
-                    }
-                    events={activeEvents}
-                    conflictIds={conflictIds}
-                    makeupEventIds={makeupEventIds}
-                    onEdit={handleEdit}
-                    onDelete={handleDelete}
-                  />
-                ) : (
-                  <ScheduleDayList
-                    weekDays={weekDays}
-                    today={today}
-                    selectedDay={selectedDay}
-                    showDayPicker={false}
-                    onSelectDay={setSelectedDay}
-                    events={activeEvents}
-                    conflictIds={conflictIds}
-                    makeupEventIds={makeupEventIds}
-                    onEdit={handleEdit}
-                    onDelete={handleDelete}
-                  />
-                )}
-              </section>
+                      )}
+                    </section>
+                  )}
 
-              {/* Thẻ cảnh báo trùng giờ */}
-              {messages.length > 0 && (
-                <section className="dash-conflict-card" role="alert">
-                  <div className="sp-conflict-heading">
-                    <AlertTriangle size={18} strokeWidth={2.5} aria-hidden="true" />
-                    <strong>Cảnh báo xung đột lịch học ({messages.length})</strong>
-                  </div>
-                  {messages.map((msg) => (
-                    <p key={msg}>{msg}</p>
-                  ))}
-                </section>
+                  {/* Thẻ cảnh báo trùng giờ */}
+                  {messages.length > 0 && (
+                    <section className="dash-conflict-card" role="alert">
+                      <div className="sp-conflict-heading">
+                        <AlertTriangle
+                          size={18}
+                          strokeWidth={2.5}
+                          aria-hidden="true"
+                        />
+                        <strong>
+                          Cảnh báo xung đột lịch học ({messages.length})
+                        </strong>
+                      </div>
+                      {messages.map((msg) => (
+                        <p key={msg}>{msg}</p>
+                      ))}
+                    </section>
+                  )}
+                </>
               )}
             </div>
 

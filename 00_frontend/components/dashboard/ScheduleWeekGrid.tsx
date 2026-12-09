@@ -11,9 +11,11 @@ import {
 import {
   KMA_SHIFT_ROWS,
   WEEK_DAYS,
-  type ScheduleEvent,
   type WeekDay,
 } from "@/lib/mock/dashboard";
+import type { ScheduleItemEvent } from "@/lib/scheduleApi";
+
+const ACTIVE_SHIFT_ROWS = KMA_SHIFT_ROWS.filter((s) => s.endPeriod <= 12);
 
 /**
  * Lưới Thời khóa biểu tuần Thứ Hai – Thứ Sáu × 5 ca học KMA theo Ảnh 3.
@@ -27,10 +29,11 @@ interface ScheduleWeekGridProps {
   today?: WeekDay;
   highlightedDay?: WeekDay;
   currentMinutes?: number;
-  events: ScheduleEvent[];
+  events: ScheduleItemEvent[];
   conflictIds: Set<string>;
   makeupEventIds?: Set<string>;
-  onEdit: (event: ScheduleEvent) => void;
+  deletingId?: string | null;
+  onEdit: (event: ScheduleItemEvent) => void;
   onDelete: (id: string) => void;
 }
 
@@ -42,6 +45,7 @@ export default function ScheduleWeekGrid({
   events,
   conflictIds,
   makeupEventIds,
+  deletingId,
   onEdit,
   onDelete,
 }: ScheduleWeekGridProps) {
@@ -70,12 +74,12 @@ export default function ScheduleWeekGrid({
           </thead>
 
           <tbody>
-            {KMA_SHIFT_ROWS.map((shift, index) => {
+            {ACTIVE_SHIFT_ROWS.map((shift, index) => {
               const [startHour, startMinute] = shift.start.split(":").map(Number);
               const [endHour, endMinute] = shift.end.split(":").map(Number);
               const start = startHour * 60 + startMinute;
               const end = endHour * 60 + endMinute;
-              const nextShift = KMA_SHIFT_ROWS[index + 1];
+              const nextShift = ACTIVE_SHIFT_ROWS[index + 1];
               const [nextHour, nextMinute] = (nextShift?.start ?? shift.end).split(":").map(Number);
               // Breaks have no separate row: hold the marker at the previous shift's edge.
               const nextStart = nextHour * 60 + nextMinute;
@@ -153,6 +157,7 @@ export default function ScheduleWeekGrid({
                                         type="button"
                                         className="dash-mini-icon-btn"
                                         onClick={() => onDelete(ev.id)}
+                                        disabled={deletingId === ev.id}
                                         aria-label={`Xóa ${ev.courseName}`}
                                         title="Xóa"
                                       >
@@ -167,16 +172,18 @@ export default function ScheduleWeekGrid({
                                 {ev.courseName}
                               </strong>
 
-                              <span
-                                style={{
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: 4,
-                                }}
-                              >
-                                <MapPin size={11} />
-                                {ev.room}
-                              </span>
+                              {ev.room && (
+                                <span
+                                  style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 4,
+                                  }}
+                                >
+                                  <MapPin size={11} />
+                                  {ev.room}
+                                </span>
+                              )}
 
                               <span
                                 className="sp-time"
@@ -190,6 +197,12 @@ export default function ScheduleWeekGrid({
                                 {ev.startTime} – {ev.endTime}
                                 {ev.repeatWeekly && <Repeat size={10} />}
                               </span>
+
+                              {ev.note && (
+                                <span className="sp-note-line" title={ev.note}>
+                                  {ev.note}
+                                </span>
+                              )}
                             </div>
                           );
                         })
@@ -258,6 +271,7 @@ export default function ScheduleWeekGrid({
                               type="button"
                               className="dash-mini-icon-btn"
                               onClick={() => onDelete(ev.id)}
+                              disabled={deletingId === ev.id}
                               aria-label={`Xóa ${ev.courseName}`}
                             >
                               <Trash2 size={11} />
@@ -266,7 +280,9 @@ export default function ScheduleWeekGrid({
                         )}
                       </div>
                       <span>
-                        {ev.startTime} – {ev.endTime} • {ev.room} • {ev.lecturer}
+                        {ev.startTime} – {ev.endTime}
+                        {ev.room ? ` • ${ev.room}` : ""}
+                        {ev.note ? ` • ${ev.note}` : ""}
                       </span>
                     </div>
                   ))}

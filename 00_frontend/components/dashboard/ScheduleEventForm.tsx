@@ -1,143 +1,209 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, PlusSquare, Save } from "lucide-react";
+import { AlertCircle, AlertTriangle, PlusSquare, Save } from "lucide-react";
+import { ApiError } from "@/lib/api";
+import { KMA_PERIOD_SLOTS, type WeekDay } from "@/lib/mock/dashboard";
 import {
-  KMA_SHIFT_ROWS,
-  WEEK_DAYS,
-  type ScheduleEvent,
-  type ScheduleEventType,
-  type WeekDay,
-} from "@/lib/mock/dashboard";
+  extractScheduleFieldErrors,
+  type ScheduleDayOfWeek,
+  type ScheduleFieldErrors,
+  type ScheduleFieldName,
+  type ScheduleItemEvent,
+  type SchedulePayload,
+} from "@/lib/scheduleApi";
 
 /**
- * Form "Thêm sự kiện học tập cá nhân" đặt ở cột phải trang Lịch học theo Ảnh 3.
- * Hỗ trợ thêm mới và chỉnh sửa buổi học cá nhân, tùy chọn lặp hàng tuần và cảnh báo trùng giờ.
+ * Form thêm / chỉnh sửa buổi học nối trực tiếp với API /schedules.
+ * - Hỗ trợ chọn Thứ (2–6), Tiết bắt đầu/kết thúc (1–12), Hiệu lực từ/đến (YYYY-MM-DD), Phòng, Ghi chú.
+ * - Hiển thị cảnh báo trùng giờ và hiển thị lỗi 400 từ backend ngay dưới từng ô.
  */
 
+export interface ScheduleWeekDayOption {
+  day: WeekDay;
+  label: string;
+  short: string;
+  dateHint: string;
+  iso: string;
+}
+
 interface ScheduleEventFormProps {
-  weekDays?: typeof WEEK_DAYS;
-  initialEvent: ScheduleEvent | null;
-  existingEvents: ScheduleEvent[];
-  onSubmit: (event: ScheduleEvent) => void;
+  weekDays: ScheduleWeekDayOption[];
+  initialEvent: ScheduleItemEvent | null;
+  existingEvents: ScheduleItemEvent[];
+  defaultValidFrom: string;
+  defaultValidTo: string;
+  onSubmit: (payload: SchedulePayload) => Promise<void>;
   onCancelEdit: () => void;
 }
 
+const BACKEND_PERIOD_SLOTS = KMA_PERIOD_SLOTS.filter((p) => p.period <= 12);
+
 export default function ScheduleEventForm({
-  weekDays = WEEK_DAYS,
+  weekDays,
   initialEvent,
   existingEvents,
+  defaultValidFrom,
+  defaultValidTo,
   onSubmit,
   onCancelEdit,
 }: ScheduleEventFormProps) {
-  const [courseName, setCourseName] = useState(initialEvent?.courseName ?? "");
-  const [dayOfWeek, setDayOfWeek] = useState<WeekDay>(
-    initialEvent?.dayOfWeek ?? 2,
+  const [subject, setSubject] = useState(initialEvent?.courseName ?? "");
+  const [dayOfWeek, setDayOfWeek] = useState<ScheduleDayOfWeek>(
+    (initialEvent?.dayOfWeek as ScheduleDayOfWeek | undefined) ?? 2,
   );
-  const [shiftId, setShiftId] = useState<number>(() => {
-    if (!initialEvent) return 4;
-    return (
-      KMA_SHIFT_ROWS.find((s) => s.startPeriod === initialEvent.startPeriod)
-        ?.id ?? 4
-    );
-  });
-  const [eventType, setEventType] = useState<ScheduleEventType>(
-    initialEvent?.eventType ?? "self",
+  const [startPeriod, setStartPeriod] = useState<number>(
+    initialEvent?.startPeriod ?? 1,
   );
-  const [room, setRoom] = useState(initialEvent?.room ?? "Thư viện");
-  const [lecturer, setLecturer] = useState(
-    initialEvent?.lecturer ?? "Tự học cá nhân",
+  const [endPeriod, setEndPeriod] = useState<number>(
+    initialEvent?.endPeriod ?? 3,
   );
-  const [repeatWeekly, setRepeatWeekly] = useState(
-    initialEvent?.repeatWeekly ?? true,
+  const [validFrom, setValidFrom] = useState<string>(
+    initialEvent?.validFrom ?? defaultValidFrom,
   );
+  const [validTo, setValidTo] = useState<string>(
+    initialEvent?.validTo ?? defaultValidTo,
+  );
+  const [room, setRoom] = useState(initialEvent?.rawRoom ?? "");
+  const [note, setNote] = useState(initialEvent?.rawNote ?? "");
 
-  const selectedShift =
-    KMA_SHIFT_ROWS.find((s) => s.id === shiftId) ?? KMA_SHIFT_ROWS[0];
+  const [submitting, setSubmitting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<ScheduleFieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+
+  function clearFieldError(field: ScheduleFieldName) {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    if (formError) setFormError(null);
+  }
 
   const overlapping = existingEvents.filter((ev) => {
     if (initialEvent && ev.id === initialEvent.id) return false;
     if (ev.dayOfWeek !== dayOfWeek) return false;
-    return (
-      selectedShift.startPeriod <= ev.endPeriod &&
-      selectedShift.endPeriod >= ev.startPeriod
-    );
+    const periodOverlap =
+      startPeriod <= ev.endPeriod && endPeriod >= ev.startPeriod;
+    if (!periodOverlap) return false;
+    if (validFrom && validTo && ev.validFrom && ev.validTo) {
+      return validFrom <= ev.validTo && validTo >= ev.validFrom;
+    }
+    return true;
   });
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!courseName.trim()) return;
+    if (submitting) return;
 
-    const colorMap: Record<ScheduleEventType, string> = {
-      class: "var(--sp-class)",
-      lab: "var(--sp-lab)",
-      self: "var(--sp-self)",
-      personal: "var(--sp-personal)",
+    setSubmitting(true);
+    setFieldErrors({});
+    setFormError(null);
+
+    const payload: SchedulePayload = {
+      subject: subject.trim(),
+      room: room.trim() !== "" ? room.trim() : null,
+      start_period: startPeriod,
+      end_period: endPeriod,
+      day_of_week: dayOfWeek,
+      valid_from: validFrom,
+      valid_to: validTo,
+      note: note.trim() !== "" ? note.trim() : null,
     };
 
-    onSubmit({
-      id: initialEvent?.id ?? `sch_personal_${Date.now()}`,
-      courseCode: initialEvent?.courseCode ?? (eventType === "self" ? "STU" : "EVT"),
-      courseName: courseName.trim(),
-      room: room.trim() || "Thư viện",
-      lecturer: lecturer.trim() || "Tự học cá nhân",
-      dayOfWeek,
-      startPeriod: selectedShift.startPeriod,
-      endPeriod: selectedShift.endPeriod,
-      startTime: selectedShift.start,
-      endTime: selectedShift.end,
-      color: colorMap[eventType],
-      eventType,
-      source: "personal",
-      repeatWeekly,
-    });
-
-    if (!initialEvent) {
-      setCourseName("");
+    try {
+      await onSubmit(payload);
+      if (!initialEvent) {
+        setSubject("");
+        setRoom("");
+        setNote("");
+      }
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        return;
+      }
+      const extracted = extractScheduleFieldErrors(err);
+      if (Object.keys(extracted).length > 0) {
+        setFieldErrors(extracted);
+        if (err instanceof ApiError && err.message) {
+          setFormError(err.message);
+        }
+      } else {
+        setFormError(
+          err instanceof Error && err.message
+            ? err.message
+            : "Không thể lưu lịch học. Vui lòng thử lại.",
+        );
+      }
+    } finally {
+      setSubmitting(false);
     }
   }
 
+  function renderFieldError(field: ScheduleFieldName) {
+    const msgs = fieldErrors[field];
+    if (!msgs || msgs.length === 0) return null;
+    return (
+      <span className="sp-field-error" role="alert">
+        {msgs.join(" ")}
+      </span>
+    );
+  }
+
   return (
-    <form className="dash-card sp-event-form" onSubmit={handleSubmit}>
+    <form className="dash-card sp-event-form" onSubmit={handleSubmit} noValidate>
       <h3 className="dash-card-title">
         <PlusSquare size={18} />
-        {initialEvent
-          ? "Chỉnh sửa sự kiện cá nhân"
-          : "Thêm sự kiện học tập cá nhân"}
+        {initialEvent ? "Chỉnh sửa buổi học" : "Thêm buổi học mới"}
       </h3>
 
+      {formError && (
+        <div className="sp-form-error" role="alert">
+          <AlertCircle size={16} style={{ flex: "none", marginTop: 1 }} />
+          <span>{formError}</span>
+        </div>
+      )}
+
       {overlapping.length > 0 && (
-        <div
-          className="sp-form-conflict"
-          role="alert"
-        >
+        <div className="sp-form-conflict" role="alert">
           <AlertTriangle size={16} style={{ flex: "none", marginTop: 1 }} />
           <span>
-            Trùng giờ với <strong>{overlapping[0].courseName}</strong>. Bạn vẫn có thể lưu để xem cảnh báo xung đột.
+            Trùng giờ với <strong>{overlapping[0].courseName}</strong>. Bạn vẫn
+            có thể lưu để xem cảnh báo xung đột.
           </span>
         </div>
       )}
 
       <label className="dash-field">
-        <span className="dash-label">Tên sự kiện *</span>
+        <span className="dash-label">Môn học / Tên buổi học *</span>
         <input
           id="schedule-event-title"
           type="text"
-          className="dash-input"
-          required
-          placeholder="Ví dụ: Ôn tập Mật mã học"
-          value={courseName}
-          onChange={(e) => setCourseName(e.target.value)}
+          className={`dash-input${fieldErrors.subject ? " sp-input-error" : ""}`}
+          placeholder="Ví dụ: Mật mã học ứng dụng"
+          maxLength={50}
+          value={subject}
+          onChange={(e) => {
+            setSubject(e.target.value);
+            clearFieldError("subject");
+          }}
+          aria-invalid={Boolean(fieldErrors.subject)}
         />
+        {renderFieldError("subject")}
       </label>
 
       <div className="dash-form-grid">
         <label className="dash-field">
-          <span className="dash-label">Thứ (T2 – T6)</span>
+          <span className="dash-label">Thứ (T2 – T6) *</span>
           <select
-            className="dash-select"
+            className={`dash-select${fieldErrors.day_of_week ? " sp-input-error" : ""}`}
             value={dayOfWeek}
-            onChange={(e) => setDayOfWeek(Number(e.target.value) as WeekDay)}
+            onChange={(e) => {
+              setDayOfWeek(Number(e.target.value) as ScheduleDayOfWeek);
+              clearFieldError("day_of_week");
+            }}
+            aria-invalid={Boolean(fieldErrors.day_of_week)}
           >
             {weekDays.map((d) => (
               <option key={d.day} value={d.day}>
@@ -145,66 +211,115 @@ export default function ScheduleEventForm({
               </option>
             ))}
           </select>
+          {renderFieldError("day_of_week")}
         </label>
 
         <label className="dash-field">
-          <span className="dash-label">Ca học / Giờ</span>
+          <span className="dash-label">Phòng học</span>
+          <input
+            type="text"
+            className={`dash-input${fieldErrors.room ? " sp-input-error" : ""}`}
+            placeholder="TA2-304 / Thư viện"
+            maxLength={50}
+            value={room}
+            onChange={(e) => {
+              setRoom(e.target.value);
+              clearFieldError("room");
+            }}
+            aria-invalid={Boolean(fieldErrors.room)}
+          />
+          {renderFieldError("room")}
+        </label>
+
+        <label className="dash-field">
+          <span className="dash-label">Tiết bắt đầu (1–12) *</span>
           <select
-            className="dash-select"
-            value={shiftId}
-            onChange={(e) => setShiftId(Number(e.target.value))}
+            className={`dash-select${fieldErrors.start_period ? " sp-input-error" : ""}`}
+            value={startPeriod}
+            onChange={(e) => {
+              setStartPeriod(Number(e.target.value));
+              clearFieldError("start_period");
+              clearFieldError("end_period");
+            }}
+            aria-invalid={Boolean(fieldErrors.start_period)}
           >
-            {KMA_SHIFT_ROWS.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.timeRange}
+            {BACKEND_PERIOD_SLOTS.map((p) => (
+              <option key={p.period} value={p.period}>
+                Tiết {p.period} ({p.start})
               </option>
             ))}
           </select>
+          {renderFieldError("start_period")}
         </label>
 
         <label className="dash-field">
-          <span className="dash-label">Loại sự kiện</span>
+          <span className="dash-label">Tiết kết thúc (1–12) *</span>
           <select
-            className="dash-select"
-            value={eventType}
-            onChange={(e) => setEventType(e.target.value as ScheduleEventType)}
+            className={`dash-select${fieldErrors.end_period ? " sp-input-error" : ""}`}
+            value={endPeriod}
+            onChange={(e) => {
+              setEndPeriod(Number(e.target.value));
+              clearFieldError("end_period");
+              clearFieldError("start_period");
+            }}
+            aria-invalid={Boolean(fieldErrors.end_period)}
           >
-            <option value="self">Tự học / Ôn tập</option>
-            <option value="personal">Sự kiện cá nhân / CLB</option>
+            {BACKEND_PERIOD_SLOTS.map((p) => (
+              <option key={p.period} value={p.period}>
+                Tiết {p.period} ({p.end})
+              </option>
+            ))}
           </select>
+          {renderFieldError("end_period")}
         </label>
 
         <label className="dash-field">
-          <span className="dash-label">Địa điểm</span>
+          <span className="dash-label">Hiệu lực từ *</span>
           <input
-            type="text"
-            className="dash-input"
-            placeholder="Thư viện / Online"
-            value={room}
-            onChange={(e) => setRoom(e.target.value)}
+            type="date"
+            className={`dash-input${fieldErrors.valid_from ? " sp-input-error" : ""}`}
+            value={validFrom}
+            onChange={(e) => {
+              setValidFrom(e.target.value);
+              clearFieldError("valid_from");
+              clearFieldError("valid_to");
+            }}
+            aria-invalid={Boolean(fieldErrors.valid_from)}
           />
+          {renderFieldError("valid_from")}
+        </label>
+
+        <label className="dash-field">
+          <span className="dash-label">Hiệu lực đến *</span>
+          <input
+            type="date"
+            className={`dash-input${fieldErrors.valid_to ? " sp-input-error" : ""}`}
+            value={validTo}
+            onChange={(e) => {
+              setValidTo(e.target.value);
+              clearFieldError("valid_to");
+              clearFieldError("valid_from");
+            }}
+            aria-invalid={Boolean(fieldErrors.valid_to)}
+          />
+          {renderFieldError("valid_to")}
         </label>
       </div>
 
       <label className="dash-field">
-        <span className="dash-label">Giảng viên / Nhóm</span>
-        <input
-          type="text"
-          className="dash-input"
-          placeholder="Tự học cá nhân / Nhóm 04"
-          value={lecturer}
-          onChange={(e) => setLecturer(e.target.value)}
+        <span className="dash-label">Ghi chú</span>
+        <textarea
+          rows={2}
+          className={`dash-input sp-textarea${fieldErrors.note ? " sp-input-error" : ""}`}
+          placeholder="Ghi chú thêm (ví dụ: Mang laptop, nộp bài lab...)"
+          value={note}
+          onChange={(e) => {
+            setNote(e.target.value);
+            clearFieldError("note");
+          }}
+          aria-invalid={Boolean(fieldErrors.note)}
         />
-      </label>
-
-      <label className="sp-repeat-field">
-        <input
-          type="checkbox"
-          className="dash-checkbox"
-          checked={repeatWeekly}
-          onChange={(e) => setRepeatWeekly(e.target.checked)}
-        />
-        <span>Lặp lại buổi này hàng tuần</span>
+        {renderFieldError("note")}
       </label>
 
       <div className="sp-form-actions">
@@ -213,13 +328,22 @@ export default function ScheduleEventForm({
             type="button"
             className="dash-btn dash-btn--sm"
             onClick={onCancelEdit}
+            disabled={submitting}
           >
             Hủy
           </button>
         )}
-        <button type="submit" className="dash-btn dash-btn--primary dash-btn--sm">
+        <button
+          type="submit"
+          className="dash-btn dash-btn--primary dash-btn--sm"
+          disabled={submitting}
+        >
           <Save size={14} />
-          {initialEvent ? "Lưu thay đổi" : "Lưu sự kiện"}
+          {submitting
+            ? "Đang lưu..."
+            : initialEvent
+              ? "Lưu thay đổi"
+              : "Lưu buổi học"}
         </button>
       </div>
     </form>

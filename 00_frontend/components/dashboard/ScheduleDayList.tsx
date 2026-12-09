@@ -1,7 +1,8 @@
 "use client";
 
-import { Clock, Lock, MapPin, Pencil, Repeat, Trash2, User } from "lucide-react";
-import { WEEK_DAYS, type ScheduleEvent, type WeekDay } from "@/lib/mock/dashboard";
+import { CalendarRange, Clock, Lock, MapPin, Pencil, Repeat, StickyNote, Trash2 } from "lucide-react";
+import { WEEK_DAYS, type WeekDay } from "@/lib/mock/dashboard";
+import { formatYmdToDmy, type ScheduleItemEvent } from "@/lib/scheduleApi";
 import KmaSelect from "@/components/ui/KmaSelect";
 
 /**
@@ -13,10 +14,11 @@ interface ScheduleDayListProps {
   today?: WeekDay;
   selectedDay: WeekDay;
   onSelectDay: (day: WeekDay) => void;
-  events: ScheduleEvent[];
+  events: ScheduleItemEvent[];
   conflictIds: Set<string>;
   makeupEventIds?: Set<string>;
-  onEdit: (event: ScheduleEvent) => void;
+  deletingId?: string | null;
+  onEdit: (event: ScheduleItemEvent) => void;
   onDelete: (id: string) => void;
   mobileDayPicker?: boolean;
   showDayPicker?: boolean;
@@ -30,6 +32,7 @@ export default function ScheduleDayList({
   events,
   conflictIds,
   makeupEventIds,
+  deletingId,
   onEdit,
   onDelete,
   mobileDayPicker = false,
@@ -95,16 +98,20 @@ export default function ScheduleDayList({
                     <span className="dash-badge dash-badge--crimson-soft">
                       {ev.courseCode}
                     </span>
-                    <span className="dash-badge">
-                      {ev.source === "class" ? (
-                        <>
-                          <Lock size={11} />
-                          Lịch lớp (chỉ xem)
-                        </>
-                      ) : (
-                        "Lịch tự thêm"
-                      )}
-                    </span>
+                    {ev.source === "class" ? (
+                      <span className="dash-badge">
+                        <Lock size={11} />
+                        Lịch lớp (chỉ xem)
+                      </span>
+                    ) : (
+                      ev.validFrom &&
+                      ev.validTo && (
+                        <span className="dash-badge">
+                          <CalendarRange size={11} />
+                          {formatYmdToDmy(ev.validFrom)} – {formatYmdToDmy(ev.validTo)}
+                        </span>
+                      )
+                    )}
                     {ev.repeatWeekly && (
                       <span className="dash-badge dash-badge--jade">
                         <Repeat size={11} />
@@ -135,11 +142,12 @@ export default function ScheduleDayList({
                         type="button"
                         className="dash-btn dash-btn--sm dash-btn--danger"
                         onClick={() => onDelete(ev.id)}
+                        disabled={deletingId === ev.id}
                         aria-label={`Xóa ${ev.courseName}`}
                         title="Xóa buổi học"
                       >
                         <Trash2 size={13} aria-hidden="true" />
-                        <span>Xóa</span>
+                        <span>{deletingId === ev.id ? "Đang xóa..." : "Xóa"}</span>
                       </button>
                     </div>
                   )}
@@ -152,14 +160,18 @@ export default function ScheduleDayList({
                     <Clock size={14} />
                     Tiết {ev.startPeriod}–{ev.endPeriod} ({ev.startTime} – {ev.endTime})
                   </span>
-                  <span>
-                    <MapPin size={14} />
-                    {ev.room}
-                  </span>
-                  <span>
-                    <User size={14} />
-                    {ev.lecturer}
-                  </span>
+                  {ev.room && (
+                    <span>
+                      <MapPin size={14} />
+                      {ev.room}
+                    </span>
+                  )}
+                  {ev.note && (
+                    <span>
+                      <StickyNote size={14} />
+                      {ev.note}
+                    </span>
+                  )}
                 </div>
               </article>
             );
