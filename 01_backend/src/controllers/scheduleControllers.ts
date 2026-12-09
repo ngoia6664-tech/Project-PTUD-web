@@ -4,7 +4,9 @@ import {
   addSchedules,
   updateSchedules,
   deleteSchedules,
+  findConflicts,
 } from "../queries/scheduleQueries";
+import { id } from "zod/locales";
 //hàm lấy toàn bộ
 export async function getSchedulesControllers(req: Request, res: Response) {
   const user_id = res.locals.user.id;
@@ -25,7 +27,6 @@ export async function getSchedulesControllers(req: Request, res: Response) {
 export async function addSchedulesControllers(req: Request, res: Response) {
   const user_id = res.locals.user.id;
   const data = req.body ?? {};
-  console.log(data);
   if (!data || typeof data !== "object") {
     res
       .status(400)
@@ -33,9 +34,15 @@ export async function addSchedulesControllers(req: Request, res: Response) {
     return;
   }
   try {
-    const schedule = await addSchedules(user_id, {
-      ...data,
-    });
+    const conflicts = await findConflicts(user_id, data);
+    if (conflicts.length > 0) {
+      res.status(400).json({
+        message: "Lịch bạn gửi lên đã bị trùng thời gian",
+        ok: false,
+        conflicts: conflicts,
+      });
+    }
+    const schedule = await addSchedules(user_id, data);
     res.status(201).json({
       message: "Thêm lịch học thành công",
       ok: true,
@@ -62,8 +69,6 @@ export async function updateSchedulesControllers(req: Request, res: Response) {
     return;
   }
   const data = req.body ?? {};
-  console.log(`USER_ID: ${user_id} , ID:${id} , DATA:${data}`);
-
   if (!data || typeof data !== "object") {
     res
       .status(400)
@@ -71,6 +76,15 @@ export async function updateSchedulesControllers(req: Request, res: Response) {
     return;
   }
   try {
+    const conflicts = await findConflicts(user_id, data, id);
+    if (conflicts.length > 0) {
+      res.status(409).json({
+        message: "Lịch cập nhật bị trùng với lịch đang có",
+        ok: false,
+        conflicts: conflicts,
+      });
+      return;
+    }
     const schedule = await updateSchedules(id, user_id, data);
     if (!schedule) {
       res.status(404).json({ message: "Không tìm thấy lịch học", ok: false });
@@ -91,7 +105,7 @@ export async function deleteSchedulesControllers(req: Request, res: Response) {
   const user_id = res.locals.user.id;
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
-    res.status(400).json({ message: "id không hợp lệ", ok: false });
+    res.status(409).json({ message: "id không hợp lệ", ok: false });
     return;
   }
   try {

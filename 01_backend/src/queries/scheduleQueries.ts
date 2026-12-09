@@ -123,3 +123,44 @@ export async function deleteSchedules(id: number, user_id: Number) {
     throw error;
   }
 }
+export async function findConflicts(
+  user_id: number,
+  data: {
+    subject: string;
+    room: string;
+    start_period: number;
+    end_period: number;
+    day_of_week: number;
+    valid_from: Date;
+    valid_to: Date;
+    note?: string;
+  },
+  excludeId: number = 0,
+) {
+  try {
+    const kq = await pool.query(
+      /*sql*/ `
+        select * from schedule 
+        where user_id = $1 
+        and id <> $2 
+        and start_period <= $3 
+        and end_period >= $4 
+        and valid_from <=$5 
+        and valid_to >=$6 
+        and day_of_week =$7
+        `,
+      [
+        user_id,
+        excludeId,
+        data.start_period,
+        data.end_period,
+        data.valid_from,
+        data.valid_to,
+        data.day_of_week,
+      ],
+    );
+    return kq.rows;
+  } catch (err) {
+    throw err;
+  }
+}
