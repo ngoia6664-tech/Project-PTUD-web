@@ -1131,3 +1131,32 @@ html[data-theme="dark"]:not([hidden]) .pg-schedule .dash-btn--danger {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+.pg-schedule .sp-form-conflict--blocked {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pg-schedule .sp-conflict-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pg-schedule .sp-conflict-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.pg-schedule .sp-conflict-item strong {
+  font-weight: 900;
+}
+
+.pg-schedule .sp-conflict-item span {
+  font-weight: 700;
+}

@@ -3,15 +3,18 @@
 import { useState } from "react";
 import { AlertCircle, AlertTriangle, PlusSquare, Save } from "lucide-react";
 import { ApiError } from "@/lib/api";
-import { KMA_PERIOD_SLOTS, type WeekDay } from "@/lib/mock/dashboard";
 import {
+  extractScheduleConflicts,
   extractScheduleFieldErrors,
+  formatYmdToDmy,
+  type ApiScheduleItem,
   type ScheduleDayOfWeek,
   type ScheduleFieldErrors,
   type ScheduleFieldName,
   type ScheduleItemEvent,
   type SchedulePayload,
 } from "@/lib/scheduleApi";
+import { KMA_PERIOD_SLOTS, WEEK_DAYS, type WeekDay } from "@/lib/mock/dashboard";
 
 /**
  * Form thêm / chỉnh sửa buổi học nối trực tiếp với API /schedules.
@@ -70,6 +73,8 @@ export default function ScheduleEventForm({
   const [submitting, setSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<ScheduleFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [conflictMessage, setConflictMessage] = useState<string | null>(null);
+  const [serverConflicts, setServerConflicts] = useState<ApiScheduleItem[]>([]);
 
   function clearFieldError(field: ScheduleFieldName) {
     setFieldErrors((prev) => {
@@ -79,6 +84,16 @@ export default function ScheduleEventForm({
       return next;
     });
     if (formError) setFormError(null);
+    if (
+      field === "day_of_week" ||
+      field === "start_period" ||
+      field === "end_period" ||
+      field === "valid_from" ||
+      field === "valid_to"
+    ) {
+      if (conflictMessage) setConflictMessage(null);
+      if (serverConflicts.length > 0) setServerConflicts([]);
+    }
   }
 
   const overlapping = existingEvents.filter((ev) => {
@@ -100,6 +115,8 @@ export default function ScheduleEventForm({
     setSubmitting(true);
     setFieldErrors({});
     setFormError(null);
+    setConflictMessage(null);
+    setServerConflicts([]);
 
     const payload: SchedulePayload = {
       subject: subject.trim(),
@@ -121,6 +138,15 @@ export default function ScheduleEventForm({
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
+        return;
+      }
+      if (err instanceof ApiError && err.status === 409) {
+        const conflicts = extractScheduleConflicts(err);
+        setServerConflicts(conflicts);
+        setConflictMessage(
+          err.message ||
+            "Lịch học bị trùng khung giờ với lịch đã có. Vui lòng chọn lại thời gian khác.",
+        );
         return;
       }
       const extracted = extractScheduleFieldErrors(err);
@@ -165,12 +191,48 @@ export default function ScheduleEventForm({
         </div>
       )}
 
-      {overlapping.length > 0 && (
-        <div className="sp-form-conflict" role="alert">
+      {conflictMessage && (
+        <div
+          className="sp-form-conflict sp-form-conflict--blocked"
+          role="alert"
+        >
+          <div className="sp-conflict-heading">
+            <AlertTriangle size={16} style={{ flex: "none", marginTop: 1 }} />
+            <strong>{conflictMessage}</strong>
+          </div>
+          {serverConflicts.length > 0 && (
+            <ul className="sp-conflict-list">
+              {serverConflicts.map((c) => {
+                const dayLabel =
+                  WEEK_DAYS.find((d) => d.day === c.day_of_week)?.label ??
+                  `Thứ ${c.day_of_week}`;
+                const periodText =
+                  c.start_period === c.end_period
+                    ? `Tiết ${c.start_period}`
+                    : `Tiết ${c.start_period}–${c.end_period}`;
+                const validRange = `${formatYmdToDmy(c.valid_from)} – ${formatYmdToDmy(c.valid_to)}`;
+                return (
+                  <li key={c.id} className="sp-conflict-item">
+                    <strong>{c.subject}</strong>
+                    <span>
+                      {dayLabel} · {periodText} · Hiệu lực {validRange}
+                      {c.room ? ` · Phòng ${c.room}` : ""}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {!conflictMessage && overlapping.length > 0 && (
+        <div className="sp-form-conflict" role="status">
           <AlertTriangle size={16} style={{ flex: "none", marginTop: 1 }} />
           <span>
-            Trùng giờ với <strong>{overlapping[0].courseName}</strong>. Bạn vẫn
-            có thể lưu để xem cảnh báo xung đột.
+            Gợi ý: khung giờ này đang trùng với{" "}
+            <strong>{overlapping[0].courseName}</strong>. Vui lòng kiểm tra lại
+            thứ, tiết hoặc ngày hiệu lực.
           </span>
         </div>
       )}

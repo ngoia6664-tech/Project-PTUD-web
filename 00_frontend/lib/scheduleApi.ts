@@ -226,6 +226,22 @@ export function extractScheduleFieldErrors(err: unknown): ScheduleFieldErrors {
   return result;
 }
 
+/**
+ * Trích xuất danh sách lịch trùng khi backend trả HTTP 409:
+ * { ok: false, message, conflicts: Array<ApiScheduleItem> }
+ */
+export function extractScheduleConflicts(err: unknown): ApiScheduleItem[] {
+  if (!(err instanceof ApiError) || err.status !== 409) return [];
+  if (!err.data || typeof err.data !== "object") return [];
+
+  const rawConflicts = (err.data as { conflicts?: unknown }).conflicts;
+  if (!Array.isArray(rawConflicts)) return [];
+
+  return rawConflicts
+    .filter((item): item is ApiScheduleItem => Boolean(item && typeof item === "object"))
+    .map(normalizeScheduleItem);
+}
+
 export async function getSchedules(): Promise<ApiScheduleItem[]> {
   const response = await apiFetch<GetSchedulesApiResponse>("/schedules", {
     method: "GET",
