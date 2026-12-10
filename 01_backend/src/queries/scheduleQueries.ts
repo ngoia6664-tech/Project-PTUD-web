@@ -152,10 +152,10 @@ export async function findConflicts(
       [
         user_id,
         excludeId,
-        data.start_period,
         data.end_period,
-        data.valid_from,
+        data.start_period,
         data.valid_to,
+        data.valid_from,
         data.day_of_week,
       ],
     );
