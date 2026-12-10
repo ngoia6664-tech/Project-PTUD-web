@@ -63,3 +63,4 @@ CREATE TABLE schedule (
     CHECK (valid_to >= valid_from)
 );
 
+
