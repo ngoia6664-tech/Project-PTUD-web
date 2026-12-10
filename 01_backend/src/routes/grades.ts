@@ -6,11 +6,11 @@ import {
   getSnapShotControllers,
   getSummary,
 } from "../controllers/gradeControllers";
-import { xacThuc } from "../middleware/VerifyControllers";
+import { verifyToken } from "../middleware/verifyToken";
 const router = Router();
-router.post("/parse", xacThuc, PhanTichBangDiem);
-router.post("/gpa", xacThuc, TinhGPA);
-router.put("/saveSnapShot", xacThuc, saveSnapShotControllers);
-router.get("/getSnapShot", xacThuc, getSnapShotControllers);
-router.get("/summary", xacThuc, getSummary);
+router.post("/parse", verifyToken, PhanTichBangDiem);
+router.post("/gpa", verifyToken, TinhGPA);
+router.put("/saveSnapShot", verifyToken, saveSnapShotControllers);
+router.get("/getSnapShot", verifyToken, getSnapShotControllers);
+router.get("/summary", verifyToken, getSummary);
 export default router;

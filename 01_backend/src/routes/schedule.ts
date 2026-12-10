@@ -5,17 +5,22 @@ import {
   updateSchedulesControllers,
   deleteSchedulesControllers,
 } from "../controllers/scheduleControllers";
-import { validate } from "../middleware/validate.middleware";
+import { validate } from "../middleware/validate";
 import { ScheduleSchema } from "../schemas/schedule.schema";
-import { xacThuc } from "../middleware/VerifyControllers";
+import { verifyToken } from "../middleware/verifyToken";
 const router = Router();
-router.get("/", xacThuc, getSchedulesControllers);
-router.post("/", xacThuc, validate(ScheduleSchema), addSchedulesControllers);
+router.get("/", verifyToken, getSchedulesControllers);
+router.post(
+  "/",
+  verifyToken,
+  validate(ScheduleSchema),
+  addSchedulesControllers,
+);
 router.put(
   "/:id",
-  xacThuc,
+  verifyToken,
   validate(ScheduleSchema),
   updateSchedulesControllers,
 );
-router.delete("/:id", xacThuc, deleteSchedulesControllers);
+router.delete("/:id", verifyToken, deleteSchedulesControllers);
 export default router;

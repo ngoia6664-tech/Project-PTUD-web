@@ -1,10 +1,11 @@
 import { Router } from "express";
 import { Login } from "../controllers/authControllers";
-import { xacThuc } from "../middleware/VerifyControllers";
+import { verifyToken } from "../middleware/verifyToken";
 import { Me } from "../controllers/authControllers";
 import { Register } from "../controllers/authControllers";
+import { requireAdmin } from "../middleware/requireAdmin";
 const router = Router();
 router.post("/register", Register);
 router.post("/login", Login);
-router.get("/me", xacThuc, Me);
+router.get("/me", verifyToken, requireAdmin, Me);
 export default router;
