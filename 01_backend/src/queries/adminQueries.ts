@@ -38,7 +38,7 @@ export async function getUsers(
     throw err;
   }
 }
-export async function updateStatusUser(userId: number, status: string) {
+export async function updateUserStatus(userId: number, status: string) {
   try {
     const user = await pool.query(
       /*sql*/ `

@@ -1,15 +1,15 @@
 import type { Request, Response } from "express";
 import {
-  DongCoTin,
-  tinhGPA,
-  xuLyBangDiem,
+  TranscriptRowWithCredits,
+  calculateGpa,
+  processTranscript,
   findBadRows,
-  tinhDiem,
-} from "../utils/tachBangDiem";
+  calculateCourseScore,
+} from "../utils/transcriptParser";
 import { validateCourse } from "../utils/validateCourse";
-import { getSnapshots, saveSnapShot } from "../queries/gradesQueries";
+import { getGradeSnapshots, saveGradeSnapshot } from "../queries/gradesQueries";
 // xử lí bảng điểm của các môn cho hợp lệ trước
-export function PhanTichBangDiem(req: Request, res: Response) {
+export function parseTranscriptController(req: Request, res: Response) {
   const { text } = req.body ?? {};
   if (typeof text !== "string" || text.trim() === "" || text.length > 50000) {
     res
@@ -17,30 +17,26 @@ export function PhanTichBangDiem(req: Request, res: Response) {
       .json({ message: "Chuỗi truyền vào không hợp lệ", ok: false });
     return;
   }
-  const courses = xuLyBangDiem(text); // courses là khóa học hoặc dịch ra là môn học;
+  const courses = processTranscript(text); // courses là khóa học hoặc dịch ra là môn học;
   const warnings = findBadRows(text); // các dòng có điểm sai nên bị bỏ (để báo người dùng)
 
   if (courses.length === 0) {
-    res
-      .status(400)
-      .json({
-        message: "Không đọc được môn nào từ chuỗi",
-        ok: false,
-        warnings: warnings,
-      }); // em không biết nên để ok true hay false;
+    res.status(400).json({
+      message: "Không đọc được môn nào từ chuỗi",
+      ok: false,
+      warnings: warnings,
+    }); // em không biết nên để ok true hay false;
     return;
   }
-  res
-    .status(200)
-    .json({
-      message: "đọc bảng thành công",
-      ok: true,
-      courses: courses,
-      warnings: warnings,
-    });
+  res.status(200).json({
+    message: "đọc bảng thành công",
+    ok: true,
+    courses: courses,
+    warnings: warnings,
+  });
 }
 // Sau đó dựa vào bảng điểm đã xử lí mới yêu cầu bắt đầu tính GPA
-export function TinhGPA(req: Request, res: Response) {
+export function calculateGpaController(req: Request, res: Response) {
   const { courses } = req.body ?? {};
   if (!Array.isArray(courses)) {
     res
@@ -71,7 +67,7 @@ export function TinhGPA(req: Request, res: Response) {
     }
   }
   try {
-    const GPA = tinhGPA(courses as DongCoTin[]);
+    const GPA = calculateGpa(courses as TranscriptRowWithCredits[]);
     res
       .status(200)
       .json({ message: "Tính GPA thành công", GPA: GPA, ok: true });
@@ -80,7 +76,7 @@ export function TinhGPA(req: Request, res: Response) {
     res.status(400).json({ message: "Tính GPA không thành công", ok: false });
   }
 }
-export async function saveSnapShotControllers(req: Request, res: Response) {
+export async function saveGradeSnapshotController(req: Request, res: Response) {
   const data = req.body ?? {};
   const { courses } = data ?? {};
   const user_id = res.locals.user.id;
@@ -108,7 +104,7 @@ export async function saveSnapShotControllers(req: Request, res: Response) {
   }
   // trả 1 mảng mới tính dqt diemThi , diemChu từ client không lấy trực tiếp
   const cleanCourses = courses.map((c) => {
-    const diem = tinhDiem(c.tp1, c.tp2, c.diemThi)!; // đã kiểm tra ở trên nên không null
+    const diem = calculateCourseScore(c.tp1, c.tp2, c.diemThi)!; // đã kiểm tra ở trên nên không null
     return {
       namHoc: c.namHoc,
       hocKy: c.hocKy,
@@ -124,7 +120,10 @@ export async function saveSnapShotControllers(req: Request, res: Response) {
     };
   });
   try {
-    await saveSnapShot(user_id as number, cleanCourses as DongCoTin[]); // Lưu bẳng mảng mới do backend tính
+    await saveGradeSnapshot(
+      user_id as number,
+      cleanCourses as TranscriptRowWithCredits[],
+    ); // Lưu bẳng mảng mới do backend tính
     res
       .status(200)
       .json({ message: "Lưu môn lên server thành công", ok: true });
@@ -133,10 +132,10 @@ export async function saveSnapShotControllers(req: Request, res: Response) {
     res.status(500).json({ message: "Lỗi server", ok: false });
   }
 }
-export async function getSnapShotControllers(req: Request, res: Response) {
+export async function getGradeSnapshotController(req: Request, res: Response) {
   const user_id = res.locals.user.id;
   try {
-    const kq = await getSnapshots(user_id);
+    const kq = await getGradeSnapshots(user_id);
     res.status(200).json({
       message: "Lấy kết quả thành công",
       ok: true,
@@ -147,18 +146,18 @@ export async function getSnapShotControllers(req: Request, res: Response) {
     res.status(500).json({ message: "Lỗi server", ok: false });
   }
 }
-export async function getSummary(req: Request, res: Response) {
+export async function getGradeSummaryController(req: Request, res: Response) {
   const user_id = res.locals.user.id;
   try {
-    const snapshot = await getSnapshots(user_id);
+    const snapshot = await getGradeSnapshots(user_id);
     if (snapshot === null || snapshot.length === 0) {
       res
         .status(200)
         .json({ message: "Bảng chưa có dữ liệu", ok: true, summary: null });
       return;
     }
-    const courses = snapshot as DongCoTin[];
-    const GPA = tinhGPA(courses);
+    const courses = snapshot as TranscriptRowWithCredits[];
+    const GPA = calculateGpa(courses);
     const totalCredits = courses.reduce((acc, cur) => acc + cur.tinChi, 0);
     const coursesCount = courses.length; // chưa biết là lấy cái gì vì không hiểu tiếng anh
     res.status(200).json({

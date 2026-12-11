@@ -1,6 +1,9 @@
 import { pool } from "../db/pool";
-import type { DongCoTin } from "../utils/tachBangDiem";
-export async function saveSnapShot(userId: number, snapShot: DongCoTin[]) {
+import type { TranscriptRowWithCredits } from "../utils/transcriptParser";
+export async function saveGradeSnapshot(
+  userId: number,
+  snapShot: TranscriptRowWithCredits[],
+) {
   try {
     const kq = await pool.query(
       /*sql */ `
@@ -16,7 +19,7 @@ export async function saveSnapShot(userId: number, snapShot: DongCoTin[]) {
     throw error;
   }
 }
-export async function getSnapshots(userId: number) {
+export async function getGradeSnapshots(userId: number) {
   try {
     const kq = await pool.query(
       /*sql */ `

@@ -23,7 +23,7 @@ export async function getSchedules(user_id: Number) {
     throw error;
   }
 }
-export async function addSchedules(
+export async function createSchedule(
   user_id: Number,
   data: {
     subject: string;
@@ -60,7 +60,7 @@ export async function addSchedules(
     throw error;
   }
 }
-export async function updateSchedules(
+export async function updateSchedule(
   id: number,
   user_id: Number,
   data: {
@@ -107,7 +107,7 @@ export async function updateSchedules(
     throw error;
   }
 }
-export async function deleteSchedules(id: number, user_id: Number) {
+export async function deleteSchedule(id: number, user_id: Number) {
   try {
     const kq = await pool.query(
       /*sql */ `

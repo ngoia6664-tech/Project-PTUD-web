@@ -1,26 +1,26 @@
 import { Router } from "express";
 import {
-  getSchedulesControllers,
-  addSchedulesControllers,
-  updateSchedulesControllers,
-  deleteSchedulesControllers,
+  getSchedulesController,
+  createScheduleController,
+  updateScheduleController,
+  deleteScheduleController,
 } from "../controllers/scheduleControllers";
 import { validate } from "../middleware/validate";
 import { ScheduleSchema } from "../schemas/schedule.schema";
 import { verifyToken } from "../middleware/verifyToken";
 const router = Router();
-router.get("/", verifyToken, getSchedulesControllers);
+router.get("/", verifyToken, getSchedulesController);
 router.post(
   "/",
   verifyToken,
   validate(ScheduleSchema),
-  addSchedulesControllers,
+  createScheduleController,
 );
 router.put(
   "/:id",
   verifyToken,
   validate(ScheduleSchema),
-  updateSchedulesControllers,
+  updateScheduleController,
 );
-router.delete("/:id", verifyToken, deleteSchedulesControllers);
+router.delete("/:id", verifyToken, deleteScheduleController);
 export default router;

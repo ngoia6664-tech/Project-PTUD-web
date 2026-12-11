@@ -1,18 +1,18 @@
 import { Response, Request } from "express";
 import {
-  getIdNews,
-  getListNews,
+  getNewsById,
+  getNewsList,
   getNewsState,
-  savedMarkedNews,
-} from "../queries/newsQuerries";
-export async function getIdNewsControllers(req: Request, res: Response) {
+  saveNewsState,
+} from "../queries/newsQueries";
+export async function getNewsByIdController(req: Request, res: Response) {
   const id = Number(req.query.id);
   if (!Number.isInteger(id)) {
     res.status(400).json({ message: "ID không hợp lệ", ok: false });
     return;
   }
   try {
-    const news = await getIdNews(id);
+    const news = await getNewsById(id);
     if (!news) {
       res.status(404).json({ message: "Không có bài viết phù hợp", ok: false });
       return;
@@ -25,7 +25,7 @@ export async function getIdNewsControllers(req: Request, res: Response) {
     res.status(500).json({ message: "Lỗi server", ok: false }); // khi await ở trên ném lỗi
   }
 }
-export async function getListNewsControllers(req: Request, res: Response) {
+export async function getNewsListController(req: Request, res: Response) {
   const category = req.query.category;
   if (category !== undefined && typeof category !== "string") {
     res.status(400).json({
@@ -49,7 +49,7 @@ export async function getListNewsControllers(req: Request, res: Response) {
     }
   }
   try {
-    const listNews = await getListNews(category, limit);
+    const listNews = await getNewsList(category, limit);
     if (listNews.length === 0) {
       res.status(200).json({
         message: "Không có danh sách theo yêu cầu",
@@ -68,7 +68,7 @@ export async function getListNewsControllers(req: Request, res: Response) {
     res.status(500).json({ message: "Lỗi server", ok: false, listNews: [] });
   }
 }
-export async function savedMarkedNewsControllers(req: Request, res: Response) {
+export async function saveNewsStateController(req: Request, res: Response) {
   const { property, value, news_id } = req.body ?? {};
   const user_id = res.locals.user.id;
   if (!Number.isInteger(news_id)) {
@@ -86,7 +86,7 @@ export async function savedMarkedNewsControllers(req: Request, res: Response) {
     return;
   }
   try {
-    const kq = await savedMarkedNews(
+    const kq = await saveNewsState(
       user_id as number,
       news_id as number,
       property as "saved" | "marked",

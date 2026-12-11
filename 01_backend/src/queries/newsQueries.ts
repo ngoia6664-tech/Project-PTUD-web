@@ -1,5 +1,5 @@
 import { pool } from "../db/pool";
-export async function getIdNews(id: number) {
+export async function getNewsById(id: number) {
   try {
     const kq = await pool.query(
       /*sql */ `
@@ -12,7 +12,7 @@ export async function getIdNews(id: number) {
     throw err;
   }
 }
-export async function getListNews(category?: string, limit?: number) {
+export async function getNewsList(category?: string, limit?: number) {
   let Values: (string | number)[] = []; // khai báo giá trị phần tử thuộc kiểu string hoặc number
   let sql = /*sql */ `
         SELECT  title, summary , id , category , image_url, published_at FROM news`;
@@ -29,7 +29,7 @@ export async function getListNews(category?: string, limit?: number) {
   const kq = await pool.query(sql, Values);
   return kq.rows;
 }
-export async function savedMarkedNews(
+export async function saveNewsState(
   user_id: number,
   news_id: number,
   property: "saved" | "marked",

@@ -8,21 +8,21 @@ type NewUser = {
   class_name: string;
   admission_year: number;
 };
-export async function timUserTheoEmail(email: string) {
+export async function findUserByEmail(email: string) {
   const kq = await pool.query(
     /* sql */ `SELECT id, email, password_hash, status, role FROM users WHERE email = $1`,
     [email],
   );
   return kq.rows[0]; // không có user thì trả về undefined
 }
-export async function timUserId(Id: number) {
+export async function findUserById(Id: number) {
   const kq = await pool.query(
     /* sql */ `SELECT id, student_code, full_name, email, major, class_name, admission_year, role FROM users WHERE id = $1`,
     [Id],
   );
   return kq.rows[0];
 }
-export async function CreateUser(u: NewUser) {
+export async function createUser(u: NewUser) {
   try {
     const kq = await pool.query(
       /*sql */ `

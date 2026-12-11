@@ -1,14 +1,14 @@
 import { Response, Request } from "express";
 import {
   getSchedules,
-  addSchedules,
-  updateSchedules,
-  deleteSchedules,
+  createSchedule,
+  updateSchedule,
+  deleteSchedule,
   findConflicts,
 } from "../queries/scheduleQueries";
 import { id } from "zod/locales";
 //hàm lấy toàn bộ
-export async function getSchedulesControllers(req: Request, res: Response) {
+export async function getSchedulesController(req: Request, res: Response) {
   const user_id = res.locals.user.id;
   try {
     const schedule = await getSchedules(user_id as number);
@@ -24,7 +24,7 @@ export async function getSchedulesControllers(req: Request, res: Response) {
 }
 //hàm thêm
 
-export async function addSchedulesControllers(req: Request, res: Response) {
+export async function createScheduleController(req: Request, res: Response) {
   const user_id = res.locals.user.id;
   const data = req.body ?? {};
   if (!data || typeof data !== "object") {
@@ -43,7 +43,7 @@ export async function addSchedulesControllers(req: Request, res: Response) {
       });
       return;
     }
-    const schedule = await addSchedules(user_id, data);
+    const schedule = await createSchedule(user_id, data);
     res.status(201).json({
       message: "Thêm lịch học thành công",
       ok: true,
@@ -62,7 +62,7 @@ export async function addSchedulesControllers(req: Request, res: Response) {
   }
 }
 //hàm cập nhật
-export async function updateSchedulesControllers(req: Request, res: Response) {
+export async function updateScheduleController(req: Request, res: Response) {
   const user_id = res.locals.user.id;
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
@@ -86,7 +86,7 @@ export async function updateSchedulesControllers(req: Request, res: Response) {
       });
       return;
     }
-    const schedule = await updateSchedules(id, user_id, data);
+    const schedule = await updateSchedule(id, user_id, data);
     if (!schedule) {
       res.status(404).json({ message: "Không tìm thấy lịch học", ok: false });
       return;
@@ -102,7 +102,7 @@ export async function updateSchedulesControllers(req: Request, res: Response) {
   }
 }
 //hàm xóa
-export async function deleteSchedulesControllers(req: Request, res: Response) {
+export async function deleteScheduleController(req: Request, res: Response) {
   const user_id = res.locals.user.id;
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
@@ -110,7 +110,7 @@ export async function deleteSchedulesControllers(req: Request, res: Response) {
     return;
   }
   try {
-    const kq = await deleteSchedules(id, user_id);
+    const kq = await deleteSchedule(id, user_id);
     if (!kq) {
       res.status(404).json({ message: "Không có lịch để xóa", ok: false });
       return;

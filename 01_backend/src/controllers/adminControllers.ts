@@ -1,10 +1,10 @@
 import { Response, Request } from "express";
-import { getUsers, updateStatusUser } from "../queries/adminQueries";
+import { getUsers, updateUserStatus } from "../queries/adminQueries";
 import { getUsersSchema, updateStatusSchema } from "../schemas/admin.schema";
 import z from "zod";
-import { timUserId } from "../queries/userQueries";
+import { findUserById } from "../queries/userQueries";
 // lấy user
-export async function getUsersControllers(req: Request, res: Response) {
+export async function getUsersController(req: Request, res: Response) {
   const result = getUsersSchema.safeParse(req.query); //Đưa hàng thật vào kiểm tra. Không bao giờ ném lỗi, luôn trả về một object kết quả
   if (!result.success) {
     res.status(400).json({
@@ -26,7 +26,7 @@ export async function getUsersControllers(req: Request, res: Response) {
   }
 }
 // update status
-export async function updateStatusUserControllers(req: Request, res: Response) {
+export async function updateUserStatusController(req: Request, res: Response) {
   const result = updateStatusSchema.safeParse(req.body); // trên params luôn là string phải xử lí như nào
   const id = Number(req.params.id);
   if (!result.success) {
@@ -44,7 +44,7 @@ export async function updateStatusUserControllers(req: Request, res: Response) {
     return;
   }
   try {
-    const checkRole = await timUserId(id);
+    const checkRole = await findUserById(id);
     if (!checkRole) {
       res
         .status(404)
@@ -58,7 +58,7 @@ export async function updateStatusUserControllers(req: Request, res: Response) {
       });
       return;
     }
-    const user = await updateStatusUser(id, status);
+    const user = await updateUserStatus(id, status);
     if (!user) {
       res
         .status(404)

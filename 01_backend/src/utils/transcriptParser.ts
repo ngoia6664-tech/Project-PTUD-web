@@ -1,4 +1,5 @@
-export type Dong = {
+export type TranscriptRow = {
+  // Dong
   namHoc: string;
   hocKy: number;
   mon: string;
@@ -10,8 +11,8 @@ export type Dong = {
   diemHP: number | null;
   diemChu: string | null;
 };
-
-function soHoacNull(s: string): number | null {
+//kiểm tra và trả về số hoặc null
+function parseScoreOrNull(s: string): number | null {
   if (s.trim() === "") return null;
   const n = Number(s);
   // không phải số, hoặc ngoài khoảng 0–10 thì coi như không hợp lệ
@@ -21,7 +22,8 @@ function soHoacNull(s: string): number | null {
 function round1(x: number): number {
   return Math.round(x * 10 + 1e-9) / 10;
 }
-function convert_10To4(diemHP: number): string {
+// từ điểm học phần suy ra điểm chữ
+function convertScoreToLetter(diemHP: number): string {
   switch (true) {
     case diemHP >= 9.0:
       return "A+";
@@ -43,7 +45,7 @@ function convert_10To4(diemHP: number): string {
       return "F";
   }
 }
-export function tinhDiem(
+export function calculateCourseScore( //Tính các điểm quá trình , học phần , => điểm chữ
   tp1: number | null,
   tp2: number | null,
   diemThi: number | null,
@@ -53,11 +55,13 @@ export function tinhDiem(
   }
   const dqt = round1(tp1 * 0.7 + tp2 * 0.3);
   const diemHP = round1(dqt * 0.3 + diemThi * 0.7);
-  const diemChu = convert_10To4(diemHP);
+  const diemChu = convertScoreToLetter(diemHP);
   return { dqt: dqt, diemHP: diemHP, diemChu: diemChu };
 }
-export function tachDong(text: string): Dong[] {
-  const ketQua: Dong[] = [];
+export function parseTranscriptText(text: string): TranscriptRow[] {
+  //chữ dán vào thành các dòng
+  //
+  const ketQua: TranscriptRow[] = [];
   const cacDong = text.split("\n");
 
   for (const dong of cacDong) {
@@ -68,10 +72,10 @@ export function tachDong(text: string): Dong[] {
     if (cot[0].trim() === "" || !Number.isInteger(Number(cot[0]))) continue;
 
     const [, , namHoc, hocKy, mon, lan, tp1, tp2, , diemThi = ""] = cot;
-    const t1 = soHoacNull(tp1);
-    const t2 = soHoacNull(tp2);
-    const dt = soHoacNull(diemThi);
-    const diem = tinhDiem(t1, t2, dt);
+    const t1 = parseScoreOrNull(tp1);
+    const t2 = parseScoreOrNull(tp2);
+    const dt = parseScoreOrNull(diemThi);
+    const diem = calculateCourseScore(t1, t2, dt);
     ketQua.push({
       namHoc: namHoc.trim(),
       hocKy: Number(hocKy),
@@ -87,9 +91,10 @@ export function tachDong(text: string): Dong[] {
   }
   return ketQua;
 }
-export function locMonTinhGPA(dongs: Dong[]): Dong[] {
+export function filterGpaCourses(rows: TranscriptRow[]): TranscriptRow[] {
+  // Lọc các môn tính được GPA
   // giữ lại dòng thỏa CẢ BA điều kiện
-  const MonTinhGPA = dongs.filter(
+  const MonTinhGPA = rows.filter(
     (x) =>
       x.diemThi !== null &&
       !x.mon.startsWith("Giáo dục thể chất") &&
@@ -100,19 +105,20 @@ export function locMonTinhGPA(dongs: Dong[]): Dong[] {
   //   2. mon KHÔNG bắt đầu bằng "Giáo dục thể chất"
   //   3. diemChu khác null (đã tính được điểm)
 }
-export function gopHocLai(dongs: Dong[]) {
-  const latestByCourse = new Map<string, Dong>();
-  for (const d of dongs) {
-    const exitsting = latestByCourse.get(d.mon);
-    if (!exitsting || d.lan > exitsting.lan) {
+export function keepLatestAttempts(rows: TranscriptRow[]) {
+  // Giữ lại các môn mới nhất không tính học lại
+  const latestByCourse = new Map<string, TranscriptRow>();
+  for (const d of rows) {
+    const existing = latestByCourse.get(d.mon);
+    if (!existing || d.lan > existing.lan) {
       latestByCourse.set(d.mon, d);
     }
   }
   return [...latestByCourse.values()];
 }
-export type DongCoTin = Dong & { tinChi: number };
-
-const DIEM_SO_4: Record<string, number> = {
+export type TranscriptRowWithCredits = TranscriptRow & { tinChi: number }; // Dòng kèm tín chỉ
+// Từ thang điểm 4 => GPA
+const LETTER_TO_GPA_POINTS: Record<string, number> = {
   "A+": 4,
   A: 3.8,
   "B+": 3.5,
@@ -125,8 +131,8 @@ const DIEM_SO_4: Record<string, number> = {
 };
 
 // Giữ lại môn không phải điểm F
-export function boMonF(dongs: Dong[]): Dong[] {
-  return dongs.filter((d) => d.diemChu !== "F");
+export function excludeFailedCourses(rows: TranscriptRow[]): TranscriptRow[] {
+  return rows.filter((d) => d.diemChu !== "F");
 }
 export type ParseWarning = { line: number; mon: string; reason: string };
 
@@ -135,7 +141,7 @@ function checkCell(raw: string, label: string): string | null {
   if (raw.trim() === "") return null;
   // Mã đặc biệt của trường (vd N100) không phải điểm nhập sai → không báo
   if (/^[A-Za-z]\d+$/.test(raw.trim())) return null;
-  return soHoacNull(raw) === null
+  return parseScoreOrNull(raw) === null
     ? `${label} = "${raw}" không hợp lệ (cần 0–10)`
     : null;
 }
@@ -173,12 +179,12 @@ export function findBadRows(text: string): ParseWarning[] {
 }
 
 // GPA = tổng(điểm thang 4 × tín) / tổng tín
-export function tinhGPA(dongs: DongCoTin[]): number {
+export function calculateGpa(rows: TranscriptRowWithCredits[]): number {
   let tongDiem = 0;
   let tongTin = 0;
-  for (const d of dongs) {
+  for (const d of rows) {
     if (d.diemChu !== null) {
-      const diem4 = DIEM_SO_4[d.diemChu];
+      const diem4 = LETTER_TO_GPA_POINTS[d.diemChu];
       if (diem4 === undefined) {
         throw new Error(`Điểm chữ không hợp lệ: ${d.diemChu}`);
       }
@@ -190,7 +196,9 @@ export function tinhGPA(dongs: DongCoTin[]): number {
   return Math.round((tongDiem / tongTin) * 100) / 100;
 }
 
-// Cả chuỗi: chữ dán vào → danh sách môn sẽ tính GPA
-export function xuLyBangDiem(text: string): Dong[] {
-  return boMonF(gopHocLai(locMonTinhGPA(tachDong(text))));
+// Cả chuỗi: chữ dán vào → danh sách môn sẽ tính GPA // xử lí sau khi đã lọc từ dán text > lọc môn Tính GPA > lấy lần mới nhất > bỏ môn có F
+export function processTranscript(text: string): TranscriptRow[] {
+  return excludeFailedCourses(
+    keepLatestAttempts(filterGpaCourses(parseTranscriptText(text))),
+  );
 }

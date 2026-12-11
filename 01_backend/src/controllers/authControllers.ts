@@ -2,9 +2,9 @@ import type { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import {
-  CreateUser,
-  timUserTheoEmail,
-  timUserId,
+  createUser,
+  findUserByEmail,
+  findUserById,
 } from "../queries/userQueries";
 type user = {
   student_code: string;
@@ -15,7 +15,7 @@ type user = {
   class_name: string;
   admission_year: number;
 };
-export async function Login(req: Request, res: Response) {
+export async function login(req: Request, res: Response) {
   // Lấy email và password của client gửi qua body
   const { email, password } = req.body ?? {};
   if (
@@ -29,7 +29,7 @@ export async function Login(req: Request, res: Response) {
   }
   try {
     // tìm kiếm dựa vào email
-    const user = await timUserTheoEmail(email);
+    const user = await findUserByEmail(email);
 
     if (!user) {
       res.status(401).json({ loi: "Email hoặc mật khẩu không chính xác" });
@@ -60,10 +60,10 @@ export async function Login(req: Request, res: Response) {
     res.status(500).json({ loi: "Lỗi server" });
   }
 }
-export async function Me(req: Request, res: Response) {
+export async function getMe(req: Request, res: Response) {
   const id = res.locals.user.id;
   try {
-    const user = await timUserId(id);
+    const user = await findUserById(id);
     if (!user) {
       res.status(401).json({ message: "không tìm thấy user", ok: true });
       return;
@@ -77,7 +77,7 @@ export async function Me(req: Request, res: Response) {
     res.status(500).json({ message: "Lỗi server " + error.message, ok: false });
   }
 }
-export async function Register(req: Request, res: Response) {
+export async function register(req: Request, res: Response) {
   const {
     student_code,
     full_name,
@@ -114,7 +114,7 @@ export async function Register(req: Request, res: Response) {
   }
   try {
     const password_hash = await bcrypt.hash(password, 10);
-    const user: user = await CreateUser({
+    const user: user = await createUser({
       student_code: student_code,
       full_name: full_name,
       email: email,
