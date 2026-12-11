@@ -38,3 +38,16 @@ export async function getUsers(
     throw err;
   }
 }
+export async function updateStatusUser(userId: number, status: string) {
+  try {
+    const user = await pool.query(
+      /*sql*/ `
+        UPDATE users SET status = $1 WHERE id =$2 RETURNING id , full_name , email , status
+      `,
+      [status, userId],
+    );
+    return user.rows[0];
+  } catch (error) {
+    throw error;
+  }
+}

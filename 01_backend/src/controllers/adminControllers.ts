@@ -1,9 +1,11 @@
 import { Response, Request } from "express";
-import { getUsers } from "../queries/adminQueries";
-import { getUsersQuery } from "../schemas/admin.schema";
+import { getUsers, updateStatusUser } from "../queries/adminQueries";
+import { getUsersSchema, updateStatusSchema } from "../schemas/admin.schema";
 import z from "zod";
+import { timUserId } from "../queries/userQueries";
+// lấy user
 export async function getUsersControllers(req: Request, res: Response) {
-  const result = getUsersQuery.safeParse(req.query); //Đưa hàng thật vào kiểm tra. Không bao giờ ném lỗi, luôn trả về một object kết quả
+  const result = getUsersSchema.safeParse(req.query); //Đưa hàng thật vào kiểm tra. Không bao giờ ném lỗi, luôn trả về một object kết quả
   if (!result.success) {
     res.status(400).json({
       ok: false,
@@ -20,6 +22,56 @@ export async function getUsersControllers(req: Request, res: Response) {
       .json({ message: "Lấy kết quả user thành công", ok: true, users: users });
   } catch (error: any) {
     console.log(error);
+    res.status(500).json({ message: "Lỗi server", ok: false });
+  }
+}
+// update status
+export async function updateStatusUserControllers(req: Request, res: Response) {
+  const result = updateStatusSchema.safeParse(req.body); // trên params luôn là string phải xử lí như nào
+  const id = Number(req.params.id);
+  if (!result.success) {
+    res.status(400).json({
+      ok: false,
+      message: "Tham số không hợp lệ",
+      errors: z.flattenError(result.error).fieldErrors,
+    });
+    return;
+  }
+  const status = result.data.status;
+  if (!Number.isInteger(id) || id < 1 || id > 2147483647) {
+    // trong postgres kiểu interger là số nguyên có 32 bit dấu vì vậy số lượng có thể chấp nhận là 2^32-1
+    res.status(400).json({ message: "ID truyền vào không hợp lệ", ok: false });
+    return;
+  }
+  try {
+    const checkRole = await timUserId(id);
+    if (!checkRole) {
+      res
+        .status(404)
+        .json({ message: `Không có tìm thấy user có id :${id}`, ok: false });
+      return;
+    }
+    if (checkRole.role === "admin") {
+      res.status(403).json({
+        message: "Không thể thay đổi trạng thái của tài khoản admin",
+        ok: false,
+      });
+      return;
+    }
+    const user = await updateStatusUser(id, status);
+    if (!user) {
+      res
+        .status(404)
+        .json({ message: `Không có tìm thấy user có id :${id}`, ok: false });
+      return;
+    }
+    res.status(200).json({
+      message: "Cập nhật status của user thành công",
+      ok: true,
+      user: user,
+    });
+  } catch (error: any) {
+    console.log(error.message);
     res.status(500).json({ message: "Lỗi server", ok: false });
   }
 }

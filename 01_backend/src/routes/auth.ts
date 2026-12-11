@@ -7,5 +7,5 @@ import { requireAdmin } from "../middleware/requireAdmin";
 const router = Router();
 router.post("/register", Register);
 router.post("/login", Login);
-router.get("/me", verifyToken, requireAdmin, Me);
+router.get("/me", verifyToken, Me);
 export default router;
