@@ -1,5 +1,5 @@
 import z from "zod";
-
+// lịch học
 export const ScheduleSchema = z
   .object({
     //vòng 1 kiểm tra hết dữ liệu client gửi
@@ -58,4 +58,28 @@ export const ScheduleSchema = z
     path: ["valid_to"], // tương tự
   });
 
-export type AddScheduleInput = z.infer<typeof ScheduleSchema>;
+export type ScheduleInput = z.infer<typeof ScheduleSchema>;
+
+// Tài liệu
+export const DocumentSchema = z.object({
+  title: z.string().trim().min(1).max(150),
+  description: z
+    .string()
+    .trim()
+    .min(1)
+    .max(150)
+    .transform((val) => (!val ? undefined : val))
+    .optional(),
+  url: z
+    .string()
+    .trim()
+    .max(2048)
+    .refine((val) => val.startsWith("http://") || val.startsWith("https://")),
+  category: z.enum(["it", "security", "electronics", "general", "other"]),
+});
+export const DocumentCategoryQuerySchema = DocumentSchema.pick({
+  category: true,
+}).extend({
+  category: DocumentSchema.shape.category.optional(),
+});
+export type DocumentInput = z.infer<typeof DocumentSchema>;

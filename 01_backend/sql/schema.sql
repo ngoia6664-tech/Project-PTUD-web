@@ -62,5 +62,21 @@ CREATE TABLE schedule (
     CHECK (end_period >= start_period AND end_period - start_period <= 5),
     CHECK (valid_to >= valid_from)
 );
-
+CREATE TABLE documents (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, /*xóa 1 user thì các quan hệ đi cùng cũng bị xóa */
+    title TEXT NOT NULL,
+    description TEXT,
+    url TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'other' CHECK (category IN('it' , 'security' ,'electronics' , 'general' , 'other')),
+    created_at TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at TIMESTAMP,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN('approved' , 'rejected' ,'pending'))
+);
+CREATE TABLE saved_documents(
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE ,
+    document_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+    save BOOLEAN NOT NULL DEFAULT false,
+    PRIMARY KEY (user_id , document_id)
+);
 

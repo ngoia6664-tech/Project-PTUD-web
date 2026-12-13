@@ -6,7 +6,7 @@ import {
   deleteScheduleController,
 } from "../controllers/scheduleControllers";
 import { validate } from "../middleware/validate";
-import { ScheduleSchema } from "../schemas/schedule.schema";
+import { ScheduleSchema } from "../schemas/client.schema";
 import { verifyToken } from "../middleware/verifyToken";
 const router = Router();
 router.get("/", verifyToken, getSchedulesController);

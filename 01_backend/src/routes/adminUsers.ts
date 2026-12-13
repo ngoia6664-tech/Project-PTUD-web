@@ -3,7 +3,7 @@ import { verifyToken } from "../middleware/verifyToken";
 import {
   getUsersController,
   updateUserStatusController,
-} from "../controllers/adminControllers";
+} from "../controllers/adminUsersControllers";
 import { requireAdmin } from "../middleware/requireAdmin";
 const router = Router();
 router.get("/users", verifyToken, requireAdmin, getUsersController);

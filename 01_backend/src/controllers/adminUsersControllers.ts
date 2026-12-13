@@ -1,5 +1,5 @@
 import { Response, Request } from "express";
-import { getUsers, updateUserStatus } from "../queries/adminQueries";
+import { getUsers, updateUserStatus } from "../queries/adminUsersQueries";
 import { getUsersSchema, updateStatusSchema } from "../schemas/admin.schema";
 import z from "zod";
 import { findUserById } from "../queries/userQueries";
