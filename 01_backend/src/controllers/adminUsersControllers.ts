@@ -1,6 +1,9 @@
 import { Response, Request } from "express";
 import { getUsers, updateUserStatus } from "../queries/adminUsersQueries";
-import { getUsersSchema, updateStatusSchema } from "../schemas/admin.schema";
+import {
+  getUsersSchema,
+  updateStatusUsersSchema,
+} from "../schemas/admin.schema";
 import z from "zod";
 import { findUserById } from "../queries/userQueries";
 // lấy user
@@ -21,13 +24,13 @@ export async function getUsersController(req: Request, res: Response) {
       .status(200)
       .json({ message: "Lấy kết quả user thành công", ok: true, users: users });
   } catch (error: any) {
-    console.log(error);
+    console.log(error.message);
     res.status(500).json({ message: "Lỗi server", ok: false });
   }
 }
 // update status
 export async function updateUserStatusController(req: Request, res: Response) {
-  const result = updateStatusSchema.safeParse(req.body); // trên params luôn là string phải xử lí như nào
+  const result = updateStatusUsersSchema.safeParse(req.body); // trên params luôn là string phải xử lí như nào
   const id = Number(req.params.id);
   if (!result.success) {
     res.status(400).json({

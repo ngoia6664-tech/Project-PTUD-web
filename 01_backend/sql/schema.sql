@@ -71,7 +71,8 @@ CREATE TABLE documents (
     category TEXT NOT NULL DEFAULT 'other' CHECK (category IN('it' , 'security' ,'electronics' , 'general' , 'other')),
     created_at TIMESTAMP NOT NULL DEFAULT now(),
     updated_at TIMESTAMP,
-    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN('approved' , 'rejected' ,'pending'))
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN('approved' , 'rejected' ,'pending')),
+    reject_reason TEXT
 );
 CREATE TABLE saved_documents(
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE ,
