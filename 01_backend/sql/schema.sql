@@ -10,7 +10,7 @@ CREATE TABLE users(
     class_name TEXT NOT NULl,
     admission_year INTEGER NOT NULL CHECK(admission_year between 2000 and 2100),
     role TEXT NOT NULL DEFAULT 'student' CHECK (role IN('student' ,'admin')),
-    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN('active' ,'locked')),
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN('active' ,'locked' , 'pending')),
     created_at TIMESTAMP NOT NULL DEFAULT now()
 );
 CREATE TABLE grades(

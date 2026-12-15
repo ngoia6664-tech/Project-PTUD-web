@@ -1,11 +1,11 @@
 import z from "zod";
 export const getUsersSchema = z.object({
   role: z.enum(["student", "admin"]).optional(), // enum là chỉ cho phép dữ liệu truyền vào theo 1 quy ước của mình , sai thì báo lỗi ngay
-  status: z.enum(["active", "locked"]).optional(),
+  status: z.enum(["active", "locked", "pending"]).optional(),
   search: z.string().trim().min(1).max(50).optional(),
 });
 export const updateStatusUsersSchema = z.object({
-  status: z.enum(["active", "locked"]),
+  status: z.enum(["active", "locked", "pending"]),
 });
 export const verifyDocumentSchema = z
   .object({

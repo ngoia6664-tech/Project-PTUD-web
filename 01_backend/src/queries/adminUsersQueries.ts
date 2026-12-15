@@ -38,15 +38,41 @@ export async function getUsers(
     throw err;
   }
 }
-export async function updateUserStatus(userId: number, status: string) {
+export async function updateUserStatus(
+  userId: number,
+  status: "active" | "locked" | "pending",
+) {
+  const values: unknown[] = [];
+  values.push(status, userId);
+  let sql = /*sql*/ `
+        UPDATE users SET status = $1
+      `;
+  if (status === "active") {
+    sql += /*sql*/ ` WHERE id = $2 AND status IN('locked' ,'pending') `;
+  }
+  if (status === "locked") {
+    sql += /*sql*/ ` WHERE id = $2 AND status IN ('active') `;
+  }
+  if (status === "pending") {
+    sql += /*sql*/ ` WHERE id = $2 AND status IN('locked' ,'active') `;
+  }
+  sql += `RETURNING id , full_name , email , status`;
+  try {
+    const user = await pool.query(sql, values);
+    return user.rows[0];
+  } catch (error) {
+    throw error;
+  }
+}
+export async function deleteUserRegister(id: number) {
   try {
     const user = await pool.query(
-      /*sql*/ `
-        UPDATE users SET status = $1 WHERE id =$2 RETURNING id , full_name , email , status
+      /*sql */ `
+      DELETE FROM users WHERE id =$1 AND status = 'pending'
       `,
-      [status, userId],
+      [id],
     );
-    return user.rows[0];
+    return user.rowCount;
   } catch (error) {
     throw error;
   }

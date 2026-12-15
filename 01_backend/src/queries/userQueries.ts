@@ -17,7 +17,7 @@ export async function findUserByEmail(email: string) {
 }
 export async function findUserById(Id: number) {
   const kq = await pool.query(
-    /* sql */ `SELECT id, student_code, full_name, email, major, class_name, admission_year, role FROM users WHERE id = $1`,
+    /* sql */ `SELECT id, student_code, full_name, email, major, class_name, admission_year, role , status FROM users WHERE id = $1`,
     [Id],
   );
   return kq.rows[0];

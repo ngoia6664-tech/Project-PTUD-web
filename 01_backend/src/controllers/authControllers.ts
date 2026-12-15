@@ -44,10 +44,15 @@ export async function login(req: Request, res: Response) {
       return;
     }
     //Check hết từ email đến mật khẩu sau đó kiểm tra trạng thái tài khoản
+    if (user.status === "pending") {
+      res.status(403).json({ loi: "Tài khoản đang chờ duyệt" });
+      return;
+    }
     if (user.status === "locked") {
       res.status(403).json({ loi: "Tài khoản đang bị khóa" });
       return;
     }
+
     //đúng hết thì phát token
     const token = jwt.sign(
       { id: user.id, role: user.role },
@@ -125,7 +130,11 @@ export async function register(req: Request, res: Response) {
     });
     res
       .status(201)
-      .json({ message: "Tạo user thành công", ok: true, user: user });
+      .json({
+        message: "Tạo user thành công chờ admin duyệt tài khoản",
+        ok: true,
+        user: user,
+      });
   } catch (err: any) {
     console.error("Lỗi DATABASE", err.message);
     if (err.code === "23514") {

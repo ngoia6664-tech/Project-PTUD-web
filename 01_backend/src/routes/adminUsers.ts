@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { verifyToken } from "../middleware/verifyToken";
 import {
+  deleteUsersRegisterControllers,
   getUsersController,
   updateUserStatusController,
 } from "../controllers/adminUsersControllers";
@@ -12,5 +13,11 @@ router.patch(
   verifyToken,
   requireAdmin,
   updateUserStatusController,
+);
+router.delete(
+  "/users/:id",
+  verifyToken,
+  requireAdmin,
+  deleteUsersRegisterControllers,
 );
 export default router;
