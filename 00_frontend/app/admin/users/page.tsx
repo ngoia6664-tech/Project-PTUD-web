@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { Search, Users } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertCircle, Search, Users } from "lucide-react";
 import AdminUsersTable from "@/components/admin/AdminUsersTable";
 import AdminPageHead from "@/components/admin/AdminPageHead";
 import AdminConfirm from "@/components/admin/AdminConfirm";
@@ -13,104 +13,275 @@ import {
 } from "@/components/ui/DataStates";
 import { useDemoState } from "@/components/ui/useDemoState";
 import QuerySync from "@/components/admin/QuerySync";
+import { ApiError } from "@/lib/api";
 import {
-  MOCK_ADMIN_PROFILE_RESPONSE,
-  MOCK_ADMIN_USERS_RESPONSE,
-  type AdminUserAccount,
-  type UserMajor,
-  type UserRole,
-} from "@/lib/mock/admin";
+  deleteAdminUser,
+  getAdminUsers,
+  updateAdminUserStatus,
+  type AdminUser,
+  type AdminUserRole,
+  type AdminUserStatus,
+} from "@/lib/adminApi";
 
 /**
- * Trang Người dùng (/admin/users): lọc vai trò, ngành, trạng thái; khóa và đổi vai trò có xác nhận.
- * Chặn tự khóa / tự hạ quyền và không để hệ thống mất admin đang hoạt động cuối cùng.
- * ?status=locked mở sẵn bộ lọc tài khoản khóa; ?demo= cho trạng thái dữ liệu.
+ * Trang Người dùng (/admin/users) nối API backend thật:
+ * - GET /api/admin/users?role=&status=&search= (không gửi query rỗng, debounce tìm kiếm 300ms).
+ * - PATCH /api/admin/users/:id/status (Duyệt, Khóa, Mở khóa, Hủy duyệt).
+ * - DELETE /api/admin/users/:id (Từ chối tài khoản chờ duyệt, có xác nhận xóa vĩnh viễn).
+ * - Hỗ trợ ?status=pending|active|locked và ?demo=loading|empty|error.
  */
 
-type StatusFilter = "all" | AdminUserAccount["status"];
-type PendingAction = { type: "lock" | "role"; user: AdminUserAccount } | null;
+type RoleFilter = "all" | AdminUserRole;
+type StatusFilter = "all" | AdminUserStatus;
 
-const ME = MOCK_ADMIN_PROFILE_RESPONSE.data.id;
-
-// Khóa hay hạ quyền đều bị chặn với chính mình và với admin đang hoạt động cuối cùng
-function getBlockReason(users: AdminUserAccount[], target: AdminUserAccount) {
-  if (target.id === ME) {
-    return "Tài khoản bạn đang dùng: không tự khóa, không tự hạ quyền.";
-  }
-  const activeAdmins = users.filter((u) => u.role === "admin" && u.status === "active").length;
-  if (target.role === "admin" && target.status === "active" && activeAdmins <= 1) {
-    return "Phải còn ít nhất một quản trị viên đang hoạt động.";
-  }
-  return null;
+interface FeedbackBanner {
+  type: "success" | "error";
+  text: string;
 }
+
+interface UsersFetchState {
+  key: string | null;
+  users: AdminUser[];
+  error: string | null;
+}
+
+const DEBOUNCE_MS = 300;
+const RELOAD_ON_STATUSES = new Set([403, 404, 409]);
 
 export default function AdminUsersPage() {
   const { demoMode, retryDemo } = useDemoState();
-  const [users, setUsers] = useState<AdminUserAccount[]>(MOCK_ADMIN_USERS_RESPONSE.data);
+
+  const [queryReady, setQueryReady] = useState(false);
   const [query, setQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState<"all" | UserRole>("all");
-  const [majorFilter, setMajorFilter] = useState<"all" | UserMajor>("all");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [pending, setPending] = useState<PendingAction>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
 
-  // Liên kết có query mở đúng tab/bộ lọc; bỏ query thì về mặc định
-  const applyQuery = useCallback((params: URLSearchParams) => {
-    const s = params.get("status");
-    setStatusFilter(s === "active" || s === "locked" ? s : "all");
-  }, []);
-
-  function showToast(msg: string) {
-    setToast(msg);
-    window.setTimeout(() => setToast(null), 2800);
-  }
-
-  function patchUser(id: string, patch: Partial<AdminUserAccount>) {
-    setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, ...patch } : u)));
-  }
-
-  function handleConfirm() {
-    if (!pending) return;
-    const { type, user } = pending;
-    const demoting = type === "role" && user.role === "admin";
-    // Kiểm lại lúc xác nhận: danh sách có thể đã đổi từ lúc mở hộp thoại
-    const block = type === "lock" || demoting ? getBlockReason(users, user) : null;
-    if (block) {
-      showToast(block);
-    } else if (type === "lock") {
-      patchUser(user.id, { status: "locked" });
-      showToast(`Đã cập nhật bản mẫu: khóa tài khoản ${user.fullName}.`);
-    } else {
-      patchUser(user.id, { role: demoting ? "student" : "admin" });
-      showToast(
-        `Đã cập nhật bản mẫu: ${user.fullName} ${demoting ? "thành sinh viên" : "có quyền quản trị"}.`,
-      );
-    }
-    setPending(null);
-  }
-
-  const keyword = query.trim().toLowerCase();
-  const filtered = users.filter((u) => {
-    if (roleFilter !== "all" && u.role !== roleFilter) return false;
-    if (majorFilter !== "all" && u.major !== majorFilter) return false;
-    if (statusFilter !== "all" && u.status !== statusFilter) return false;
-    if (!keyword) return true;
-    return `${u.fullName} ${u.code} ${u.email} ${u.className}`.toLowerCase().includes(keyword);
+  const [fetchState, setFetchState] = useState<UsersFetchState>({
+    key: null,
+    users: [],
+    error: null,
   });
 
-  const pendingUser = pending?.user;
-  const promoting = pending?.type === "role" && pendingUser?.role === "student";
+  const [busyUserIds, setBusyUserIds] = useState<Set<number>>(() => new Set());
+  const busyIdsRef = useRef<Set<number>>(new Set());
+
+  const [rejectTarget, setRejectTarget] = useState<AdminUser | null>(null);
+  const [feedback, setFeedback] = useState<FeedbackBanner | null>(null);
+
+  const debounceTimerRef = useRef<number | null>(null);
+  const feedbackTimerRef = useRef<number | null>(null);
+
+  // Đồng bộ query string (?status=pending|active|locked, ?role=student|admin) vào bộ lọc
+  const applyQuery = useCallback((params: URLSearchParams) => {
+    const s = params.get("status");
+    setStatusFilter(
+      s === "pending" || s === "active" || s === "locked" ? s : "all",
+    );
+    const r = params.get("role");
+    setRoleFilter(r === "student" || r === "admin" ? r : "all");
+    setQueryReady(true);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current);
+      }
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showFeedback = useCallback(
+    (type: FeedbackBanner["type"], text: string) => {
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
+      }
+      setFeedback({ type, text });
+      feedbackTimerRef.current = window.setTimeout(
+        () => {
+          setFeedback(null);
+        },
+        type === "error" ? 5000 : 3200,
+      );
+    },
+    [],
+  );
+
+  const requestKey = `${roleFilter}|${statusFilter}|${debouncedQuery}|${reloadTick}`;
+  const isLoading = !queryReady || fetchState.key !== requestKey;
+  const users = fetchState.users;
+  const loadError = fetchState.key === requestKey ? fetchState.error : null;
+
+  useEffect(() => {
+    if (demoMode !== "normal" || !queryReady) return;
+
+    let active = true;
+    const controller = new AbortController();
+
+    getAdminUsers(
+      {
+        role: roleFilter === "all" ? undefined : roleFilter,
+        status: statusFilter === "all" ? undefined : statusFilter,
+        search: debouncedQuery || undefined,
+      },
+      controller.signal,
+    )
+      .then((list) => {
+        if (!active || controller.signal.aborted) return;
+        setFetchState({ key: requestKey, users: list, error: null });
+      })
+      .catch((err: unknown) => {
+        if (!active || controller.signal.aborted) return;
+        if (err instanceof ApiError && err.status === 401) {
+          // apiFetch đã xóa token và chuyển hướng về /login
+          return;
+        }
+        const message =
+          err instanceof Error && err.message
+            ? err.message
+            : "Chưa truy vấn được danh sách tài khoản. Vui lòng thử lại.";
+        setFetchState({ key: requestKey, users: [], error: message });
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [demoMode, queryReady, roleFilter, statusFilter, debouncedQuery, reloadTick, requestKey]);
+
+  function reloadUsers() {
+    setReloadTick((t) => t + 1);
+  }
+
+  function handleQueryChange(nextValue: string) {
+    setQuery(nextValue);
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current);
+    }
+    debounceTimerRef.current = window.setTimeout(() => {
+      setDebouncedQuery(nextValue.trim());
+    }, DEBOUNCE_MS);
+  }
+
+  function resetFilters() {
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    setQuery("");
+    setDebouncedQuery("");
+    setRoleFilter("all");
+    setStatusFilter("all");
+  }
+
+  function markBusy(id: number, busy: boolean) {
+    if (busy) {
+      busyIdsRef.current.add(id);
+    } else {
+      busyIdsRef.current.delete(id);
+    }
+    setBusyUserIds(new Set(busyIdsRef.current));
+  }
+
+  async function handleStatusAction(
+    user: AdminUser,
+    nextStatus: AdminUserStatus,
+    actionVerb: string,
+  ) {
+    if (user.role === "admin" || busyIdsRef.current.has(user.id)) return;
+
+    markBusy(user.id, true);
+    try {
+      const updated = await updateAdminUserStatus(user.id, nextStatus);
+      setFetchState((prev) => {
+        const nextUsers =
+          statusFilter !== "all" && updated.status !== statusFilter
+            ? prev.users.filter((u) => u.id !== user.id)
+            : prev.users.map((u) =>
+                u.id === user.id ? { ...u, status: updated.status } : u,
+              );
+        return { ...prev, users: nextUsers };
+      });
+      showFeedback("success", `${actionVerb} tài khoản ${user.full_name}.`);
+    } catch (err: unknown) {
+      if (err instanceof ApiError && err.status === 401) {
+        return;
+      }
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : "Không thể cập nhật trạng thái tài khoản.";
+      showFeedback("error", message);
+      if (err instanceof ApiError && RELOAD_ON_STATUSES.has(err.status)) {
+        reloadUsers();
+      }
+    } finally {
+      markBusy(user.id, false);
+    }
+  }
+
+  async function handleConfirmReject() {
+    if (!rejectTarget) return;
+    const target = rejectTarget;
+    if (target.role === "admin" || busyIdsRef.current.has(target.id)) return;
+
+    markBusy(target.id, true);
+    try {
+      await deleteAdminUser(target.id);
+      setFetchState((prev) => ({
+        ...prev,
+        users: prev.users.filter((u) => u.id !== target.id),
+      }));
+      setRejectTarget(null);
+      showFeedback(
+        "success",
+        `Đã từ chối và xóa tài khoản ${target.full_name}.`,
+      );
+    } catch (err: unknown) {
+      if (err instanceof ApiError && err.status === 401) {
+        return;
+      }
+      setRejectTarget(null);
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : "Không thể xóa tài khoản chờ duyệt.";
+      showFeedback("error", message);
+      if (err instanceof ApiError && RELOAD_ON_STATUSES.has(err.status)) {
+        reloadUsers();
+      }
+    } finally {
+      markBusy(target.id, false);
+    }
+  }
+
+  const hasActiveFilter =
+    roleFilter !== "all" || statusFilter !== "all" || debouncedQuery !== "";
 
   return (
     <div className="admin-stack">
       <QuerySync apply={applyQuery} />
-      <AdminPageHead icon={Users} title="Người dùng" desc="Tra cứu tài khoản, khóa/mở khóa và phân quyền quản trị." />
+      <AdminPageHead
+        icon={Users}
+        title="Người dùng"
+        desc="Tra cứu tài khoản, duyệt sinh viên đăng ký và quản lý trạng thái hoạt động."
+      />
 
-      {toast && (
-        <div className="admin-toast" role="status">
-          {toast}
-        </div>
-      )}
+      {feedback &&
+        (feedback.type === "error" ? (
+          <div className="admin-alert-banner" role="alert">
+            <AlertCircle size={16} aria-hidden="true" />
+            <span>{feedback.text}</span>
+          </div>
+        ) : (
+          <div className="admin-toast" role="status">
+            {feedback.text}
+          </div>
+        ))}
 
       {demoMode === "loading" ? (
         <DataSkeleton variant="table" count={5} />
@@ -131,13 +302,18 @@ export default function AdminUsersPage() {
         <>
           <div className="admin-filters">
             <div className="admin-search-wrap">
-              <Search size={16} className="admin-search-icon" aria-hidden="true" />
+              <Search
+                size={16}
+                className="admin-search-icon"
+                aria-hidden="true"
+              />
               <input
                 type="search"
                 className="admin-input admin-search-input"
-                placeholder="Tìm theo mã, họ tên, email, lớp..."
+                placeholder="Tìm theo họ tên, email..."
+                maxLength={50}
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => handleQueryChange(e.target.value)}
                 aria-label="Tìm người dùng"
               />
             </div>
@@ -152,68 +328,82 @@ export default function AdminUsersPage() {
               ]}
             />
             <KmaSelect
-              ariaLabel="Lọc theo ngành"
-              value={majorFilter}
-              onChange={setMajorFilter}
-              options={[
-                { value: "all", label: "Mọi ngành" },
-                { value: "ATTT", label: "ATTT" },
-                { value: "CNTT", label: "CNTT" },
-                { value: "DTVT", label: "ĐTVT" },
-              ]}
-            />
-            <KmaSelect
               ariaLabel="Lọc theo trạng thái"
               value={statusFilter}
               onChange={setStatusFilter}
               options={[
-                { value: "all", label: "Mọi trạng thái" },
-                { value: "active", label: "Đang hoạt động" },
-                { value: "locked", label: "Đã khóa" },
+                { value: "all", label: "Tất cả trạng thái" },
+                { value: "pending", label: "Chờ duyệt" },
+                { value: "active", label: "Hoạt động" },
+                { value: "locked", label: "Bị khóa" },
               ]}
             />
             <span className="admin-count" aria-live="polite">
-              {filtered.length} / {users.length} tài khoản
+              {isLoading ? "Đang tải..." : `${users.length} tài khoản`}
             </span>
           </div>
 
-          <AdminUsersTable
-            users={filtered}
-            currentUserId={ME}
-            blockReason={(user) => getBlockReason(users, user)}
-            onLock={(user) => setPending({ type: "lock", user })}
-            onUnlock={(user) => {
-              patchUser(user.id, { status: "active" });
-              showToast(`Đã cập nhật bản mẫu: mở khóa ${user.fullName}.`);
-            }}
-            onChangeRole={(user) => setPending({ type: "role", user })}
-          />
+          {isLoading ? (
+            <DataSkeleton variant="table" count={5} />
+          ) : loadError ? (
+            <ErrorState
+              title="Không thể tải danh sách người dùng"
+              message={loadError}
+              onRetry={reloadUsers}
+            />
+          ) : users.length === 0 ? (
+            hasActiveFilter ? (
+              <EmptyState
+                title="Không tìm thấy người dùng phù hợp"
+                description="Không có tài khoản nào khớp bộ lọc hoặc từ khóa tìm kiếm hiện tại."
+                actionLabel="Xóa bộ lọc"
+                onAction={resetFilters}
+              />
+            ) : (
+              <EmptyState
+                title="Chưa có tài khoản nào"
+                description="Tài khoản sẽ hiện ở đây sau khi sinh viên đăng ký."
+                actionLabel="Tải lại danh sách"
+                onAction={reloadUsers}
+              />
+            )
+          ) : (
+            <AdminUsersTable
+              users={users}
+              busyUserIds={busyUserIds}
+              onApprove={(user) =>
+                handleStatusAction(user, "active", "Đã duyệt")
+              }
+              onReject={(user) => setRejectTarget(user)}
+              onLock={(user) => handleStatusAction(user, "locked", "Đã khóa")}
+              onUnlock={(user) =>
+                handleStatusAction(user, "active", "Đã mở khóa")
+              }
+              onRevoke={(user) =>
+                handleStatusAction(user, "pending", "Đã hủy duyệt")
+              }
+            />
+          )}
         </>
       )}
 
       <AdminConfirm
-        open={pending !== null}
-        title={pending?.type === "lock" ? "Khóa tài khoản?" : promoting ? "Cấp quyền quản trị?" : "Hạ quyền quản trị?"}
+        open={rejectTarget !== null}
+        title="Từ chối tài khoản?"
         message={
-          pending?.type === "lock" ? (
-            <p>
-              <strong>{pendingUser?.fullName}</strong> ({pendingUser?.code}) sẽ không đăng nhập được cho tới khi
-              được mở khóa.
-            </p>
-          ) : promoting ? (
-            <p>
-              <strong>{pendingUser?.fullName}</strong> sẽ vào được toàn bộ khu quản trị: sửa tin, duyệt tài liệu, khóa
-              tài khoản khác.
-            </p>
-          ) : (
-            <p>
-              <strong>{pendingUser?.fullName}</strong> sẽ trở thành sinh viên và mất quyền vào khu quản trị.
-            </p>
-          )
+          rejectTarget ? (
+            <>
+              <p>Xóa vĩnh viễn tài khoản này? Sinh viên sẽ không được báo.</p>
+              <p className="admin-subtext">
+                {rejectTarget.full_name} ({rejectTarget.email})
+              </p>
+            </>
+          ) : null
         }
-        confirmLabel={pending?.type === "lock" ? "Khóa tài khoản" : promoting ? "Cấp quyền" : "Hạ quyền"}
-        onConfirm={handleConfirm}
-        onClose={() => setPending(null)}
+        confirmLabel="Từ chối & xóa"
+        busy={rejectTarget !== null && busyUserIds.has(rejectTarget.id)}
+        onConfirm={handleConfirmReject}
+        onClose={() => setRejectTarget(null)}
       />
     </div>
   );

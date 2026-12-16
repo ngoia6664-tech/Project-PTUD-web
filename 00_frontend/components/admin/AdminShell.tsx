@@ -1,17 +1,19 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import "./admin.css";
 import AdminSidebar from "./AdminSidebar";
 import FoxyMascot from "@/components/dashboard/FoxyMascot";
 import { ADMIN_FOXY_GREETING, adminFoxyReply } from "@/lib/foxyChat";
 import AdminHeader from "./AdminHeader";
+import { useAdminUser } from "./AdminAuthGuard";
 import { applyTheme, resolveTheme } from "@/components/dashboard/ThemeToggle";
 import {
   MOCK_ADMIN_NOTICES_RESPONSE,
   MOCK_ADMIN_OVERVIEW_RESPONSE,
-  MOCK_ADMIN_PROFILE_RESPONSE,
   MOCK_ADMIN_USERS_RESPONSE,
+  type AdminProfile,
 } from "@/lib/mock/admin";
 
 /**
@@ -31,12 +33,56 @@ const COMPACT_DESKTOP_QUERY = "(min-width: 1024px) and (max-width: 1279px)";
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
+function readSidebarCollapsedPreference(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const stored = localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    if (stored === "1") return true;
+    if (stored === "0") return false;
+  } catch {
+    /* localStorage không khả dụng */
+  }
+  return window.matchMedia(COMPACT_DESKTOP_QUERY).matches;
+}
+
+/** Các trang quản trị đã nối API thật (không hiện dải ticker và nhãn dữ liệu mẫu). */
+function isRealApiAdminRoute(pathname: string | null): boolean {
+  if (!pathname) return false;
+  const normalized =
+    pathname.endsWith("/") && pathname.length > 1
+      ? pathname.slice(0, -1)
+      : pathname;
+  return (
+    normalized === "/admin" ||
+    normalized === "/admin/users" ||
+    normalized.startsWith("/admin/users/")
+  );
+}
+
+function getAdminAvatarInitials(fullName: string, email: string): string {
+  const words = fullName.trim().split(/\s+/).filter(Boolean);
+  if (words.length > 0) {
+    return words
+      .slice(-2)
+      .map((word) => Array.from(word)[0] ?? "")
+      .join("")
+      .toLocaleUpperCase("vi-VN");
+  }
+  const emailFirst = Array.from(email.trim())[0] ?? "";
+  return emailFirst ? emailFirst.toLocaleUpperCase("vi-VN") : "—";
+}
+
 export default function AdminShell({
   children,
   fontClassName = "",
 }: AdminShellProps) {
+  const pathname = usePathname();
+  const adminUser = useAdminUser();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
+    readSidebarCollapsedPreference,
+  );
+  const showMockChrome = !isRealApiAdminRoute(pathname);
 
   // Dùng lại cơ chế theme sáng/tối chung localStorage["kma-theme"] từ dashboard
   useIsomorphicLayoutEffect(() => {
@@ -44,21 +90,14 @@ export default function AdminShell({
     return () => document.documentElement.removeAttribute("data-theme");
   }, []);
 
-  // Khôi phục trạng thái thu gọn sidebar (≥1024px). Script trong app/admin/layout.tsx đã đặt
-  // thuộc tính trên <html> trước khi vẽ; ở đây chỉ đồng bộ state cho nút « / ».
+  // Khôi phục và áp trạng thái thu gọn sidebar (≥1024px) trước khi paint
   useIsomorphicLayoutEffect(() => {
     const root = document.documentElement;
     const mql = window.matchMedia(COMPACT_DESKTOP_QUERY);
     const sync = () => {
-      let collapsed = mql.matches;
-      try {
-        const stored = localStorage.getItem(SIDEBAR_STORAGE_KEY);
-        if (stored === "1" || stored === "0") collapsed = stored === "1";
-      } catch {
-        /* localStorage không khả dụng */
-      }
+      const collapsed = readSidebarCollapsedPreference();
       root.dataset.adminSidebar = collapsed ? "collapsed" : "expanded";
-      setSidebarCollapsed(collapsed);
+      setSidebarCollapsed((prev) => (prev === collapsed ? prev : collapsed));
     };
     sync();
     mql.addEventListener("change", sync);
@@ -79,8 +118,17 @@ export default function AdminShell({
     }
   }
 
-  // Dữ liệu giả tài khoản quản trị (sau này thay bằng fetch /api/admin/me)
-  const profile = MOCK_ADMIN_PROFILE_RESPONSE.data;
+  // Dựng profile thật từ dữ liệu GET /auth/me do AdminAuthGuard truyền qua context
+  const fullName = adminUser?.full_name ?? "";
+  const email = adminUser?.email ?? "";
+  const profile: AdminProfile = {
+    id: adminUser ? String(adminUser.id) : "",
+    fullName,
+    email,
+    roleLabel: adminUser?.role === "admin" ? "Quản trị viên" : (adminUser?.role ?? ""),
+    avatarInitials: getAdminAvatarInitials(fullName, email),
+  };
+  // TODO: ticker vẫn đang đọc số liệu mẫu cho tới khi nối đủ các tab tin tức / lịch lớp / thư viện
   const overview = MOCK_ADMIN_OVERVIEW_RESPONSE.data;
   const noticeCount = MOCK_ADMIN_NOTICES_RESPONSE.data.length;
   const users = MOCK_ADMIN_USERS_RESPONSE.data;
@@ -115,18 +163,21 @@ export default function AdminShell({
         )}
 
         <div className="admin-main-col">
-          <div className="admin-ticker" aria-hidden="true">
-            <div className="admin-ticker-track">
-              {[...tickerItems, ...tickerItems].map((text, idx) => (
-                <span key={idx} className="admin-ticker-item">
-                  {text}
-                </span>
-              ))}
+          {showMockChrome && (
+            <div className="admin-ticker" aria-hidden="true">
+              <div className="admin-ticker-track">
+                {[...tickerItems, ...tickerItems].map((text, idx) => (
+                  <span key={idx} className="admin-ticker-item">
+                    {text}
+                  </span>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           <AdminHeader
             profile={profile}
+            showMockLabel={showMockChrome}
             onOpenMenu={() => setSidebarOpen(true)}
           />
           <main className="admin-content">{children}</main>

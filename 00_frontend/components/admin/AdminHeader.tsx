@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Database, Menu, Moon, ShieldCheck, Sun } from "lucide-react";
+import { Database, Menu, Moon, Sun } from "lucide-react";
 import { applyTheme, THEME_KEY } from "@/components/dashboard/ThemeToggle";
 import type { AdminProfile } from "@/lib/mock/admin";
 
@@ -14,6 +14,7 @@ import type { AdminProfile } from "@/lib/mock/admin";
 interface AdminHeaderProps {
   profile: AdminProfile;
   onOpenMenu: () => void;
+  showMockLabel?: boolean;
 }
 
 type Theme = "light" | "dark";
@@ -30,6 +31,7 @@ const getTheme = (): Theme =>
 export default function AdminHeader({
   profile,
   onOpenMenu,
+  showMockLabel = false,
 }: AdminHeaderProps) {
   const theme = useSyncExternalStore<Theme>(subscribeTheme, getTheme, () => "light");
   const nextTheme: Theme = theme === "dark" ? "light" : "dark";
@@ -55,11 +57,12 @@ export default function AdminHeader({
           <Menu size={20} strokeWidth={2.5} />
         </button>
 
-        {/* Admin chưa có API: mọi thay đổi chỉ nằm trong bộ nhớ trang */}
-        <span className="admin-mock-label">
-          <Database size={14} strokeWidth={2.4} aria-hidden="true" />
-          Dữ liệu mẫu, rời trang là mất
-        </span>
+        {showMockLabel && (
+          <span className="admin-mock-label">
+            <Database size={14} strokeWidth={2.4} aria-hidden="true" />
+            Dữ liệu mẫu, rời trang là mất
+          </span>
+        )}
       </div>
 
       <div className="admin-header-right">
@@ -81,16 +84,21 @@ export default function AdminHeader({
           )}
         </button>
 
-        <span className="admin-badge admin-badge--crimson-soft admin-header-role-pill">
-          <ShieldCheck size={13} strokeWidth={2.4} />
-          {profile.roleLabel}
-        </span>
-
-        <div className="admin-user-chip">
+        <div
+          className="admin-user-chip"
+          title={[profile.fullName, profile.roleLabel, profile.email]
+            .filter(Boolean)
+            .join(" · ")}
+        >
           <span className="admin-avatar">{profile.avatarInitials}</span>
           <div className="admin-user-meta">
             <strong className="admin-user-name">{profile.fullName}</strong>
-            <span className="admin-user-email">{profile.email}</span>
+            {profile.email && (
+              <span className="admin-user-email">{profile.email}</span>
+            )}
+            {profile.roleLabel && (
+              <span className="admin-user-role">{profile.roleLabel}</span>
+            )}
           </div>
         </div>
       </div>

@@ -8,7 +8,6 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  ArrowLeftRight,
   BookOpen,
   CalendarDays,
   FolderKanban,
@@ -156,14 +155,6 @@ export default function AdminSidebar({
 
 
       <div className="admin-sidebar-footer">
-        <Link href="/dashboard" className="admin-switch-btn" data-tooltip="Sang Dashboard SV" onClick={onClose}>
-          <span className="admin-actions">
-            <ArrowLeftRight size={15} aria-hidden="true" />
-            <span className="admin-nav-label">Sang Dashboard SV</span>
-          </span>
-          <span className="admin-nav-label">Demo</span>
-        </Link>
-
         <Link href="/" className="admin-home-btn" data-tooltip="Về trang Home" onClick={onClose}>
           <Home size={15} aria-hidden="true" />
           <span className="admin-nav-label">Về trang Home</span>

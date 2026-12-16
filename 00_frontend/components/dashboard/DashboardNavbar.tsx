@@ -22,7 +22,6 @@ import {
   LogOut,
   Newspaper,
   Search,
-  ShieldCheck,
   Swords,
   UserCircle2,
 } from "lucide-react";
@@ -33,7 +32,7 @@ import ThemeToggle from "./ThemeToggle";
  * Điều hướng khu vực sinh viên theo phong cách Neo-brutalism:
  * - Desktop (>=1024px): Sidebar trái đen ấm gồm đúng 6 mục TOP_NAV_ITEMS + thẻ MẸO kèm Foxy đọc sách.
  * - Trên cùng cột nội dung: ô tìm kiếm (hình thức), chuông tin tức, nút sáng/tối ThemeToggle,
- *   và thẻ sinh viên kèm menu Hồ sơ / Admin / Home / Đăng xuất.
+ *   và thẻ sinh viên kèm menu Hồ sơ / Home / Đăng xuất.
  * - Điện thoại & tablet (<1024px): thanh nav đen cố định ở đáy màn hình có 6 mục + safe-area.
  */
 
@@ -350,16 +349,6 @@ export default function DashboardNavbar({
                 >
                   <UserCircle2 size={16} />
                   Hồ sơ
-                </Link>
-                <Link
-                  href="/admin"
-                  prefetch={false}
-                  className="dash-dropdown-item"
-                  role="menuitem"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  <ShieldCheck size={16} />
-                  Chuyển sang Admin (Demo)
                 </Link>
                 <Link
                   href="/"

@@ -1,30 +1,61 @@
 "use client";
 
-import { Lock, ShieldCheck, ShieldOff, Unlock } from "lucide-react";
-import type { AdminUserAccount } from "@/lib/mock/admin";
+import {
+  CheckCircle2,
+  Lock,
+  RotateCcw,
+  Trash2,
+  Unlock,
+} from "lucide-react";
+import type { AdminUser, AdminUserStatus } from "@/lib/adminApi";
 
 /**
- * Bảng người dùng (/admin/users): mã, họ tên/email, lớp/ngành, vai trò, trạng thái và thao tác.
- * Khóa và đổi vai trò đi qua hộp thoại xác nhận ở trang; nút bị chặn ghi rõ lý do ngay dưới.
+ * Bảng người dùng (/admin/users): dữ liệu thật từ GET /api/admin/users.
+ * Hiển thị ID, họ tên / email, ngày tạo, vai trò, trạng thái và nút thao tác theo trạng thái.
+ * Tài khoản role=admin không có nút thao tác.
  */
 
 interface AdminUsersTableProps {
-  users: AdminUserAccount[];
-  currentUserId: string;
-  /** Lý do không được thao tác (tự khóa, hạ admin cuối cùng...), null nếu được phép. */
-  blockReason: (user: AdminUserAccount) => string | null;
-  onLock: (user: AdminUserAccount) => void;
-  onUnlock: (user: AdminUserAccount) => void;
-  onChangeRole: (user: AdminUserAccount) => void;
+  users: AdminUser[];
+  busyUserIds: ReadonlySet<number>;
+  onApprove: (user: AdminUser) => void;
+  onReject: (user: AdminUser) => void;
+  onLock: (user: AdminUser) => void;
+  onUnlock: (user: AdminUser) => void;
+  onRevoke: (user: AdminUser) => void;
+}
+
+const STATUS_LABEL: Record<AdminUserStatus, string> = {
+  pending: "Chờ duyệt",
+  active: "Hoạt động",
+  locked: "Bị khóa",
+};
+
+const STATUS_BADGE_CLASS: Record<AdminUserStatus, string> = {
+  pending: "admin-badge--gold",
+  active: "admin-badge--jade",
+  locked: "admin-badge--crimson-soft",
+};
+
+function formatCreatedAt(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
 }
 
 export default function AdminUsersTable({
   users,
-  currentUserId,
-  blockReason,
+  busyUserIds,
+  onApprove,
+  onReject,
   onLock,
   onUnlock,
-  onChangeRole,
+  onRevoke,
 }: AdminUsersTableProps) {
   return (
     <section className="admin-card admin-card--flush">
@@ -32,92 +63,136 @@ export default function AdminUsersTable({
         <table className="admin-table">
           <thead>
             <tr>
-              <th>Mã</th>
+              <th>ID</th>
               <th>Họ và tên / Email</th>
-              <th>Lớp · Ngành</th>
+              <th>Ngày tạo</th>
               <th>Vai trò</th>
               <th>Trạng thái</th>
               <th className="admin-th-actions">Thao tác</th>
             </tr>
           </thead>
           <tbody>
-            {users.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="admin-empty-cell">
-                  Không tìm thấy người dùng khớp bộ lọc.
-                </td>
-              </tr>
-            ) : (
-              users.map((user) => {
-                const isActive = user.status === "active";
-                const isAdmin = user.role === "admin";
-                const lockBlock = isActive ? blockReason(user) : null;
-                const roleBlock = isAdmin ? blockReason(user) : null;
-                const note = lockBlock ?? roleBlock;
-                return (
-                  <tr key={user.id}>
-                    <td className="admin-num admin-code-cell">{user.code}</td>
-                    <td className="admin-cell-main">
-                      <strong className="admin-cell-title">
-                        {user.fullName}
-                        {user.id === currentUserId && <span className="admin-badge admin-badge--you">Bạn</span>}
-                      </strong>
-                      <span className="admin-subtext">{user.email}</span>
-                    </td>
-                    <td className="admin-nowrap">
-                      {user.className} · {user.major}
-                    </td>
-                    <td>
-                      <span className={`admin-badge ${isAdmin ? "admin-badge--gold" : "admin-badge--blue"}`}>
-                        {isAdmin ? "Quản trị viên" : "Sinh viên"}
+            {users.map((user) => {
+              const isAdmin = user.role === "admin";
+              const isBusy = busyUserIds.has(user.id);
+              const statusLabel = STATUS_LABEL[user.status] ?? user.status;
+              const statusBadge =
+                STATUS_BADGE_CLASS[user.status] ?? "admin-badge--gold";
+
+              return (
+                <tr key={user.id}>
+                  <td className="admin-num admin-code-cell">#{user.id}</td>
+                  <td className="admin-cell-main">
+                    <strong className="admin-cell-title">{user.full_name}</strong>
+                    <span className="admin-subtext">{user.email}</span>
+                  </td>
+                  <td className="admin-num admin-nowrap" data-label="Ngày tạo">
+                    {formatCreatedAt(user.created_at)}
+                  </td>
+                  <td>
+                    <span
+                      className={`admin-badge ${
+                        isAdmin ? "admin-badge--gold" : "admin-badge--blue"
+                      }`}
+                    >
+                      {isAdmin ? "Quản trị viên" : "Sinh viên"}
+                    </span>
+                  </td>
+                  <td>
+                    <span className={`admin-badge ${statusBadge}`}>
+                      {statusLabel}
+                    </span>
+                  </td>
+                  <td className="admin-cell-actions">
+                    {isAdmin ? (
+                      <span
+                        className="admin-subtext"
+                        aria-label="Tài khoản quản trị không có thao tác"
+                      >
+                        —
                       </span>
-                    </td>
-                    <td>
-                      <span className={`admin-badge ${isActive ? "admin-badge--jade" : "admin-badge--crimson-soft"}`}>
-                        {isActive ? "Đang hoạt động" : "Đã khóa"}
-                      </span>
-                    </td>
-                    <td className="admin-cell-actions">
+                    ) : (
                       <div className="admin-actions">
-                        {isActive ? (
-                          <button
-                            type="button"
-                            className="admin-btn admin-btn--sm"
-                            disabled={lockBlock !== null}
-                            onClick={() => onLock(user)}
-                            aria-label={`Khóa: ${user.fullName}`}
-                          >
-                            <Lock size={13} aria-hidden="true" />
-                            Khóa
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className="admin-btn admin-btn--jade admin-btn--sm"
-                            onClick={() => onUnlock(user)}
-                            aria-label={`Mở khóa: ${user.fullName}`}
-                          >
-                            <Unlock size={13} aria-hidden="true" />
-                            Mở khóa
-                          </button>
+                        {user.status === "pending" && (
+                          <>
+                            <button
+                              type="button"
+                              className="admin-btn admin-btn--jade admin-btn--sm"
+                              disabled={isBusy}
+                              onClick={() => onApprove(user)}
+                              aria-label={`Duyệt: ${user.full_name}`}
+                            >
+                              <CheckCircle2 size={13} aria-hidden="true" />
+                              Duyệt
+                            </button>
+                            <button
+                              type="button"
+                              className="admin-btn admin-btn--danger admin-btn--sm"
+                              disabled={isBusy}
+                              onClick={() => onReject(user)}
+                              aria-label={`Từ chối: ${user.full_name}`}
+                            >
+                              <Trash2 size={13} aria-hidden="true" />
+                              Từ chối
+                            </button>
+                          </>
                         )}
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn--sm"
-                          disabled={roleBlock !== null}
-                          onClick={() => onChangeRole(user)}
-                          aria-label={`${isAdmin ? "Hạ xuống sinh viên" : "Cấp quyền admin"}: ${user.fullName}`}
-                        >
-                          {isAdmin ? <ShieldOff size={13} aria-hidden="true" /> : <ShieldCheck size={13} aria-hidden="true" />}
-                          {isAdmin ? "Hạ xuống sinh viên" : "Cấp quyền admin"}
-                        </button>
+
+                        {user.status === "active" && (
+                          <>
+                            <button
+                              type="button"
+                              className="admin-btn admin-btn--sm"
+                              disabled={isBusy}
+                              onClick={() => onLock(user)}
+                              aria-label={`Khóa: ${user.full_name}`}
+                            >
+                              <Lock size={13} aria-hidden="true" />
+                              Khóa
+                            </button>
+                            <button
+                              type="button"
+                              className="admin-btn admin-btn--sm"
+                              disabled={isBusy}
+                              onClick={() => onRevoke(user)}
+                              aria-label={`Hủy duyệt: ${user.full_name}`}
+                            >
+                              <RotateCcw size={13} aria-hidden="true" />
+                              Hủy duyệt
+                            </button>
+                          </>
+                        )}
+
+                        {user.status === "locked" && (
+                          <>
+                            <button
+                              type="button"
+                              className="admin-btn admin-btn--jade admin-btn--sm"
+                              disabled={isBusy}
+                              onClick={() => onUnlock(user)}
+                              aria-label={`Mở khóa: ${user.full_name}`}
+                            >
+                              <Unlock size={13} aria-hidden="true" />
+                              Mở khóa
+                            </button>
+                            <button
+                              type="button"
+                              className="admin-btn admin-btn--sm"
+                              disabled={isBusy}
+                              onClick={() => onRevoke(user)}
+                              aria-label={`Hủy duyệt: ${user.full_name}`}
+                            >
+                              <RotateCcw size={13} aria-hidden="true" />
+                              Hủy duyệt
+                            </button>
+                          </>
+                        )}
                       </div>
-                      {note && <span className="admin-subtext admin-block-note">{note}</span>}
-                    </td>
-                  </tr>
-                );
-              })
-            )}
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

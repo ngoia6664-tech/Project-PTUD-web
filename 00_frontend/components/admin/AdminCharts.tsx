@@ -48,7 +48,7 @@ export default function AdminCharts({
   const linePoints = growth.map((point, idx) => {
     const x = padL + idx * stepX;
     const y = baseY - (point.newUsers / maxNewUsers) * (baseY - padT);
-    const isPeak = point.newUsers === maxNewUsers;
+    const isPeak = point.newUsers > 0 && point.newUsers === maxNewUsers;
     return { ...point, x, y, isPeak };
   });
 
@@ -116,11 +116,14 @@ export default function AdminCharts({
             aria-label="Biểu đồ cột người dùng mới 6 tháng gần đây"
           >
             {growth.map((point, index) => {
-              const barHeightPx = Math.max(
-                14,
-                Math.round((point.newUsers / maxNewUsers) * 114),
-              );
-              const isPeak = point.newUsers === maxNewUsers;
+              const barHeightPx =
+                point.newUsers === 0
+                  ? 4
+                  : Math.max(
+                      14,
+                      Math.round((point.newUsers / maxNewUsers) * 114),
+                    );
+              const isPeak = point.newUsers > 0 && point.newUsers === maxNewUsers;
               return (
                 <div
                   key={point.month}

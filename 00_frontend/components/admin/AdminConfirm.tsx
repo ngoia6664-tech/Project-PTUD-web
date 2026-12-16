@@ -32,14 +32,26 @@ interface AdminConfirmProps {
   message: ReactNode;
   confirmLabel: string;
   reasonLabel?: string;
+  busy?: boolean;
   onConfirm: (reason: string) => void;
   onClose: () => void;
 }
 
-export default function AdminConfirm({ open, title, onClose, ...rest }: AdminConfirmProps) {
+export default function AdminConfirm({
+  open,
+  title,
+  busy = false,
+  onClose,
+  ...rest
+}: AdminConfirmProps) {
+  function handleClose() {
+    if (busy) return;
+    onClose();
+  }
+
   return (
-    <BottomSheet open={open} onClose={onClose} title={title}>
-      {open && <ConfirmForm onClose={onClose} {...rest} />}
+    <BottomSheet open={open} onClose={handleClose} title={title}>
+      {open && <ConfirmForm onClose={handleClose} busy={busy} {...rest} />}
     </BottomSheet>
   );
 }
@@ -48,6 +60,7 @@ function ConfirmForm({
   message,
   confirmLabel,
   reasonLabel,
+  busy = false,
   onConfirm,
   onClose,
 }: Omit<AdminConfirmProps, "open" | "title">) {
@@ -55,6 +68,7 @@ function ConfirmForm({
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     const reason = String(new FormData(e.currentTarget).get("reason") ?? "").trim();
     if (reasonLabel && !reason) return;
     onConfirm(reason);
@@ -66,16 +80,28 @@ function ConfirmForm({
       {reasonLabel && (
         <label className="admin-field">
           <span className="admin-label">{reasonLabel} *</span>
-          <textarea name="reason" rows={3} className="admin-textarea" required />
+          <textarea
+            name="reason"
+            rows={3}
+            className="admin-textarea"
+            required
+            disabled={busy}
+          />
         </label>
       )}
       <div className="admin-dialog-actions">
         {/* Không có ô nhập thì focus vào Hủy: Enter vô tình không gây thao tác nguy hiểm */}
-        <button type="button" className="admin-btn" onClick={onClose} data-autofocus={reasonLabel ? undefined : true}>
+        <button
+          type="button"
+          className="admin-btn"
+          onClick={onClose}
+          disabled={busy}
+          data-autofocus={reasonLabel ? undefined : true}
+        >
           Hủy
         </button>
-        <button type="submit" className="admin-btn admin-btn--primary">
-          {confirmLabel}
+        <button type="submit" className="admin-btn admin-btn--primary" disabled={busy}>
+          {busy ? "Đang xử lý..." : confirmLabel}
         </button>
       </div>
     </form>

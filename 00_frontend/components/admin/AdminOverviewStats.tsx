@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, BellRing, EyeOff, Lock, Users } from "lucide-react";
+import { ArrowRight, FileCheck2, Lock, UserCheck, Users } from "lucide-react";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 
 /**
- * 4 thẻ thống kê trang /admin. Số do trang tính từ các danh sách mẫu;
+ * 4 thẻ thống kê trang /admin tính từ dữ liệu API thật (/api/admin/users và /api/admin/documents);
  * mỗi thẻ là liên kết mở đúng trang/bộ lọc tương ứng.
  */
 
@@ -13,9 +13,9 @@ export interface AdminOverviewNumbers {
   totalUsers: number;
   newUsersThisMonth: number;
   lockedUsers: number;
-  hiddenNews: number;
-  totalNews: number;
-  notices: number;
+  pendingUsers: number;
+  approvedDocs: number;
+  totalDocs: number;
 }
 
 export default function AdminOverviewStats({ stats }: { stats: AdminOverviewNumbers }) {
@@ -38,19 +38,19 @@ export default function AdminOverviewStats({ stats }: { stats: AdminOverviewNumb
     },
     {
       tone: "c3",
-      icon: EyeOff,
-      label: "Tin đang ẩn",
-      value: stats.hiddenNews,
-      foot: `trên ${stats.totalNews} bài viết`,
-      href: "/admin/news?status=hidden",
+      icon: UserCheck,
+      label: "Tài khoản chờ duyệt",
+      value: stats.pendingUsers,
+      foot: "Mở danh sách chờ duyệt",
+      href: "/admin/users?status=pending",
     },
     {
       tone: "c4",
-      icon: BellRing,
-      label: "Thông báo lớp",
-      value: stats.notices,
-      foot: "Nghỉ học, dạy bù, đổi phòng",
-      href: "/admin/schedule",
+      icon: FileCheck2,
+      label: "Tài liệu đã duyệt",
+      value: stats.approvedDocs,
+      foot: `trên ${stats.totalDocs} tài liệu`,
+      href: "/admin/library?status=approved",
     },
   ];
 

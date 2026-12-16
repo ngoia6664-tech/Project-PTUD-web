@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import AuthLegalModals, { type AuthModalKind } from "@/components/auth/AuthLegalModals";
 import GoogleGlyph from "@/components/auth/GoogleGlyph";
-import { ApiError, apiFetch, setAuthToken } from "@/lib/api";
+import { ApiError, apiFetch, clearAuthToken, setAuthToken } from "@/lib/api";
 import "./auth.css";
 import "./auth-portal.css";
 
@@ -32,6 +32,18 @@ interface AuthPortalProps {
 interface LoginResponse {
   token: string;
   message?: string;
+}
+
+interface AuthMeResponse {
+  ok?: boolean;
+  message?: string;
+  user?: {
+    id: number;
+    role?: string;
+    status?: string;
+    full_name?: string;
+    email?: string;
+  };
 }
 
 interface RegisterResponse {
@@ -275,7 +287,7 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
 
   // Chuỗi thành công dùng chung cho đường thật và bản mô phỏng dev (simulate: không push, tự về trạng thái đầu để xem lại)
   // Mốc (ms từ lúc dấu rơi): 0 dấu → 550 Foxy búng → 1060 khung búng: starburst + sóng + cả trang vỡ + push → (mô phỏng) +SHATTER_MS+300 reset
-  function runSuccessSequence(simulate: boolean) {
+  function runSuccessSequence(simulate: boolean, targetPath = "/dashboard") {
     const later = (fn: () => void, ms: number) => {
       seqTimers.current.push(
         window.setTimeout(() => {
@@ -308,7 +320,7 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
         }, SHATTER_MS + 300);
         return;
       }
-      router.push("/dashboard");
+      router.push(targetPath);
     };
 
     setPhase("stamp");
@@ -368,7 +380,32 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
       }
 
       setAuthToken(data.token);
-      runSuccessSequence(false);
+
+      let targetPath = "/dashboard";
+      try {
+        const me = await apiFetch<AuthMeResponse>("/auth/me", {
+          method: "GET",
+          redirectOn401: false,
+        });
+        if (!isActiveRef.current) return;
+        if (!me || me.ok === false || !me.user || typeof me.user.role !== "string") {
+          throw new Error("Invalid auth/me response");
+        }
+        targetPath = me.user.role === "admin" ? "/admin" : "/dashboard";
+      } catch {
+        if (!isActiveRef.current) return;
+        clearAuthToken();
+        setLoginFeedback({
+          type: "error",
+          text: "Không lấy được thông tin tài khoản",
+        });
+        setSubmittingLogin(false);
+        setPhase("idle");
+        triggerShake();
+        return;
+      }
+
+      runSuccessSequence(false, targetPath);
     } catch (err) {
       if (!isActiveRef.current) return;
       const msg = err instanceof ApiError ? err.message : "Đăng nhập thất bại. Vui lòng thử lại.";

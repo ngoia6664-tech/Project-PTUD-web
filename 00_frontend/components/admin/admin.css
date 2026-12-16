@@ -409,28 +409,6 @@
   border-top: 2px dashed var(--sidebar-divider);
 }
 
-.admin-switch-btn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
-  font-size: 0.8rem;
-  font-weight: 800;
-  color: var(--dash-ink-on-gold);
-  background: var(--admin-gold-light);
-  border: 2px solid var(--border-strong);
-  box-shadow: none;
-  transition:
-    transform 0.14s ease,
-    box-shadow 0.14s ease;
-}
-
-.admin-switch-btn:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 3px 3px 0 var(--shadow-hard);
-}
-
 .admin-home-btn {
   display: flex;
   align-items: center;
@@ -538,6 +516,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
   flex: none;
 }
 
@@ -574,15 +553,17 @@
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  padding: 4px 12px 4px 4px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 12px 4px 5px;
   background: var(--admin-surface);
   border: var(--admin-bw) solid var(--admin-border);
   box-shadow: var(--admin-shadow-sm);
 }
 
 .admin-avatar {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   background: var(--admin-gold);
   border: 2px solid var(--admin-border);
   color: var(--dash-ink-on-gold);
@@ -594,20 +575,45 @@
 }
 
 .admin-user-meta {
-  line-height: 1.2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.18;
 }
 
 .admin-user-name {
   display: block;
+  max-width: 220px;
   font-size: 0.82rem;
   font-weight: 800;
   color: var(--admin-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .admin-user-email {
   display: block;
+  max-width: 220px;
   font-size: 0.7rem;
   color: var(--admin-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-user-role {
+  display: block;
+  margin-top: 1px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--admin-crimson);
+}
+
+[data-theme="dark"] .admin-user-role {
+  color: var(--admin-gold-light);
 }
 
 .admin-content {
@@ -1225,17 +1231,68 @@ html[data-theme="dark"] .admin-btn--danger:hover {
   padding-top: 0;
 }
 
+.admin-queue-item--summary {
+  align-items: center;
+}
+
 .admin-queue-icon {
   flex: none;
   margin-top: 2px;
   color: var(--admin-ink);
 }
 
+.admin-queue-item--summary .admin-queue-icon {
+  margin-top: 0;
+}
+
 .admin-queue-text {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  flex: 1;
   min-width: 0;
+}
+
+.admin-queue-title {
+  display: block;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--admin-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-queue-action {
+  flex: none;
+  margin-left: auto;
+}
+
+.admin-queue-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 10px;
+  margin-top: 2px;
+  border-top: 1px solid var(--admin-line);
+}
+
+.admin-queue-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--admin-crimson);
+  transition: transform 0.14s ease;
+}
+
+.admin-queue-more:hover {
+  text-decoration: underline;
+  transform: translateX(2px);
+}
+
+[data-theme="dark"] .admin-queue-more {
+  color: var(--admin-gold-light);
 }
 
 /* ---------------- Biểu đồ (/admin) ---------------- */
@@ -1804,10 +1861,6 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
   .admin-content {
     padding: 14px 16px 40px;
   }
-
-  .admin-header-role-pill {
-    display: none;
-  }
 }
 
 /* ---------------- Sidebar thu gọn (≥1024px): rail icon, tooltip tên mục ---------------- */
@@ -1837,7 +1890,7 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
 
   :root[data-admin-sidebar="collapsed"] .admin-brand-badge,
 
-  :root[data-admin-sidebar="collapsed"] :is(.admin-nav-link, .admin-switch-btn, .admin-home-btn) {
+  :root[data-admin-sidebar="collapsed"] :is(.admin-nav-link, .admin-home-btn) {
     position: relative;
     justify-content: center;
     gap: 0;
@@ -1858,7 +1911,7 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
   }
 
   @media (hover: hover) {
-    :root[data-admin-sidebar="collapsed"] :is(.admin-nav-link, .admin-switch-btn, .admin-home-btn)::after {
+    :root[data-admin-sidebar="collapsed"] :is(.admin-nav-link, .admin-home-btn)::after {
       content: attr(data-tooltip);
       position: absolute;
       left: calc(100% + 12px);
@@ -1877,7 +1930,7 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
       transition: opacity 120ms ease;
     }
 
-    :root[data-admin-sidebar="collapsed"] :is(.admin-nav-link, .admin-switch-btn, .admin-home-btn):is(:hover, :focus-visible)::after {
+    :root[data-admin-sidebar="collapsed"] :is(.admin-nav-link, .admin-home-btn):is(:hover, :focus-visible)::after {
       opacity: 1;
     }
   }
@@ -1948,12 +2001,23 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
 }
 
 @media (max-width: 720px) {
-  .admin-user-meta {
+  .admin-user-email,
+  .admin-user-role {
     display: none;
   }
 
   .admin-user-chip {
-    padding: 4px;
+    gap: 7px;
+    padding: 4px 10px 4px 4px;
+  }
+
+  .admin-avatar {
+    width: 30px;
+    height: 30px;
+  }
+
+  .admin-user-name {
+    max-width: 136px;
   }
 
   .admin-donut-layout {
@@ -1967,6 +2031,10 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
 }
 
 @media (max-width: 600px) {
+  .admin-queue-item--summary {
+    flex-wrap: wrap;
+  }
+
   .admin-stats-grid {
     gap: 12px;
   }
@@ -2007,8 +2075,8 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
   .admin-icon-btn:hover,
   .admin-icon-btn:active,
   .admin-nav-link:hover,
-  .admin-switch-btn:hover,
   .admin-home-btn:hover,
+  .admin-queue-more:hover,
   .admin-feed-item:hover,
   .admin-input:focus,
   .admin-select:focus,
