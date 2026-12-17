@@ -9,3 +9,4 @@ ROADMAP.md
 01_backend/src/db/thu-*.ts
 01_backend/src/db/test-*.ts
 01_backend/src/db/bai-sql.ts
+01_backend/src/db/fixtures/
