@@ -2,14 +2,20 @@ import type { PoolClient } from "pg";
 import { pool } from "../db/pool";
 import type { ClassSession } from "../services/scheduleParser";
 
-// Thay toàn bộ lịch của user: xóa cũ rồi chèn mới trong MỘT transaction
+// Thay lịch của user trong khoảng ngày của lịch mới: xóa cũ rồi chèn mới trong MỘT transaction
 // (lỗi giữa chừng thì ROLLBACK, lịch cũ vẫn còn nguyên).
 // Truyền `outer` khi đã có transaction sẵn (BEGIN/COMMIT do nơi gọi lo).
 export async function replaceClassSchedules(userId: number, sessions: ClassSession[], outer?: PoolClient) {
   const client = outer ?? (await pool.connect());
   try {
     if (!outer) await client.query("BEGIN");
-    await client.query("DELETE FROM class_schedules WHERE user_id = $1", [userId]);
+    // Chỉ xóa buổi cũ giao với khoảng ngày của lịch mới; lịch kỳ khác (vd kỳ sau) giữ nguyên
+    const from = sessions.reduce((m, s) => (s.startDate < m ? s.startDate : m), sessions[0].startDate);
+    const to = sessions.reduce((m, s) => (s.endDate > m ? s.endDate : m), sessions[0].endDate);
+    await client.query(
+      "DELETE FROM class_schedules WHERE user_id = $1 AND start_date <= $3 AND end_date >= $2",
+      [userId, from, to],
+    );
 
     // Chèn nhiều dòng bằng 1 câu INSERT. Mỗi buổi có 10 giá trị nên buổi thứ i
     // dùng placeholder từ $(i*10+1) đến $(i*10+10).
