@@ -369,6 +369,7 @@ export interface AdminScheduleSession {
 
 export interface AdminCurriculumCourse {
   course_code: string;
+  cohort: string | null; // null = nhập trước khi có cột khóa
   course_name: string;
   credits: number;
   block_name: string;

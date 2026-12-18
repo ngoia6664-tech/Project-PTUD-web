@@ -2,7 +2,7 @@
 
 import type { AdminCurriculumCourse } from "@/lib/adminApi";
 
-/** Danh sách gộp từ sinh viên, quản trị viên chỉ xem. */
+/** Mỗi dòng là một môn của một khóa; quản trị viên chỉ xem. */
 export default function AdminCourseManager({ courses }: { courses: AdminCurriculumCourse[] }) {
   return (
     <section className="admin-card admin-card--flush">
@@ -10,6 +10,7 @@ export default function AdminCourseManager({ courses }: { courses: AdminCurricul
         <table className="admin-table">
           <thead>
             <tr>
+              <th>Khóa</th>
               <th>Mã</th>
               <th>Tên</th>
               <th>TC</th>
@@ -20,9 +21,10 @@ export default function AdminCourseManager({ courses }: { courses: AdminCurricul
           </thead>
           <tbody>
             {courses.length === 0 ? (
-              <tr><td colSpan={6} className="admin-empty-cell">Không có môn học khớp bộ lọc.</td></tr>
+              <tr><td colSpan={7} className="admin-empty-cell">Không có môn học khớp bộ lọc.</td></tr>
             ) : courses.map((course) => (
-              <tr key={JSON.stringify([course.course_code, course.block_name, course.is_elective])}>
+              <tr key={`${course.course_code}-${course.cohort ?? "none"}`}>
+                <td className="admin-code-cell" data-label="Khóa">{course.cohort ?? "Chưa rõ"}</td>
                 <td className="admin-code-cell">{course.course_code}</td>
                 <td className="admin-cell-main"><strong className="admin-cell-title">{course.course_name}</strong></td>
                 <td className="admin-num" data-label="TC">{course.credits}</td>

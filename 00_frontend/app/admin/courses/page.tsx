@@ -8,10 +8,12 @@ import KmaSelect from "@/components/ui/KmaSelect";
 import KmaSegmentedTabs from "@/components/ui/KmaSegmentedTabs";
 import { DataSkeleton, EmptyState, ErrorState } from "@/components/ui/DataStates";
 import QuerySync from "@/components/admin/QuerySync";
+import Pagination, { usePagination } from "@/components/ui/Pagination";
 import { getAdminCurriculumCourses, type AdminCurriculumCourse } from "@/lib/adminApi";
 import { MOCK_ADMIN_GRADING_RESPONSE } from "@/lib/mock/admin";
 
 type Tab = "courses" | "scale";
+const NO_COHORT = "__none"; // giá trị lọc cho các dòng chưa có khóa
 
 export default function AdminCoursesPage() {
   const [tab, setTab] = useState<Tab>("courses");
@@ -23,6 +25,7 @@ export default function AdminCoursesPage() {
   }>({ key: null, courses: [], error: null });
   const [query, setQuery] = useState("");
   const [blockFilter, setBlockFilter] = useState("");
+  const [cohortFilter, setCohortFilter] = useState("");
 
   // Liên kết /admin/grading vẫn mở đúng tab Thang điểm.
   const applyQuery = useCallback((params: URLSearchParams) => {
@@ -50,9 +53,17 @@ export default function AdminCoursesPage() {
   const { courses, error } = fetchState;
   const keyword = query.trim().toLowerCase();
   const blocks = [...new Set(courses.map((course) => course.block_name))].sort();
+  const cohorts = [...new Set(courses.map((course) => course.cohort).filter((c): c is string => !!c))].sort();
+  const hasUnknownCohort = courses.some((course) => !course.cohort);
   const visibleCourses = courses.filter((course) =>
     (!blockFilter || course.block_name === blockFilter) &&
+    (!cohortFilter || (cohortFilter === NO_COHORT ? !course.cohort : course.cohort === cohortFilter)) &&
     `${course.course_code} ${course.course_name}`.toLowerCase().includes(keyword),
+  );
+  const { pageItems, page, totalPages, setPage } = usePagination(
+    visibleCourses,
+    20,
+    JSON.stringify([query, blockFilter, cohortFilter]),
   );
 
   return (
@@ -70,7 +81,7 @@ export default function AdminCoursesPage() {
       />
       {tab === "scale" ? <GradeScale /> : (
         <>
-          <p className="admin-subtext">Danh sách gộp từ chương trình đào tạo sinh viên tự nhập.</p>
+          <p className="admin-subtext">Danh sách gộp theo khóa (ví dụ CT9, AT21) từ chương trình đào tạo sinh viên tự nhập.</p>
           {fetchState.key !== reloadTick ? (
             <DataSkeleton variant="table" count={5} />
           ) : error ? (
@@ -100,9 +111,20 @@ export default function AdminCoursesPage() {
                     ...blocks.filter(Boolean).map((block) => ({ value: block, label: block })),
                   ]}
                 />
+                <KmaSelect
+                  ariaLabel="Lọc theo khóa"
+                  value={cohortFilter}
+                  onChange={setCohortFilter}
+                  options={[
+                    { value: "", label: "Mọi khóa" },
+                    ...cohorts.map((cohort) => ({ value: cohort, label: cohort })),
+                    ...(hasUnknownCohort ? [{ value: NO_COHORT, label: "Chưa rõ" }] : []),
+                  ]}
+                />
                 <span className="admin-count" aria-live="polite">{visibleCourses.length} / {courses.length} môn</span>
               </div>
-              <AdminCourseManager courses={visibleCourses} />
+              <AdminCourseManager courses={pageItems} />
+              <Pagination page={page} totalPages={totalPages} onChange={setPage} label="Phân trang môn học" />
             </>
           )}
         </>
