@@ -49,8 +49,8 @@ export default function AdminNewsTable({ items, busyIds, onEdit, onDelete }: Adm
                 </td>
                 <td data-label="Nguồn">
                   <span className="admin-subtext">{item.source_name ?? "Nhập tay"}</span>
-                  {item.source_url?.startsWith("https://") && (
-                    <a href={item.source_url} target="_blank" rel="noopener noreferrer" className="admin-subtext">Bài gốc</a>
+                  {item.source_url && /^https?:\/\//i.test(item.source_url) && (
+                    <a href={item.source_url} target="_blank" rel="noopener noreferrer" className="admin-subtext admin-block-note">Bài gốc</a>
                   )}
                 </td>
                 <td className="admin-cell-actions">

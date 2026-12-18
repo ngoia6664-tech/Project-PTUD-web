@@ -143,9 +143,12 @@ export default function AdminLibraryPage() {
           </button>
         ))}
       </div>
-      <form className="admin-filters" onSubmit={submitSearch}>
-        <KmaSelect<CategoryFilter> ariaLabel="Loại tài liệu" value={category} onChange={setCategory} options={CATEGORY_OPTIONS} />
-        <label className="admin-field admin-library-search">
+      <form className="admin-library-filters" onSubmit={submitSearch}>
+        <div className="admin-field">
+          <span className="admin-label">Loại tài liệu</span>
+          <KmaSelect<CategoryFilter> ariaLabel="Loại tài liệu" value={category} onChange={setCategory} options={CATEGORY_OPTIONS} />
+        </div>
+        <label className="admin-field">
           <span className="admin-label">Tìm tài liệu</span>
           <input className="admin-input" type="search" maxLength={150} value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)} placeholder="Nhập từ khóa (tối đa 150 ký tự)" />
