@@ -1,5 +1,86 @@
 import { apiFetch } from "@/lib/api";
 
+export interface AdminNews {
+  id: number;
+  title: string;
+  category: "hoc-vu" | "hoc-bong" | "su-kien" | "thong-bao";
+  published_at: string | null;
+  source_name: string | null;
+  source_url: string | null;
+  is_visible: boolean;
+  fetched_at: string;
+}
+
+export interface NewsSyncResult {
+  inserted: number;
+  updated: number;
+  skipped: number;
+  failed: { source: string; reason: string }[];
+}
+
+interface GetAdminNewsResponse {
+  ok?: boolean;
+  message?: string;
+  news?: AdminNews[];
+}
+
+interface SyncAdminNewsResponse {
+  ok?: boolean;
+  message?: string;
+  result?: NewsSyncResult;
+}
+
+interface SetAdminNewsVisibilityResponse {
+  ok?: boolean;
+  message?: string;
+  news?: Pick<AdminNews, "id" | "is_visible">;
+}
+
+export async function syncAdminNews(): Promise<NewsSyncResult> {
+  const response = await apiFetch<SyncAdminNewsResponse>("/admin/news/sync", {
+    method: "POST",
+    redirectOn401: true,
+  });
+  if (!response || response.ok === false || !response.result) {
+    throw new Error(response?.message || "Không thể đồng bộ tin tức.");
+  }
+  return response.result;
+}
+
+export async function getAdminNews(
+  limit = 100,
+  signal?: AbortSignal,
+): Promise<AdminNews[]> {
+  const qs = new URLSearchParams({ limit: String(limit) });
+  const response = await apiFetch<GetAdminNewsResponse>(`/admin/news?${qs}`, {
+    method: "GET",
+    redirectOn401: true,
+    signal,
+  });
+  if (!response || response.ok === false || !Array.isArray(response.news)) {
+    throw new Error(response?.message || "Không thể tải danh sách tin tức từ máy chủ.");
+  }
+  return response.news;
+}
+
+export async function setAdminNewsVisibility(
+  id: number,
+  isVisible: boolean,
+): Promise<Pick<AdminNews, "id" | "is_visible">> {
+  const response = await apiFetch<SetAdminNewsVisibilityResponse>(
+    `/admin/news/${encodeURIComponent(String(id))}/visibility`,
+    {
+      method: "PATCH",
+      body: { is_visible: isVisible },
+      redirectOn401: true,
+    },
+  );
+  if (!response || response.ok === false || !response.news) {
+    throw new Error(response?.message || "Không thể cập nhật trạng thái bài viết.");
+  }
+  return response.news;
+}
+
 /**
  * Helper gọi API khu vực Quản trị (/api/admin/*).
  * Dùng lại apiFetch từ @/lib/api (tự gắn Bearer JWT, dùng NEXT_PUBLIC_API_URL,
