@@ -271,6 +271,35 @@ export async function getAdminDocuments(
   return response.document;
 }
 
+interface UpdateAdminDocumentStatusResponse {
+  ok?: boolean;
+  message?: string;
+  document?: AdminDocument;
+}
+
+export async function updateAdminDocumentStatus(
+  id: number,
+  status: AdminDocumentStatus,
+  rejectReason?: string,
+): Promise<AdminDocument> {
+  const reason = rejectReason?.trim();
+  if (status === "rejected" && (!reason || reason.length > 150)) {
+    throw new Error("Lý do từ chối phải có từ 1 đến 150 ký tự.");
+  }
+  const response = await apiFetch<UpdateAdminDocumentStatusResponse>(
+    `/admin/documents/${encodeURIComponent(String(id))}/status`,
+    {
+      method: "PATCH",
+      body: { status, ...(status === "rejected" ? { reject_reason: reason } : {}) },
+      redirectOn401: true,
+    },
+  );
+  if (!response || response.ok === false || !response.document) {
+    throw new Error(response?.message || "Không thể cập nhật trạng thái tài liệu.");
+  }
+  return response.document;
+}
+
 export interface AdminScheduleClass {
   class_name: string;
   students_imported: number;

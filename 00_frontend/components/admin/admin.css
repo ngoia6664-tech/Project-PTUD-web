@@ -2088,3 +2088,18 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
 .admin-root {
   --kma-bottom-offset: 12px;
 }
+.admin-library-status[aria-pressed="true"] {
+  background: var(--sel-bg);
+  color: var(--sel-ink);
+}
+
+.admin-library-search {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.admin-library-content {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
