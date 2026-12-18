@@ -63,7 +63,8 @@
 .kma-select-option[data-active="true"] { background: var(--bg-sub); border-color: var(--border-strong); }
 .kma-select-option[aria-selected="true"] { background: var(--sel-bg); color: var(--sel-ink); border-color: var(--border-strong); font-weight: 600; }
 @media (max-width: 767px) {
-  .kma-select-list { max-height: min(55dvh, 420px); width: 100%; }
+  /* Trên điện thoại chỉ cuộn bảng chọn, không cuộn thêm danh sách bên trong. */
+  .kma-select-list { width: 100%; overflow: visible; box-shadow: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .kma-select .kma-select-trigger { transition: none; }

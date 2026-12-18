@@ -1,10 +1,13 @@
 ﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CircleCheck } from "lucide-react";
 import LibraryCard from "@/components/dashboard/LibraryCard";
 import LibraryHero from "@/components/dashboard/LibraryHero";
 import LibrarySuggest from "@/components/dashboard/LibrarySuggest";
+import BottomSheet from "@/components/ui/BottomSheet";
 import { DataSkeleton, EmptyState, ErrorState } from "@/components/ui/DataStates";
+import KmaSelect from "@/components/ui/KmaSelect";
 import LoadMore, { usePagedSlice } from "@/components/ui/LoadMore";
 import {
   DOCUMENT_CATEGORIES, deleteLibraryDocument, getLibraryDocuments, saveLibraryDocument,
@@ -15,6 +18,11 @@ import "@/components/dashboard/library-pixel.css";
 
 const VIEW_LABELS = { all: "Tất cả tài liệu", saved: "Đã lưu", mine: "Tài liệu của tôi" };
 const EMPTY_FORM: DocumentInput = { title: "", description: "", url: "", category: "it" };
+const CATEGORY_OPTIONS = Object.entries(DOCUMENT_CATEGORIES).map(([value, label]) => ({
+  value: value as DocumentCategory, label,
+}));
+const FILTER_OPTIONS = [{ value: "all", label: "Tất cả danh mục" }, ...CATEGORY_OPTIONS];
+const SORT_OPTIONS = [{ value: "newest", label: "Mới nhất" }, { value: "title", label: "Tiêu đề A–Z" }];
 
 interface ListState {
   documents: LibraryDocument[];
@@ -157,14 +165,23 @@ export default function DashboardLibraryPage() {
     <main className="dash-main pg-library library-page">
       <LibraryHero query={query} onQueryChange={setQuery} showContribute={showContribute} onContribute={() => {
         if (submitting) return;
-        setShowContribute((value) => !value);
+        setShowContribute(true);
         setEditing(null); setForm(EMPTY_FORM); setFormError(null);
-      }} />
-      {notice && <p className="library-notice" role="status">{notice}</p>}
+      }}>
+        <div className="dash-field">
+          <label className="dash-label" htmlFor="library-category">Danh mục</label>
+          <KmaSelect id="library-category" ariaLabel="Danh mục" value={category} onChange={setCategory} options={FILTER_OPTIONS} />
+        </div>
+        <div className="dash-field">
+          <label className="dash-label" htmlFor="library-sort">Sắp xếp</label>
+          <KmaSelect id="library-sort" ariaLabel="Sắp xếp" value={sortBy} onChange={setSortBy} options={SORT_OPTIONS} />
+        </div>
+      </LibraryHero>
+      {notice && <p className="library-notice" role="status"><CircleCheck size={18} aria-hidden="true" />{notice}</p>}
       {actionError && <ErrorState title="Thao tác chưa thành công" message={actionError.message} onRetry={actionError.retry} />}
-      {showContribute && (
+      <BottomSheet open={showContribute} onClose={() => { if (!submitting) setShowContribute(false); }}
+        title={editing ? "Sửa tài liệu và gửi duyệt lại" : "Đóng góp tài liệu"}>
         <form id="library-contribute" className="library-form" onSubmit={handleSubmit}>
-          <h2 className="library-section-title">{editing ? "Sửa tài liệu và gửi duyệt lại" : "Đóng góp tài liệu"}</h2>
           <p className="library-muted">Chia sẻ liên kết tài liệu http/https. Tài liệu sẽ chờ quản trị viên duyệt.</p>
           <label className="library-field">Tiêu đề *
             <input ref={titleRef} className="library-input" required maxLength={150} value={form.title} disabled={submitting}
@@ -174,12 +191,11 @@ export default function DashboardLibraryPage() {
             <input className="library-input" type="url" required maxLength={2048} placeholder="https://..." value={form.url} disabled={submitting}
               onChange={(event) => setForm({ ...form, url: event.target.value })} />
           </label>
-          <label className="library-field">Danh mục *
-            <select className="library-input" required value={form.category} disabled={submitting}
-              onChange={(event) => setForm({ ...form, category: event.target.value as DocumentCategory })}>
-              {Object.entries(DOCUMENT_CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
+          <div className="library-field">
+            <label htmlFor="library-form-category">Danh mục *</label>
+            <KmaSelect<DocumentCategory> id="library-form-category" ariaLabel="Danh mục" required disabled={submitting}
+              value={form.category} options={CATEGORY_OPTIONS} onChange={(category) => setForm({ ...form, category })} />
+          </div>
           <label className="library-field">Mô tả (tối đa 150 ký tự)
             <textarea className="library-input" maxLength={150} value={form.description} disabled={submitting}
               onChange={(event) => setForm({ ...form, description: event.target.value })} />
@@ -187,12 +203,12 @@ export default function DashboardLibraryPage() {
           {formError && <ErrorState title="Chưa gửi được tài liệu" message={formError} onRetry={() => titleRef.current?.focus()} />}
           <div className="library-card-actions">
             <button className="library-button" type="button" disabled={submitting} onClick={() => setShowContribute(false)}>Hủy</button>
-            <button className="library-button library-submit" type="submit" disabled={submitting || busyId !== null}>
+            <button className="library-button library-primary lv1" type="submit" disabled={submitting || busyId !== null}>
               {submitting ? "Đang gửi..." : "Gửi chờ duyệt"}
             </button>
           </div>
         </form>
-      )}
+      </BottomSheet>
       <nav className="library-tabs" aria-label="Kho tài liệu">
         {(Object.entries(VIEW_LABELS) as [LibraryView, string][]).map(([value, label]) => (
           <button key={value} type="button" className={`library-button${view === value ? " is-selected" : ""}`}
@@ -201,19 +217,6 @@ export default function DashboardLibraryPage() {
       </nav>
       {lists.saved.error && view !== "saved" && <ErrorState title="Chưa tải được trạng thái đã lưu" message={lists.saved.error} onRetry={reload} />}
       {!loading && !lists.all.error && view === "all" && <LibrarySuggest documents={lists.all.documents} />}
-      <div className="library-filters">
-        <label className="library-field">Danh mục
-          <select className="library-input" value={category} onChange={(event) => setCategory(event.target.value)}>
-            <option value="all">Tất cả danh mục</option>
-            {Object.entries(DOCUMENT_CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
-        <label className="library-field">Sắp xếp
-          <select className="library-input" value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
-            <option value="newest">Mới nhất</option><option value="title">Tiêu đề A–Z</option>
-          </select>
-        </label>
-      </div>
       <section id="library-documents" aria-labelledby="library-results-title" aria-busy={loading}>
         <h2 className="library-section-title" id="library-results-title">{VIEW_LABELS[view]}{!loading && !lists[view].error && ` (${filtered.length})`}</h2>
         {loading ? <DataSkeleton variant="cards" count={4} /> : lists[view].error ? (
