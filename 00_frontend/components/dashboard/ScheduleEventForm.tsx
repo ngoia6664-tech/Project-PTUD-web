@@ -76,8 +76,11 @@ export default function ScheduleEventForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [conflictMessage, setConflictMessage] = useState<string | null>(null);
   const [serverConflicts, setServerConflicts] = useState<ApiScheduleItem[]>([]);
+  // Vừa lưu xong thì buổi mới nằm trong existingEvents: ẩn cảnh báo trùng với chính nó cho đến khi sửa ô khác
+  const [justSaved, setJustSaved] = useState(false);
 
   function clearFieldError(field: ScheduleFieldName) {
+    setJustSaved(false);
     setFieldErrors((prev) => {
       if (!prev[field]) return prev;
       const next = { ...prev };
@@ -136,6 +139,7 @@ export default function ScheduleEventForm({
         setSubject("");
         setRoom("");
         setNote("");
+        setJustSaved(true);
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
@@ -227,7 +231,7 @@ export default function ScheduleEventForm({
         </div>
       )}
 
-      {!conflictMessage && overlapping.length > 0 && (
+      {!conflictMessage && !justSaved && overlapping.length > 0 && (
         <div className="sp-form-conflict" role="status">
           <AlertTriangle size={16} style={{ flex: "none", marginTop: 1 }} />
           <span>

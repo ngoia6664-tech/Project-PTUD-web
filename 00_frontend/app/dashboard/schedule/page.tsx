@@ -364,7 +364,7 @@ export default function DashboardSchedulePage() {
       if (diff > 0) mins += diff;
       periods += Math.max(1, ev.endPeriod - ev.startPeriod + 1);
     }
-    const hours = Math.round((mins / 60) * 10) / 10;
+    const hours = `${Math.floor(mins / 60)}g${mins % 60 ? String(mins % 60).padStart(2, "0") : ""}`;
     return { hours, periods };
   }, [activeEvents]);
 
@@ -405,7 +405,7 @@ export default function DashboardSchedulePage() {
       id: "hours",
       label: "Giờ học",
       tag: "TỔNG GIỜ",
-      value: isError ? "—" : `${totalStudyStats.hours}g`,
+      value: isError ? "—" : totalStudyStats.hours,
       sub: isError ? undefined : "Tính theo giờ bắt đầu – kết thúc",
       icon: <Clock size={14} strokeWidth={2.5} aria-hidden="true" />,
       tone: "c4",
