@@ -7,7 +7,8 @@ export const KTDBCL_BASE = "https://ktdbcl.actvn.edu.vn";
 export function toSafeUrl(path: string, base: string): string | null {
   try {
     const url = new URL(path, base);
-    if (url.protocol !== "https:" || !ALLOWED_HOSTS.has(url.hostname))
+    // url.port !== "" : chặn cổng lạ như https://actvn.edu.vn:8443 (chỉ nhận cổng https mặc định)
+    if (url.protocol !== "https:" || !ALLOWED_HOSTS.has(url.hostname) || url.port !== "")
       return null;
     return url.toString();
   } catch {
@@ -34,9 +35,11 @@ export async function fetchPage(path: string, base: string): Promise<string> {
   //         nếu type không chứa "text/html" (dùng .includes) thì throw new Error("Không phải trang HTML")
   const type = res.headers.get("content-type") ?? "";
   if (!type.includes("text/html")) throw new Error("Không phải trang HTML");
+  // Báo trước kích thước quá lớn thì dừng luôn, không tải cả trang vào bộ nhớ
+  if (Number(res.headers.get("content-length") ?? 0) > MAX_HTML_LENGTH)
+    throw new Error("Trang HTML quá lớn");
   const html = await res.text();
-  // TODO 3: const html = await res.text();
-  //         nếu html.length > MAX_HTML_LENGTH thì throw new Error("Trang quá lớn"); rồi return html
+  // kiểm lại sau khi tải, vì máy chủ có thể không gửi content-length
   if (html.length > MAX_HTML_LENGTH) throw new Error("Trang HTML quá lớn");
   return html;
 }
