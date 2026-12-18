@@ -9,9 +9,12 @@ import QldtImportPanel from "@/components/dashboard/QldtImportPanel";
 import ScrollTopButton from "@/components/ui/ScrollTopButton";
 import KmaSelect from "@/components/ui/KmaSelect";
 import { DataSkeleton, EmptyState, ErrorState } from "@/components/ui/DataStates";
+import { apiFetch } from "@/lib/api";
 import {
+  COHORT_PATTERN,
   fetchCurriculum,
   importCurriculum,
+  suggestCohort,
   type CurriculumData,
 } from "@/lib/curriculumApi";
 import "@/components/dashboard/study-pixel.css";
@@ -33,6 +36,18 @@ export default function DashboardCurriculumPage() {
   const [importing, setImporting] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [query, setQuery] = useState("");
+  const [studentCode, setStudentCode] = useState("");
+  // null = người dùng chưa sửa ô khóa, dùng khóa đã lưu hoặc gợi ý.
+  const [cohortEdit, setCohortEdit] = useState<string | null>(null);
+
+  // Lấy mã sinh viên chỉ để gợi ý khóa; lỗi thì bỏ qua, người dùng tự nhập.
+  useEffect(() => {
+    let active = true;
+    apiFetch<{ user?: { student_code?: string } }>("/auth/me", { method: "GET" })
+      .then((res) => { if (active) setStudentCode(res?.user?.student_code ?? ""); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -62,6 +77,14 @@ export default function DashboardCurriculumPage() {
     return `${course.code} ${course.name}`.toLocaleLowerCase("vi").includes(keyword);
   });
   const hasData = data.courses.length > 0;
+
+  // Ưu tiên: người dùng đã sửa > khóa đã lưu > gợi ý từ mã sinh viên.
+  const savedCohort = data.courses.find((course) => course.cohort)?.cohort ?? "";
+  const suggested = suggestCohort(studentCode);
+  const cohort = cohortEdit ?? (savedCohort || suggested);
+  const cohortValid = COHORT_PATTERN.test(cohort.trim().toUpperCase());
+  const showCohortError = cohort.trim() !== "" && !cohortValid;
+  const showSuggestHint = cohortEdit === null && !savedCohort && suggested !== "";
 
   return (
     <>
@@ -93,7 +116,33 @@ export default function DashboardCurriculumPage() {
                   "2. Ctrl+A, Ctrl+C",
                   "3. Dán vào đây, bấm Nhập",
                 ]}
-                onImport={importCurriculum}
+                onImport={(content) => importCurriculum(content, cohort)}
+                submitDisabled={!cohortValid}
+                extraFields={
+                  <div className="curr-cohort-field">
+                    <label className="curr-import-label" htmlFor="curr-cohort-input">Khóa của bạn</label>
+                    <input
+                      id="curr-cohort-input"
+                      type="text"
+                      className="curr-cohort-input"
+                      maxLength={4}
+                      autoComplete="off"
+                      value={cohort}
+                      aria-invalid={showCohortError}
+                      aria-describedby={showCohortError ? "curr-cohort-error" : "curr-cohort-hint"}
+                      onChange={(event) => setCohortEdit(event.target.value)}
+                    />
+                    <small id="curr-cohort-hint">
+                      Ví dụ CT9, AT21.{" "}
+                      {showSuggestHint && `Gợi ý từ mã sinh viên ${studentCode.trim().slice(0, 4)}: ${suggested}. Sửa nếu chưa đúng.`}
+                    </small>
+                    {showCohortError && (
+                      <p id="curr-cohort-error" className="curr-import-error" role="alert">
+                        Khóa không hợp lệ (ví dụ CT9, AT21).
+                      </p>
+                    )}
+                  </div>
+                }
                 onBusyChange={setImporting}
                 onImported={() => {
                   setImportOpen(true);
@@ -108,6 +157,9 @@ export default function DashboardCurriculumPage() {
             <EmptyState title="Chưa có dữ liệu chương trình học" description="Sao chép chương trình đào tạo của bạn trên qldt rồi nhập vào ô phía trên." />
           ) : (
             <>
+              <p className={`curr-cohort-chip ${savedCohort ? "" : "is-unknown"}`}>
+                {savedCohort ? `Khóa ${savedCohort}` : "Chưa rõ khóa — nhập lại để ghi khóa"}
+              </p>
               {data.summary && <CurriculumProgress summary={data.summary} />}
               <p className="curr-completion-note">Đã qua = có trong bảng điểm đã lưu và không bị F</p>
               <section className="curr-filter-box" aria-label="Bộ lọc chương trình đào tạo">

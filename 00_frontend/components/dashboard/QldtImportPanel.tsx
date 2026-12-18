@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
+import { useId, useRef, useState, type ClipboardEvent, type FormEvent, type ReactNode } from "react";
 import type { QldtImportResult } from "@/lib/classScheduleApi";
 
 const MAX_CONTENT_LENGTH = 500_000;
@@ -13,6 +13,9 @@ interface QldtImportPanelProps {
   onImported: () => void;
   onBusyChange?: (busy: boolean) => void;
   disabled?: boolean;
+  // Ô nhập thêm (vd khóa) hiện ngay trên nút Nhập; submitDisabled khóa nút khi ô đó chưa hợp lệ.
+  extraFields?: ReactNode;
+  submitDisabled?: boolean;
 }
 
 export default function QldtImportPanel({
@@ -23,6 +26,8 @@ export default function QldtImportPanel({
   onImported,
   onBusyChange,
   disabled = false,
+  extraFields,
+  submitDisabled = false,
 }: QldtImportPanelProps) {
   const id = useId();
   const [text, setText] = useState("");
@@ -53,7 +58,7 @@ export default function QldtImportPanel({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy.current || disabled) return;
+    if (busy.current || disabled || submitDisabled) return;
     const content = html ?? text;
     if (!content.trim() || content.length > MAX_CONTENT_LENGTH) {
       setError(content.length > MAX_CONTENT_LENGTH ? "Nội dung vượt quá 500.000 ký tự." : "Hãy dán nội dung từ qldt trước khi nhập.");
@@ -108,11 +113,12 @@ export default function QldtImportPanel({
         }}
       />
       <small id={`${id}-limit`}>Tối đa 500.000 ký tự. {html ? "Đã giữ bảng HTML từ clipboard để phân tích chính xác hơn." : ""}</small>
+      {extraFields}
       <div>
         <button
           className={`${prefix}-import-submit`}
           type="submit"
-          disabled={submitting || disabled || !(html ?? text).trim() || (html ?? text).length > MAX_CONTENT_LENGTH}
+          disabled={submitting || disabled || submitDisabled || !(html ?? text).trim() || (html ?? text).length > MAX_CONTENT_LENGTH}
         >
           {submitting ? "Đang nhập…" : "Nhập"}
         </button>

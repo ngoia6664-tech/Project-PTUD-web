@@ -134,6 +134,34 @@
 .curr-import-submit:hover:not(:disabled) { box-shadow: var(--sh-1-hover); }
 .curr-import-submit:focus-visible { outline: 3px solid var(--border-strong); outline-offset: 2px; }
 .curr-import-submit:disabled { opacity: 0.6; cursor: not-allowed; box-shadow: none; }
+/* Ô "Khóa của bạn": cấp 3, viền 2px, không bóng; cao >= 44px cho điện thoại */
+.curr-cohort-field { display: grid; gap: 6px; }
+.curr-cohort-input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 160px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: var(--bd-3) solid var(--border-strong);
+  background: var(--bg-input);
+  color: var(--text-main);
+  font: 800 1rem / 1.4 var(--font-sans);
+  text-transform: uppercase;
+}
+.curr-cohort-input:focus-visible { outline: 3px solid var(--border-strong); outline-offset: 2px; }
+.curr-cohort-input[aria-invalid="true"] { border-color: var(--text-danger); }
+/* Chip khóa: cấp 3, nền thẻ, chữ chính để đủ tương phản cả hai theme */
+.curr-cohort-chip {
+  justify-self: start;
+  margin: 0;
+  padding: 4px 12px;
+  border: var(--bd-3) solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+.curr-cohort-chip.is-unknown { font-weight: 600; color: var(--text-sub); }
 .curr-import-error { margin: 0; color: var(--text-danger); overflow-wrap: anywhere; }
 .curr-import-result { margin: 0; font-weight: 800; }
 
