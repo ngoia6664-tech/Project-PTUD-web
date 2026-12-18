@@ -5,6 +5,7 @@ import { createQldtClient, QldtError, type QldtClient } from "../services/qldtCl
 import { codeBlockedFor, hitIp, recordCodeFailure, tryLock, unlock } from "../services/qldtLoginLimiter";
 import { syncQldtData } from "../services/qldtSync";
 import { createQldtUser, emailExists, findUserByStudentCode, updateQldtUserInfo } from "../queries/userQueries";
+import { hasRecentCurriculum } from "../queries/curriculumQueries";
 import { toCohort } from "../utils/cohorts";
 import { signAuthToken } from "./authControllers";
 
@@ -42,10 +43,20 @@ export async function qldtLogin(req: Request, res: Response) {
   if (!tryLock(code)) return fail(res, 409, "Mã sinh viên này đang được đăng nhập/đồng bộ, thử lại sau");
 
   try {
+    // Tra user trước chỉ để chọn trang cần tải; lỗi 403/409 vẫn chỉ trả SAU khi qldt xác nhận mật khẩu
+    const cohort = toCohort(prefix + Number(code.slice(2, 4)));
+    let user = await findUserByStudentCode(code);
+    const full = req.body?.full === true; // nút "Đồng bộ lại" luôn tải đủ
+    const known = user?.auth_provider === "qldt";
+    const skip = {
+      curriculum: !full && known && (await hasRecentCurriculum(user.id, 30)),
+      grades: !full && known && !!user.class_name && user.class_name !== cohort,
+    };
+
     // 1) Đăng nhập qldt trước: sai thì dừng ở đây, KHÔNG tạo user
     let result;
     try {
-      result = await client.loginAndFetch(code, password);
+      result = await client.loginAndFetch(code, password, skip);
     } catch (error) {
       const qldtCode = error instanceof QldtError ? error.code : "qldt_unavailable";
       if (qldtCode === "invalid_credentials") {
@@ -59,8 +70,6 @@ export async function qldtLogin(req: Request, res: Response) {
     }
 
     // 2) Tìm hoặc tạo user. Role luôn 'student', đặt cứng trong SQL
-    const cohort = toCohort(prefix + Number(code.slice(2, 4)));
-    let user = await findUserByStudentCode(code);
     if (user) {
       if (user.auth_provider !== "qldt") return fail(res, 409, "Mã sinh viên này đã gắn với tài khoản đăng nhập bằng email");
       if (user.role !== "student") return fail(res, 403, "Tài khoản này không đăng nhập bằng qldt được");

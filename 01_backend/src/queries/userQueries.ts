@@ -73,7 +73,7 @@ export async function createUser(u: NewUser) {
 // ---- Đăng nhập qua qldt ----
 export async function findUserByStudentCode(studentCode: string) {
   const kq = await pool.query(
-    /* sql */ `SELECT id, student_code, full_name, role, status, auth_provider FROM users WHERE student_code = $1`,
+    /* sql */ `SELECT id, student_code, full_name, class_name, role, status, auth_provider FROM users WHERE student_code = $1`,
     [studentCode],
   );
   return kq.rows[0]; // không có thì undefined

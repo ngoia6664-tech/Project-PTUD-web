@@ -56,10 +56,11 @@ export function isStudentCodePrefix(code: string): boolean {
 export async function loginWithQldt(
   studentCode: string,
   password: string,
+  full = false, // true: tải lại cả chương trình + lớp (nút "Đồng bộ lại")
 ): Promise<QldtLoginResponse> {
   return apiFetch<QldtLoginResponse>("/auth/qldt-login", {
     method: "POST",
-    body: { studentCode, password },
+    body: { studentCode, password, full },
     skipAuth: true,
     redirectOn401: false,
   });

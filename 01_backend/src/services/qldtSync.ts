@@ -44,14 +44,16 @@ async function runSync(userId: number, studentCode: string, result: QldtLoginRes
   }
 
   const { sessions } = parseSchedule(result.pages.scheduleHtml);
-  const { courses } = parseCurriculum(result.pages.curriculumHtml);
+  // curriculumHtml = null: lần này cố ý không tải chương trình (còn mới) → giữ dữ liệu cũ, không coi là lỗi
+  const skippedCurriculum = result.pages.curriculumHtml === null;
+  const { courses } = skippedCurriculum ? { courses: [] } : parseCurriculum(result.pages.curriculumHtml!);
   // CT090304 -> "CT9": chữ + số khóa (bỏ số 0 đầu)
   const cohort = toCohort(studentCode.slice(0, 2) + Number(studentCode.slice(2, 4)));
 
   const problems: string[] = [];
   if (sessions.length === 0) problems.push("schedule:layout_changed");
-  if (courses.length === 0) problems.push("curriculum:layout_changed");
-  else if (!cohort) problems.push("curriculum:cohort_unsupported");
+  if (!skippedCurriculum && courses.length === 0) problems.push("curriculum:layout_changed");
+  else if (!skippedCurriculum && !cohort) problems.push("curriculum:cohort_unsupported");
   const saveSchedule = sessions.length > 0;
   const saveCurriculum = courses.length > 0 && cohort !== null;
   const status = problems.length === 0 ? "ok" : problems.join(",").slice(0, 100);

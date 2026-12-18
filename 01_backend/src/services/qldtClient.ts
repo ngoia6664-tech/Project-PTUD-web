@@ -18,7 +18,7 @@ export class QldtError extends Error {
 // Chỉ đồng bộ lịch học + chương trình đào tạo. Bảng điểm KHÔNG lấy từ qldt (sinh viên tự dán).
 export interface QldtPages {
   scheduleHtml: string;
-  curriculumHtml: string;
+  curriculumHtml: string | null; // null khi được yêu cầu bỏ qua (chương trình còn mới)
 }
 
 export interface QldtLoginResult {
@@ -28,8 +28,14 @@ export interface QldtLoginResult {
   pagesError: QldtErrorCode | null;
 }
 
+// Bỏ bớt trang để đăng nhập nhanh hơn: chương trình còn mới, lớp hành chính đã biết
+export interface QldtSkip {
+  curriculum?: boolean;
+  grades?: boolean;
+}
+
 export interface QldtClient {
-  loginAndFetch(studentCode: string, password: string): Promise<QldtLoginResult>;
+  loginAndFetch(studentCode: string, password: string, skip?: QldtSkip): Promise<QldtLoginResult>;
 }
 
 interface QldtOptions {
@@ -87,7 +93,7 @@ function checkCaptcha($: cheerio.CheerioAPI) {
 
 // Mỗi lần đăng nhập có phiên riêng, kể cả khi hai sinh viên dùng chung client.
 function createSession({
-  baseUrl = `https://${HOST}`, allowedHosts = [HOST], delayMs = 1000, timeoutMs = 15_000,
+  baseUrl = `https://${HOST}`, allowedHosts = [HOST], delayMs = 300, timeoutMs = 15_000,
 }: QldtOptions) {
   const base = new URL(baseUrl);
   const cookies = new Map<string, string>();
@@ -195,7 +201,7 @@ async function login(request: RequestPage, studentCode: string, password: string
   return { home, fullName };
 }
 
-async function fetchPages(request: RequestPage, home: Page, fullName: string | null): Promise<QldtLoginResult> {
+async function fetchPages(request: RequestPage, home: Page, fullName: string | null, skip: QldtSkip): Promise<QldtLoginResult> {
   const result: QldtLoginResult = { fullName, adminClass: null, pages: null, pagesError: null };
   // Khi tải lỗi, vẫn còn trang gần nhất và VIEWSTATE của nó để đăng xuất.
   let current = home;
@@ -204,17 +210,20 @@ async function fetchPages(request: RequestPage, home: Page, fullName: string | n
     if (!current.$("table#gridRegistered").length) throw new QldtError("layout_changed");
     const scheduleHtml = current.html;
 
-    current = await request(CURRICULUM);
-    if (!current.$("table#tblCourse, table:contains('Mã học phần')").length) {
-      throw new QldtError("layout_changed");
+    let curriculumHtml: string | null = null;
+    if (!skip.curriculum) {
+      current = await request(CURRICULUM);
+      if (!current.$("table#tblCourse, table:contains('Mã học phần')").length) {
+        throw new QldtError("layout_changed");
+      }
+      curriculumHtml = current.html;
     }
-    const curriculumHtml = current.html;
 
     result.pages = { scheduleHtml, curriculumHtml };
 
     // Trang điểm chỉ dùng để đọc lớp hành chính (vd CT9C); không postback, không đọc điểm.
     // Lỗi ở đây không làm hỏng dữ liệu đã tải: lớp sẽ suy từ khóa.
-    try {
+    if (!skip.grades) try {
       current = await request(GRADES);
       result.fullName ??= current.$("#lblStudentName").text().trim() || null;
       result.adminClass = current.$("#lblAdminClass").text().trim() || null;
@@ -235,11 +244,11 @@ async function fetchPages(request: RequestPage, home: Page, fullName: string | n
 
 export function createQldtClient(options: QldtOptions = {}): QldtClient {
   return {
-    async loginAndFetch(studentCode, password) {
+    async loginAndFetch(studentCode, password, skip = {}) {
       try {
         const request = createSession(options);
         const { home, fullName } = await login(request, studentCode, password);
-        return await fetchPages(request, home, fullName);
+        return await fetchPages(request, home, fullName, skip);
       } catch (error) {
         throw asQldtError(error);
       }

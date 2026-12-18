@@ -44,3 +44,12 @@ export async function getCurriculumCourses(userId: number) {
   );
   return kq.rows;
 }
+
+// Chương trình của user đã tải trong `days` ngày gần đây chưa (để bỏ qua lần tải lại khi đăng nhập qldt)
+export async function hasRecentCurriculum(userId: number, days: number) {
+  const kq = await pool.query(
+    "SELECT 1 FROM curriculum_courses WHERE user_id = $1 AND imported_at > now() - make_interval(days => $2) LIMIT 1",
+    [userId, days],
+  );
+  return (kq.rowCount ?? 0) > 0;
+}

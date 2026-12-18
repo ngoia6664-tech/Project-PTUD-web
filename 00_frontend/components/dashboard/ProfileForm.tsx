@@ -178,7 +178,7 @@ export default function ProfileForm({
     setSyncingQldt(true);
 
     try {
-      const res = await loginWithQldt(user.student_code, passwordToSend);
+      const res = await loginWithQldt(user.student_code, passwordToSend, true);
       if (!res?.token) {
         setSyncError("Phản hồi đồng bộ từ máy chủ không hợp lệ.");
         return;
