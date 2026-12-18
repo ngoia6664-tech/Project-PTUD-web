@@ -727,3 +727,28 @@ textarea.foxy-input {
   resize: none;
   line-height: 1.4;
 }
+
+/* Thẻ đề xuất của admin (chờ xác nhận) */
+.foxy-proposal {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 8px;
+  background: var(--bg-card);
+  border: 2px solid var(--border-strong);
+}
+
+.foxy-proposal p {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.foxy-proposal-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.foxy-proposal-btns .foxy-send {
+  min-height: 32px;
+}
