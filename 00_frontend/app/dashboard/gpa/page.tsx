@@ -44,7 +44,7 @@ import "@/components/dashboard/gpa-pixel.css";
  * - Hỗ trợ dán nhiều lần: chỉ gửi phần chữ vừa dán lên POST /grades/parse và gộp kết quả vào danh sách môn hiện có (giữ môn cũ/nhập tay).
  * - Lưu tín chỉ đã nhập theo tên môn (tinChiTheoMon) và giữ nguyên tín chỉ khi gặp môn trùng hoặc nâng lần thi.
  * - Mỗi dòng đều có nút Sửa / Xong để chỉnh trực tiếp; ĐQT & Điểm HP luôn read-only tự tính theo TP1, TP2, Điểm thi.
- * - Nút "Lưu bảng điểm" gọi PUT /grades/saveSnapShot { courses } (gửi 8 trường gốc, server tự tính lại).
+ * - Nút "Lưu bảng điểm" gọi PUT /grades/saveGradeSnapshot { courses } (gửi 8 trường gốc, server tự tính lại).
  * - Nút "Tính GPA" gọi POST /grades/gpa { courses } → hiển thị GPA 2 chữ số thập phân.
  * - Nút "Xóa hết, dán lại" chỉ xóa state trên giao diện, không xóa snapshot đã lưu trên server.
  */
@@ -178,6 +178,7 @@ export default function DashboardGpaPage() {
   );
 
   const [rows, setRows] = useState<GpaCourseRow[]>([]);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [rowErrors, setRowErrors] = useState<Record<string, GpaRowError>>({});
   const [highlightedRowId, setHighlightedRowId] = useState<string | null>(null);
 
@@ -532,6 +533,7 @@ export default function DashboardGpaPage() {
       setPasteInput("");
       setPasteCount((prev) => prev + 1);
       setRows(nextRows);
+      setSyncNotice(null);
       if (replacedRowIds.size > 0) {
         setRowErrors((prev) => {
           const next = { ...prev };
@@ -717,10 +719,63 @@ export default function DashboardGpaPage() {
     if (gpaResult) setIsResultStale(true);
   }
 
+  function handleSyncCredits() {
+    const missing: string[] = [];
+    const invalid: string[] = [];
+    const nextCredits = { ...tinChiTheoMon };
+    const nextErrors = { ...rowErrors };
+    let updated = 0;
+
+    const nextRows = rows.map((row) => {
+      const name = row.mon.trim();
+      const course = curriculumByName.get(normalizeCourseName(name));
+      if (!name || !course) {
+        missing.push(name || "(Chưa nhập tên môn)");
+        return row;
+      }
+      const { credits } = course;
+      if (!Number.isInteger(credits) || credits < 1 || credits > 10) {
+        invalid.push(name);
+        return row;
+      }
+      updated++;
+      nextCredits[name] = String(credits);
+      if (nextErrors[row.id]?.tinChi) {
+        const errors = { ...nextErrors[row.id] };
+        delete errors.tinChi;
+        if (Object.keys(errors).length) nextErrors[row.id] = errors;
+        else delete nextErrors[row.id];
+      }
+      return { ...row, tinChiInput: nextCredits[name] };
+    });
+
+    if (updated > 0) {
+      setRows(nextRows);
+      setTinChiTheoMon(nextCredits);
+      setRowErrors(nextErrors);
+      if (highlightedRowId && !nextErrors[highlightedRowId]) setHighlightedRowId(null);
+      setGpaError(null);
+      setSaveError(null);
+      setSaveNotice(null);
+      setUnsaved(true);
+      if (gpaResult) setIsResultStale(true);
+    }
+
+    let message = `Đã cập nhật tín chỉ ${updated} môn theo chương trình. `;
+    message += missing.length
+      ? `${missing.length} môn không có trong chương trình, giữ nguyên tín chỉ: ${missing.join(", ")}.`
+      : "Tất cả các môn đều khớp với chương trình.";
+    if (invalid.length) {
+      message += ` Giữ nguyên tín chỉ vì số tín chỉ trong chương trình không hợp lệ: ${invalid.join(", ")}.`;
+    }
+    setSyncNotice(message);
+  }
+
   function handleDeleteRow(id: string) {
     const isLastRow = rows.length === 1 && rows[0].id === id;
     setRows((prev) => prev.filter((row) => row.id !== id));
     if (isLastRow) {
+      setSyncNotice(null);
       setExcludedRowCount(0);
     }
     setRowErrors((prev) => {
@@ -742,6 +797,7 @@ export default function DashboardGpaPage() {
     setPasteCount(0);
     setTinChiTheoMon({});
     setRows([]);
+    setSyncNotice(null);
     setRowErrors({});
     setHighlightedRowId(null);
     setGpaResult(null);
@@ -771,7 +827,7 @@ export default function DashboardGpaPage() {
     setSaving(true);
     try {
       const data = await apiFetch<SaveSnapShotResponse>(
-        "/grades/saveSnapShot",
+        "/grades/saveGradeSnapshot",
         {
           method: "PUT",
           body: { courses: saveCourses },
@@ -1225,6 +1281,8 @@ export default function DashboardGpaPage() {
               onAddManualRow={handleAddManualRow}
               onDeleteRow={handleDeleteRow}
               onClearAll={handleResetAll}
+              onSyncCredits={curriculumByName.size ? handleSyncCredits : undefined}
+              syncNotice={syncNotice}
               isActiveStep={activeStep === 2}
               duplicateCourses={duplicateCourses}
               courseListId={suggestionNames.length > 0 ? "gpa-course-names" : undefined}

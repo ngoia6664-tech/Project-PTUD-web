@@ -310,6 +310,7 @@ html[data-theme="dark"] .gpa-banner--success {
 }
 
 .gpa-banner-body {
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -360,6 +361,10 @@ html[data-theme="dark"] .gpa-banner--success {
     transform 0.12s ease,
     box-shadow 0.12s ease,
     background-color 0.12s ease;
+}
+
+.pg-study.pg-study--gpa .gpa-table-actions .dash-btn.gpa-btn {
+  white-space: normal;
 }
 
 .pg-study.pg-study--gpa .dash-btn.gpa-btn:hover:not(:disabled),
