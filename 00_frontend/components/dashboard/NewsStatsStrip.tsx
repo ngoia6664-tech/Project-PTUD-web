@@ -7,20 +7,31 @@ interface NewsStatsStripProps {
   total: number;
   unread: number;
   saved: number;
-  thisWeek: number | null;
+  /** Ngày đăng của tin mới nhất, dạng dd/mm; null khi chưa có tin */
+  newestDate: string | null;
   loading: boolean;
   error: boolean;
+  onlyUnread: boolean;
+  onlySaved: boolean;
+  onShowAll: () => void;
+  onToggleUnread: () => void;
+  onToggleSaved: () => void;
 }
 
 export default function NewsStatsStrip({
   total,
   unread,
   saved,
-  thisWeek,
+  newestDate,
   loading,
   error,
+  onlyUnread,
+  onlySaved,
+  onShowAll,
+  onToggleUnread,
+  onToggleSaved,
 }: NewsStatsStripProps) {
-  const formatVal = (val: number | null) =>
+  const formatVal = (val: number | string | null) =>
     error || val === null ? "—" : val;
 
   const items: StatsStripItem[] = [
@@ -31,6 +42,8 @@ export default function NewsStatsStrip({
       value: formatVal(total),
       icon: <Newspaper size={14} strokeWidth={2.5} aria-hidden="true" />,
       tone: "c1",
+      onClick: onShowAll,
+      active: !onlyUnread && !onlySaved,
     },
     {
       id: "unread",
@@ -40,6 +53,8 @@ export default function NewsStatsStrip({
       icon: <EyeOff size={14} strokeWidth={2.5} aria-hidden="true" />,
       tone: "c2",
       tagAlt: true,
+      onClick: onToggleUnread,
+      active: onlyUnread,
     },
     {
       id: "saved",
@@ -48,15 +63,19 @@ export default function NewsStatsStrip({
       value: formatVal(saved),
       icon: <Bookmark size={14} strokeWidth={2.5} aria-hidden="true" />,
       tone: "c3",
+      onClick: onToggleSaved,
+      active: onlySaved,
     },
     {
-      id: "week",
-      label: "Tuần này",
-      tag: "7 NGÀY",
-      value: formatVal(thisWeek),
+      // Tin được đồng bộ theo đợt nên "tuần này" hay ra 0; hiện ngày đăng tin mới nhất thì luôn có nghĩa
+      id: "newest",
+      label: "Tin mới nhất",
+      tag: "NGÀY ĐĂNG",
+      value: formatVal(newestDate),
       icon: <CalendarRange size={14} strokeWidth={2.5} aria-hidden="true" />,
       tone: "c4",
       tagAlt: true,
+      onClick: onShowAll,
     },
   ];
 

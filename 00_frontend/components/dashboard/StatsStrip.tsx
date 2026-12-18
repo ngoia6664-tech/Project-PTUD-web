@@ -12,6 +12,9 @@ export interface StatsStripItem {
   icon?: ReactNode;
   tone: "c1" | "c2" | "c3" | "c4" | "alert";
   tagAlt?: boolean;
+  /** Có onClick thì thẻ thành nút bấm (vd: lọc danh sách tin) */
+  onClick?: () => void;
+  active?: boolean;
 }
 
 interface StatsStripProps {
@@ -34,34 +37,49 @@ export default function StatsStrip({
       aria-label={ariaLabel}
       aria-busy={loading}
     >
-      {items.map((item) => (
-        <div
-          key={item.id}
-          className={`dash-strip-card dash-strip-card--${item.tone}`}
-        >
-          <span
-            className={`dash-strip-tag ${item.tagAlt ? "dash-strip-tag--alt" : ""}`}
-          >
-            {item.tag}
-          </span>
-          <div className="dash-strip-val">
-            {loading ? (
-              <span className="dash-strip-skel" aria-hidden="true" />
-            ) : (
-              item.value
-            )}
-          </div>
-          <div className="dash-strip-meta">
-            <span className="dash-strip-head">
-              {item.icon}
-              {item.label}
+      {items.map((item) => {
+        const body = (
+          <>
+            <span
+              className={`dash-strip-tag ${item.tagAlt ? "dash-strip-tag--alt" : ""}`}
+            >
+              {item.tag}
             </span>
-            {item.sub && !loading && (
-              <span className="dash-strip-sub">{item.sub}</span>
-            )}
+            <div className="dash-strip-val">
+              {loading ? (
+                <span className="dash-strip-skel" aria-hidden="true" />
+              ) : (
+                item.value
+              )}
+            </div>
+            <div className="dash-strip-meta">
+              <span className="dash-strip-head">
+                {item.icon}
+                {item.label}
+              </span>
+              {item.sub && !loading && (
+                <span className="dash-strip-sub">{item.sub}</span>
+              )}
+            </div>
+          </>
+        );
+        const cls = `dash-strip-card dash-strip-card--${item.tone}`;
+        return item.onClick ? (
+          <button
+            key={item.id}
+            type="button"
+            className={`${cls} is-clickable${item.active ? " is-active" : ""}`}
+            onClick={item.onClick}
+            aria-pressed={item.active ?? false}
+          >
+            {body}
+          </button>
+        ) : (
+          <div key={item.id} className={cls}>
+            {body}
           </div>
-        </div>
-      ))}
+        );
+      })}
     </section>
   );
 }

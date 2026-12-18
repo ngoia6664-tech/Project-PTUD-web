@@ -383,14 +383,17 @@ export default function DashboardNewsPage() {
   const savedPosts = useMemo(() => posts.filter((p) => p.isSaved), [posts]);
   const unreadPosts = useMemo(() => posts.filter((p) => !p.isRead), [posts]);
 
-  const thisWeekCount = useMemo(() => {
-    if (nowMs === null) return null;
-    const cutoff = nowMs - SEVEN_DAYS_MS;
-    return posts.filter((p) => {
+  // Ngày đăng của tin mới nhất (dd/mm) cho thẻ thứ 4
+  const newestDate = useMemo(() => {
+    let max = -Infinity;
+    for (const p of posts) {
       const t = new Date(p.publishedAt).getTime();
-      return Number.isFinite(t) && t >= cutoff;
-    }).length;
-  }, [posts, nowMs]);
+      if (Number.isFinite(t) && t > max) max = t;
+    }
+    if (max === -Infinity) return null;
+    const d = new Date(max);
+    return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+  }, [posts]);
 
   const keyword = query.trim().toLowerCase();
 
@@ -526,9 +529,17 @@ export default function DashboardNewsPage() {
             total={demoMode === "empty" ? 0 : posts.length}
             unread={demoMode === "empty" ? 0 : unreadPosts.length}
             saved={demoMode === "empty" ? 0 : savedPosts.length}
-            thisWeek={demoMode === "empty" ? 0 : thisWeekCount}
+            newestDate={demoMode === "empty" ? null : newestDate}
             loading={isLoading}
             error={isError}
+            onlyUnread={onlyUnread}
+            onlySaved={onlySaved}
+            onShowAll={() => {
+              setOnlyUnread(false);
+              setOnlySaved(false);
+            }}
+            onToggleUnread={() => setOnlyUnread((v) => !v)}
+            onToggleSaved={() => setOnlySaved((v) => !v)}
           />
 
           {/* Hàng tab loại tin (có số chưa đọc + phím mũi tên) */}
