@@ -25,7 +25,7 @@
 .sj-timeline {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--sj-cols, 10), minmax(0, 1fr));
   gap: 8px;
   padding-top: 56px;
 }
