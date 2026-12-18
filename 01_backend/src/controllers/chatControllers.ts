@@ -2,7 +2,9 @@ import { Request, Response } from "express";
 import { pool } from "../db/pool";
 import { geminiClient, isGeminiConfigured, LlmError, type LlmClient } from "../services/geminiClient";
 import { askChatbot, sanitizeHistory, type ChatEvent, type HistoryItem } from "../services/chatService";
-import { todayVN, type ChatRole, type ToolContext } from "../services/chatTools";
+import { todayVN, toNewsId, type ChatRole, type ToolContext } from "../services/chatTools";
+import { isSyncRunning, syncNews } from "../services/newsSync";
+import { setNewsVisibility } from "../queries/newsQueries";
 import {
   listConversations,
   getConversation,
@@ -12,6 +14,8 @@ import {
   saveExchange,
   deleteConversation,
   deleteAllConversations,
+  claimPendingAction,
+  getPendingActionState,
 } from "../queries/chatQueries";
 
 // Test thay client giả vào đây (không gọi Google thật)
@@ -252,6 +256,88 @@ export async function deleteAllConversationsController(req: Request, res: Respon
   try {
     const count = await deleteAllConversations(Number(res.locals.user.id));
     res.json({ ok: true, message: "Đã xóa toàn bộ hội thoại", deleted: count });
+  } catch {
+    res.status(500).json({ ok: false, message: "Lỗi server" });
+  }
+}
+
+// ---------- Xác nhận / hủy đề xuất của admin ----------
+// Chỉ nhận id trên đường dẫn; mọi tham số hành động lấy từ DB (đã kiểm khi tạo, kiểm lại ở đây).
+const isUuid = (v: unknown): v is string =>
+  typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
+async function claimOrRespond(req: Request, res: Response) {
+  const id = req.params.id;
+  const user = await loadUser(res);
+  // requireAdmin chỉ xem role trong token; kiểm lại role trong DB cho hành động ghi
+  if (!user || user.role !== "admin") {
+    res.status(403).json({ ok: false, message: "Tài khoản không phải admin" });
+    return null;
+  }
+  if (!isUuid(id)) {
+    res.status(404).json({ ok: false, message: "Không tìm thấy đề xuất" });
+    return null;
+  }
+  const action = await claimPendingAction(user.userId, id);
+  if (action) return action;
+  const state = await getPendingActionState(user.userId, id);
+  if (!state) res.status(404).json({ ok: false, message: "Không tìm thấy đề xuất" });
+  else if (state.used) res.status(409).json({ ok: false, message: "Đề xuất đã được xử lý" });
+  else res.status(410).json({ ok: false, message: "Đề xuất đã hết hạn" });
+  return null;
+}
+
+// POST /api/chat/actions/:id/confirm
+export async function confirmActionController(req: Request, res: Response) {
+  try {
+    // Đang đồng bộ thì báo 409 trước, để không "dùng mất" đề xuất
+    if (isSyncRunning()) {
+      const peek = isUuid(req.params.id)
+        ? await pool.query(`SELECT action_type FROM chat_pending_actions WHERE id = $1`, [req.params.id])
+        : null;
+      if (peek?.rows[0]?.action_type === "sync_news") {
+        res.status(409).json({ ok: false, message: "Đang đồng bộ, vui lòng đợi lần trước xong" });
+        return;
+      }
+    }
+    const action = await claimOrRespond(req, res);
+    if (!action) return;
+
+    if (action.action_type === "sync_news") {
+      const result = await syncNews(); // đúng hàm admin vẫn dùng ở /api/admin/news/sync
+      res.json({ ok: true, message: "Đồng bộ tin xong", result });
+      return;
+    }
+    if (action.action_type === "set_news_visibility") {
+      const newsId = toNewsId(action.params?.newsId);
+      const isVisible = action.params?.isVisible;
+      if (newsId === null || typeof isVisible !== "boolean") {
+        res.status(400).json({ ok: false, message: "Đề xuất không hợp lệ" });
+        return;
+      }
+      const row = await setNewsVisibility(newsId, isVisible);
+      if (!row) {
+        res.status(404).json({ ok: false, message: "Tin không còn tồn tại" });
+        return;
+      }
+      res.json({ ok: true, message: isVisible ? `Đã hiện tin #${newsId}` : `Đã ẩn tin #${newsId}`, result: row });
+      return;
+    }
+    res.status(400).json({ ok: false, message: "Loại đề xuất không hỗ trợ" });
+  } catch (error: any) {
+    if (error?.message === "Đang có một lần đồng bộ khác chạy") {
+      res.status(409).json({ ok: false, message: "Đang đồng bộ, vui lòng đợi lần trước xong" });
+      return;
+    }
+    console.error("[chat] confirm action lỗi");
+    res.status(500).json({ ok: false, message: "Lỗi server" });
+  }
+}
+
+// POST /api/chat/actions/:id/cancel
+export async function cancelActionController(req: Request, res: Response) {
+  try {
+    if (await claimOrRespond(req, res)) res.json({ ok: true, message: "Đã hủy đề xuất" });
   } catch {
     res.status(500).json({ ok: false, message: "Lỗi server" });
   }
