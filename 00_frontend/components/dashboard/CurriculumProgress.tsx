@@ -1,37 +1,15 @@
 "use client";
 
 import { GraduationCap } from "lucide-react";
-import type { Course } from "@/lib/mock/dashboard";
+import type { CurriculumSummary } from "@/lib/curriculumApi";
 import StudyBanner from "./StudyBanner";
 
-/**
- * Dải vàng tiến độ hoàn thành khung chương trình dùng chung StudyBanner:
- * số tín chỉ tích lũy + thanh tiến độ chia 3 đoạn (Đã học / Đang học / Chưa học).
- */
-
-interface CurriculumProgressProps {
-  courses: Course[];
-}
-
-export default function CurriculumProgress({
-  courses,
-}: CurriculumProgressProps) {
-  const totalCredits = courses.reduce((sum, c) => sum + c.credits, 0);
-  const doneCredits = courses
-    .filter((c) => c.status === "da-hoc")
-    .reduce((sum, c) => sum + c.credits, 0);
-  const activeCredits = courses
-    .filter((c) => c.status === "dang-hoc")
-    .reduce((sum, c) => sum + c.credits, 0);
-  const todoCredits = courses
-    .filter((c) => c.status === "chua-hoc")
-    .reduce((sum, c) => sum + c.credits, 0);
-
-  const percent =
-    totalCredits > 0 ? Math.round((doneCredits / totalCredits) * 100) : 0;
-  const donePct = totalCredits > 0 ? (doneCredits / totalCredits) * 100 : 0;
-  const activePct = totalCredits > 0 ? (activeCredits / totalCredits) * 100 : 0;
-
+export default function CurriculumProgress({ summary }: { summary: CurriculumSummary }) {
+  const { requiredCredits, completedCredits, completedCourses, totalCourses } = summary;
+  // Tổng tín chỉ yêu cầu do backend tính, không cộng tất cả môn tự chọn trong danh sách.
+  const percent = requiredCredits > 0
+    ? Math.min(100, Math.max(0, completedCredits / requiredCredits * 100))
+    : 0;
   return (
     <StudyBanner
       className="curr-progress-banner"
@@ -44,45 +22,17 @@ export default function CurriculumProgress({
       }
       value={
         <span className="study-banner-headline">
-          <span>
-            {doneCredits} / {totalCredits} TÍN CHỈ
-          </span>
-          <small>· {percent}%</small>
+          <span>{completedCredits} / {requiredCredits} TÍN CHỈ</span>
+          <small>· {Math.round(percent)}%</small>
         </span>
       }
+      subline={`Đã qua ${completedCourses} / ${totalCourses} môn`}
       progress={{
         ariaLabel: "Tiến độ hoàn thành khung chương trình",
         valueNow: percent,
-        valueText: `Đã học ${doneCredits} tín chỉ, đang học ${activeCredits} tín chỉ, chưa học ${todoCredits} tín chỉ trên tổng ${totalCredits} tín chỉ (${percent}%)`,
-        segments: [
-          { key: "done", percent: donePct, tone: "green" },
-          { key: "active", percent: activePct, tone: "gold" },
-        ],
-        caption: (
-          <>
-            <span className="study-banner-legend">
-              <span
-                className="study-banner-swatch study-banner-swatch--green"
-                aria-hidden="true"
-              />
-              Đã học {doneCredits}
-            </span>
-            <span className="study-banner-legend">
-              <span
-                className="study-banner-swatch study-banner-swatch--gold"
-                aria-hidden="true"
-              />
-              Đang học {activeCredits}
-            </span>
-            <span className="study-banner-legend">
-              <span
-                className="study-banner-swatch study-banner-swatch--empty"
-                aria-hidden="true"
-              />
-              Chưa học {todoCredits}
-            </span>
-          </>
-        ),
+        valueText: `Đã qua ${completedCredits} trên ${requiredCredits} tín chỉ, ${completedCourses} trên ${totalCourses} môn`,
+        segments: [{ key: "done", percent, tone: "green" }],
+        caption: <>Đã qua {completedCredits} TC · Còn {Math.max(0, requiredCredits - completedCredits)} TC</>,
       }}
     />
   );
