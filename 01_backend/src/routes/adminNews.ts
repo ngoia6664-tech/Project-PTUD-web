@@ -5,6 +5,9 @@ import {
   getAdminNewsController,
   setNewsVisibilityController,
   syncNewsController,
+  getAdminNewsByIdController,
+  updateNewsController,
+  deleteNewsController,
 } from "../controllers/adminNewsControllers";
 const router = Router();
 router.post("/news/sync", verifyToken, requireAdmin, syncNewsController);
@@ -15,4 +18,7 @@ router.patch(
   requireAdmin,
   setNewsVisibilityController,
 );
+router.get("/news/:id", verifyToken, requireAdmin, getAdminNewsByIdController);
+router.put("/news/:id", verifyToken, requireAdmin, updateNewsController);
+router.delete("/news/:id", verifyToken, requireAdmin, deleteNewsController);
 export default router;
