@@ -1245,8 +1245,7 @@ html[data-theme="dark"]:not([hidden]) .pg-schedule .dash-btn--danger {
 .sp-import-result { margin: 0; font-weight: 800; }
 
 .sp-import-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-.sp-delete-import { color: var(--text-danger); background: var(--bg-card); border-color: var(--border-danger); }
-.pg-schedule .admin-dialog-form { display: grid; gap: 18px; }
+.sp-term-row { align-items: center; justify-content: space-between; }
 .pg-schedule .admin-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
 .pg-schedule .admin-btn {
   min-height: 44px;

@@ -28,7 +28,9 @@ import {
 import {
   deleteClassSchedule,
   fetchClassSchedule,
+  groupScheduleTerms,
   importClassSchedule,
+  type ScheduleTerm,
   type CalendarDay,
   type CalendarEvent,
   type ClassScheduleEvent,
@@ -36,7 +38,6 @@ import {
 } from "@/lib/classScheduleApi";
 import ClassNoticeBanner from "@/components/dashboard/ClassNoticeBanner";
 import QldtImportPanel from "@/components/dashboard/QldtImportPanel";
-import AdminConfirm from "@/components/admin/AdminConfirm";
 import StatsStrip, {
   type StatsStripItem,
 } from "@/components/dashboard/StatsStrip";
@@ -97,6 +98,12 @@ const CLASS_WEEK_DAYS: CalendarDay[] = [
   { day: 7, label: "Thứ Bảy", short: "T7", dateHint: "" },
   { day: 8, label: "Chủ nhật", short: "CN", dateHint: "" },
 ];
+
+function formatTerm(term: ScheduleTerm): string {
+  const from = term.from.split("-").reverse().join("/");
+  const to = term.to.split("-").reverse().join("/");
+  return `Kỳ ${from} – ${to} · ${term.count} buổi`;
+}
 
 function toLocalYmd(date: Date): string {
   const y = date.getFullYear();
@@ -192,7 +199,9 @@ export default function DashboardSchedulePage() {
   const [events, setEvents] = useState<ScheduleItemEvent[]>([]);
   const [classes, setClasses] = useState<ClassScheduleEvent[]>([]);
   const [importOpen, setImportOpen] = useState<boolean | null>(null);
-  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const terms = useMemo(() => groupScheduleTerms(classes), [classes]);
+  const [deleteTarget, setDeleteTarget] = useState<ScheduleTerm | "all" | null>(null);
+  const confirmDeleteOpen = deleteTarget !== null;
   const [deletingClasses, setDeletingClasses] = useState(false);
   const [importingClasses, setImportingClasses] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -535,18 +544,17 @@ export default function DashboardSchedulePage() {
   }
 
   async function handleDeleteClasses() {
-    if (deletingClasses || importingClasses) return;
+    if (!deleteTarget || deletingClasses || importingClasses) return;
     setDeletingClasses(true);
     setActionError(null);
     try {
-      await deleteClassSchedule();
-      setConfirmDeleteOpen(false);
-      setImportOpen(true);
+      await deleteClassSchedule(deleteTarget === "all" ? undefined : deleteTarget);
+      if (deleteTarget === "all" || terms.length === 1) setImportOpen(true);
       handleRetry();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Không thể xóa lịch đã nhập.");
-      setConfirmDeleteOpen(false);
     } finally {
+      setDeleteTarget(null);
       setDeletingClasses(false);
     }
   }
@@ -660,14 +668,33 @@ export default function DashboardSchedulePage() {
           {classes.length > 0 && (
             <button
               type="button"
-              className="sp-nav-btn sp-delete-import"
-              disabled={deletingClasses || importingClasses || loading}
-              onClick={() => setConfirmDeleteOpen(true)}
+              className="sp-nav-btn"
+              disabled={deletingClasses || importingClasses || loading || !!loadError}
+              onClick={() => setDeleteTarget("all")}
             >
-              Xóa lịch đã nhập
+              Xóa toàn bộ lịch đã nhập
             </button>
           )}
         </div>
+        {terms.length > 0 && !loading && !loadError && (
+          <section className="sp-import-panel">
+            <h2 className="sp-import-title">Các kỳ đã nhập</h2>
+            {terms.map((term) => (
+              <div key={term.from} className="sp-import-actions sp-term-row">
+                <span>{formatTerm(term)}</span>
+                <button
+                  type="button"
+                  className="sp-nav-btn"
+                  aria-label={`Xóa kỳ này: ${formatTerm(term)}`}
+                  disabled={deletingClasses || importingClasses}
+                  onClick={() => setDeleteTarget(term)}
+                >
+                  Xóa kỳ này
+                </button>
+              </div>
+            ))}
+          </section>
+        )}
         <div id="sp-import-content" hidden={!isImportOpen}>
           <QldtImportPanel
             title="Nhập lịch từ qldt"
@@ -675,7 +702,7 @@ export default function DashboardSchedulePage() {
             instructions={[
               "1. Mở trang Thời khóa biểu trên qldt (Kiểu: Hiển thị theo học phần)",
               "2. Bấm Ctrl+A rồi Ctrl+C",
-              "3. Dán vào ô dưới rồi bấm Nhập",
+              "3. Dán vào ô dưới rồi bấm Nhập. Lịch mới được thêm vào và chỉ thay thế phần lịch trùng khoảng ngày.",
             ]}
             disabled={deletingClasses}
             onImport={importClassSchedule}
@@ -1047,15 +1074,26 @@ export default function DashboardSchedulePage() {
       <FloatingActionButton label="Thêm buổi học" onClick={focusEventForm} />
       <ScrollTopButton />
 
-      <AdminConfirm
+      <BottomSheet
         open={confirmDeleteOpen}
-        title="Xóa lịch đã nhập?"
-        message="Toàn bộ lịch nhập từ qldt sẽ bị xóa. Các sự kiện cá nhân vẫn được giữ."
-        confirmLabel="Xóa lịch đã nhập"
-        busy={deletingClasses}
-        onConfirm={handleDeleteClasses}
-        onClose={() => setConfirmDeleteOpen(false)}
-      />
+        title={deleteTarget === "all" ? "Xóa toàn bộ lịch đã nhập?" : "Xóa kỳ này?"}
+        onClose={() => { if (!deletingClasses) setDeleteTarget(null); }}
+      >
+        <p>
+          {deleteTarget === "all"
+            ? "Toàn bộ lịch nhập từ qldt sẽ bị xóa."
+            : deleteTarget && `${formatTerm(deleteTarget)} sẽ bị xóa. Các kỳ khác vẫn được giữ.`}
+          {" "}Các sự kiện cá nhân vẫn được giữ.
+        </p>
+        <div className="admin-dialog-actions">
+          <button type="button" className="sp-nav-btn" disabled={deletingClasses} onClick={() => setDeleteTarget(null)}>
+            Hủy
+          </button>
+          <button type="button" className="admin-btn admin-btn--primary" disabled={deletingClasses} onClick={handleDeleteClasses}>
+            {deletingClasses ? "Đang xóa…" : deleteTarget === "all" ? "Xóa toàn bộ" : "Xóa kỳ này"}
+          </button>
+        </div>
+      </BottomSheet>
 
       {isMobile && (
         <BottomSheet

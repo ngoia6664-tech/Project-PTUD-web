@@ -36,6 +36,30 @@ export interface ClassScheduleEvent
 
 export type CalendarEvent = ScheduleItemEvent | ClassScheduleEvent;
 
+export interface ScheduleTerm {
+  from: string;
+  to: string;
+  count: number;
+}
+
+export function groupScheduleTerms(sessions: ClassScheduleEvent[]): ScheduleTerm[] {
+  const sorted = [...sessions].sort((a, b) => a.validFrom.localeCompare(b.validFrom));
+  const terms: ScheduleTerm[] = [];
+  const maxGap = 14 * 24 * 60 * 60 * 1000;
+
+  for (const { validFrom, validTo } of sorted) {
+    const last = terms[terms.length - 1];
+    // So với ngày kết thúc muộn nhất của cả kỳ, kể cả khi có buổi nằm trọn trong kỳ.
+    if (!last || Date.parse(validFrom) - Date.parse(last.to) > maxGap) {
+      terms.push({ from: validFrom, to: validTo, count: 1 });
+    } else {
+      if (validTo > last.to) last.to = validTo;
+      last.count++;
+    }
+  }
+  return terms;
+}
+
 export interface QldtImportResult {
   ok: boolean;
   message: string;
@@ -102,12 +126,15 @@ export async function importClassSchedule(content: string): Promise<QldtImportRe
   return response;
 }
 
-export async function deleteClassSchedule(): Promise<void> {
+export async function deleteClassSchedule(range?: { from: string; to: string }): Promise<void> {
+  const query = range
+    ? `?from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}`
+    : "";
   const response = await apiFetch<{
     ok: boolean;
-    message: string;
+    message?: string;
     deleted: number;
-  }>("/schedule", { method: "DELETE" });
+  }>(`/schedule${query}`, { method: "DELETE" });
   if (!response?.ok) {
     throw new Error(response?.message || "Không thể xóa lịch đã nhập. Vui lòng thử lại.");
   }
