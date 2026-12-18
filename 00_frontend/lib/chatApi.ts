@@ -131,3 +131,11 @@ export async function streamChat({ message, conversationId, signal, onTool, onDe
   if (!received) throw new StreamUnavailableError();
   throw new ApiError("Kết nối bị ngắt giữa chừng.", 0);
 }
+
+// Admin xác nhận / hủy đề xuất: chỉ gửi id, server tự lấy tham số đã lưu
+export async function confirmAction(id: string) {
+  return apiFetch<{ message: string }>(`/chat/actions/${encodeURIComponent(id)}/confirm`, { method: "POST" });
+}
+export async function cancelAction(id: string) {
+  return apiFetch<{ message: string }>(`/chat/actions/${encodeURIComponent(id)}/cancel`, { method: "POST" });
+}
