@@ -91,11 +91,57 @@
   box-shadow: var(--dash-shadow-press);
 }
 
+/* Cụm điều hướng tuần: desktop 1 hàng, nhãn tuần ở giữa Tuần trước / Tuần sau */
 .sp-week-nav {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  grid-template-areas: "prev label next today";
+  align-items: stretch;
+  gap: 8px;
+}
+
+.sp-nav-prev { grid-area: prev; }
+.sp-nav-next { grid-area: next; }
+.sp-nav-today { grid-area: today; }
+
+.sp-week-label {
+  grid-area: label;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 2px;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 2px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-main);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.sp-week-label strong {
+  font-size: 0.98rem;
+  font-weight: 900;
+}
+
+.sp-week-diff {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text-sub);
+}
+
+.sp-nav-btn {
+  justify-content: center;
+}
+
+@media (max-width: 639px) {
+  .sp-week-nav {
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-areas:
+      "label label label"
+      "prev today next";
+  }
 }
 
 .sp-nav-btn {
@@ -114,11 +160,6 @@
   transition:
     transform 0.12s ease,
     box-shadow 0.12s ease;
-}
-
-.sp-nav-btn--today {
-  background: var(--gold);
-  color: var(--dash-ink-on-gold);
 }
 
 .sp-nav-btn:hover:not(:disabled) {
@@ -975,8 +1016,8 @@ html:not([hidden]) .pg-schedule {
   --sp-personal: var(--dash-c2);
 }
 
-html:not([hidden]) .pg-schedule :is(.kma-seg-btn--active, .dash-chip--active, .sp-day-tile.is-selected),
-html:not([hidden]) .pg-schedule :is(.kma-seg-btn--active, .dash-chip--active, .sp-day-tile.is-selected):hover {
+html:not([hidden]) .pg-schedule :is(.kma-seg-btn--active, .dash-chip--active, .sp-day-tile.is-selected, .sp-nav-btn.is-active),
+html:not([hidden]) .pg-schedule :is(.kma-seg-btn--active, .dash-chip--active, .sp-day-tile.is-selected, .sp-nav-btn.is-active):hover {
   background: var(--sel-bg);
   color: var(--sel-ink);
   outline: none;

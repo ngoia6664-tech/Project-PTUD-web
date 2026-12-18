@@ -281,6 +281,24 @@ export default function DashboardSchedulePage() {
     ? weekDays.find((day) => day.iso === todayIso)?.day
     : undefined;
 
+  // Nhãn tuần đang xem: Thứ Hai → Chủ nhật, có năm (lịch có thể sang năm sau).
+  const firstDay = allWeekDays[0];
+  const lastDay = allWeekDays[allWeekDays.length - 1];
+  const fullWeekRange = firstDay.iso
+    ? `${firstDay.dateHint}${firstDay.iso.slice(0, 4) !== lastDay.iso.slice(0, 4) ? `/${firstDay.iso.slice(0, 4)}` : ""} – ${lastDay.dateHint}/${lastDay.iso.slice(0, 4)}`
+    : "";
+  const weekDiffText =
+    weekOffset === 0
+      ? "Tuần này"
+      : weekOffset > 0
+        ? `Sau ${weekOffset} tuần`
+        : `Trước ${-weekOffset} tuần`;
+
+  // Mốc hôm nay cố định ở tiêu đề, không phụ thuộc tuần đang xem.
+  const todayText = now
+    ? `${CLASS_WEEK_DAYS.find((d) => d.day === (now.getDay() || 7) + 1)?.label ?? ""} ${toDayMonthHint(now)}/${now.getFullYear()} · Tuần ${getIsoWeekNumber(now)}`
+    : "";
+
   const displayWeekNumber = useMemo(() => {
     if (!now) return null;
     const monday = new Date(
@@ -350,7 +368,7 @@ export default function DashboardSchedulePage() {
   const statsItems: StatsStripItem[] = [
     {
       id: "sessions",
-      label: "Buổi tuần này",
+      label: isCurrentWeek ? "Buổi tuần này" : "Buổi trong tuần",
       tag: weekTagLabel,
       value: isError ? "—" : activeEvents.length,
       sub: isError ? undefined : `${totalStudyStats.periods} tiết học`,
@@ -607,50 +625,9 @@ export default function DashboardSchedulePage() {
             <span className="sp-header-sep" aria-hidden="true">
               ·
             </span>
-            <span className="sp-header-week">
-              {displayWeekNumber !== null
-                ? `Tuần ${displayWeekNumber} · ${weekRange}`
-                : weekRange}
-            </span>
-          </div>
-
-          <div
-            className="sp-week-nav"
-            role="group"
-            aria-label="Điều hướng tuần học"
-          >
-            <button
-              type="button"
-              className="sp-nav-btn"
-              onClick={() => setWeekOffset((w) => w - 1)}
-            >
-              <ChevronLeft size={15} strokeWidth={2.6} aria-hidden="true" />
-              <span>Tuần trước</span>
-            </button>
-            <button
-              type="button"
-              className="sp-nav-btn sp-nav-btn--today"
-              onClick={() => {
-                setWeekOffset(0);
-                const nowDow = now
-                  ? ((now.getDay() === 0 ? 7 : now.getDay()) + 1)
-                  : 2;
-                const safeDay: ClassWeekDay =
-                  nowDow as ClassWeekDay;
-                setSelectedDay(safeDay);
-                setHighlightedDay(safeDay);
-              }}
-            >
-              Hôm nay
-            </button>
-            <button
-              type="button"
-              className="sp-nav-btn"
-              onClick={() => setWeekOffset((w) => w + 1)}
-            >
-              <span>Tuần sau</span>
-              <ChevronRight size={15} strokeWidth={2.6} aria-hidden="true" />
-            </button>
+            {todayText && (
+              <span className="sp-header-week">Hôm nay: {todayText}</span>
+            )}
           </div>
         </header>
 
@@ -804,6 +781,55 @@ export default function DashboardSchedulePage() {
           </span>
         </div>
 
+        {/* Điều hướng tuần: nằm ngay trên dải ngày/lưới, nhãn cho biết đang xem tuần nào */}
+        <div
+          className="sp-week-nav"
+          role="group"
+          aria-label="Điều hướng tuần học"
+        >
+          <div className="sp-week-label" aria-live="polite">
+            <strong>
+              {displayWeekNumber !== null
+                ? `Tuần ${displayWeekNumber} · ${fullWeekRange}`
+                : "Tuần"}
+            </strong>
+            <span className="sp-week-diff">{weekDiffText}</span>
+          </div>
+          <button
+            type="button"
+            className="sp-nav-btn sp-nav-prev"
+            onClick={() => setWeekOffset((w) => w - 1)}
+          >
+            <ChevronLeft size={15} strokeWidth={2.6} aria-hidden="true" />
+            <span>Tuần trước</span>
+          </button>
+          <button
+            type="button"
+            className={`sp-nav-btn sp-nav-today ${isCurrentWeek ? "is-active" : ""}`}
+            aria-pressed={isCurrentWeek}
+            onClick={() => {
+              setWeekOffset(0);
+              const nowDow = now
+                ? ((now.getDay() === 0 ? 7 : now.getDay()) + 1)
+                : 2;
+              const safeDay: ClassWeekDay =
+                nowDow as ClassWeekDay;
+              setSelectedDay(safeDay);
+              setHighlightedDay(safeDay);
+            }}
+          >
+            Hôm nay
+          </button>
+          <button
+            type="button"
+            className="sp-nav-btn sp-nav-next"
+            onClick={() => setWeekOffset((w) => w + 1)}
+          >
+            <span>Tuần sau</span>
+            <ChevronRight size={15} strokeWidth={2.6} aria-hidden="true" />
+          </button>
+        </div>
+
         {actionError && (
           <div className="sp-action-error" role="alert">
             <AlertCircle size={16} style={{ flex: "none", marginTop: 1 }} />
@@ -883,8 +909,8 @@ export default function DashboardSchedulePage() {
 
                   {hasNoEventsThisWeek ? (
                     <EmptyState
-                      title="Tuần này chưa có buổi học"
-                      description="Không có lịch học nào đang có hiệu lực trong tuần này. Bạn có thể chuyển sang tuần khác hoặc thêm buổi học mới."
+                      title={isCurrentWeek ? "Tuần này chưa có buổi học" : "Tuần đang xem chưa có buổi học"}
+                      description="Không có lịch học nào đang có hiệu lực trong tuần đang xem. Bạn có thể chuyển sang tuần khác hoặc thêm buổi học mới."
                       actionLabel="Thêm buổi học"
                       onAction={focusEventForm}
                     />
