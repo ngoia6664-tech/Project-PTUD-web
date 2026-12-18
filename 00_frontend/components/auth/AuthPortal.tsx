@@ -21,7 +21,6 @@ import {
   VolumeX,
 } from "lucide-react";
 import AuthLegalModals, { type AuthModalKind } from "@/components/auth/AuthLegalModals";
-import GoogleGlyph from "@/components/auth/GoogleGlyph";
 import { ApiError, apiFetch, clearAuthToken, setAuthToken } from "@/lib/api";
 import {
   formatQldtError,
@@ -961,23 +960,6 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                       </span>
                     </button>
                   </div>
-
-                  <div className="kma-portal-or">hoặc</div>
-
-                  <button
-                    type="button"
-                    className="kma-portal-google"
-                    onClick={() =>
-                      setLoginFeedback({
-                        type: "error",
-                        text: "Đăng nhập bằng Google hiện chưa được hỗ trợ. Vui lòng dùng tài khoản qldt hoặc email và mật khẩu.",
-                      })
-                    }
-                    disabled={submittingLogin || phase !== "idle"}
-                  >
-                    <GoogleGlyph />
-                    <span>Tiếp tục với Google</span>
-                  </button>
 
                   <p className="kma-portal-switch">
                     Chưa có tài khoản?{" "}
