@@ -69,7 +69,13 @@ export async function getClassSchedules(userId: number, from?: string, to?: stri
   return kq.rows;
 }
 
-export async function deleteClassSchedules(userId: number) {
-  const kq = await pool.query("DELETE FROM class_schedules WHERE user_id = $1", [userId]);
+// Có from/to thì chỉ xóa buổi nằm trong khoảng đó (xóa một kỳ), không có thì xóa hết
+export async function deleteClassSchedules(userId: number, from?: string, to?: string) {
+  const kq = from && to
+    ? await pool.query(
+        "DELETE FROM class_schedules WHERE user_id = $1 AND start_date >= $2 AND end_date <= $3",
+        [userId, from, to],
+      )
+    : await pool.query("DELETE FROM class_schedules WHERE user_id = $1", [userId]);
   return kq.rowCount ?? 0;
 }

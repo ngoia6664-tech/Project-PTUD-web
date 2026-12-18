@@ -72,10 +72,17 @@ export async function getScheduleController(req: Request, res: Response) {
   }
 }
 
-export async function deleteScheduleController(_req: Request, res: Response) {
+// DELETE /api/schedule            → xóa hết
+// DELETE /api/schedule?from=&to=  → chỉ xóa một kỳ (buổi nằm gọn trong khoảng)
+export async function deleteScheduleController(req: Request, res: Response) {
   const userId = res.locals.user.id;
+  const { from, to } = req.query;
+  if ((from !== undefined || to !== undefined) && !(isValidDate(from) && isValidDate(to) && from <= to)) {
+    res.status(400).json({ message: "from/to phải đi cùng nhau, dạng YYYY-MM-DD và from <= to", ok: false });
+    return;
+  }
   try {
-    const deleted = await deleteClassSchedules(userId);
+    const deleted = await deleteClassSchedules(userId, from as string | undefined, to as string | undefined);
     res.status(200).json({ message: "Đã xóa lịch học", ok: true, deleted: deleted });
   } catch (error: any) {
     console.log("CATCH Controller bắt lỗi:" + error.message);
