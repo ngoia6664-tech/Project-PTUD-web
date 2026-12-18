@@ -1200,11 +1200,11 @@ html[data-theme="dark"]:not([hidden]) .pg-schedule .dash-btn--danger {
 .sp-import-submit:hover:not(:disabled) { box-shadow: var(--sh-1-hover); }
 .sp-import-submit:focus-visible { outline: 3px solid var(--border-strong); outline-offset: 2px; }
 .sp-import-submit:disabled { opacity: 0.6; cursor: not-allowed; box-shadow: none; }
-.sp-import-error { margin: 0; color: var(--brand-red); overflow-wrap: anywhere; }
+.sp-import-error { margin: 0; color: var(--text-danger); overflow-wrap: anywhere; }
 .sp-import-result { margin: 0; font-weight: 800; }
 
 .sp-import-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-.sp-delete-import { color: var(--brand-red); background: var(--bg-card); border-color: var(--brand-red); }
+.sp-delete-import { color: var(--text-danger); background: var(--bg-card); border-color: var(--border-danger); }
 .pg-schedule .admin-dialog-form { display: grid; gap: 18px; }
 .pg-schedule .admin-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
 .pg-schedule .admin-btn {
@@ -1216,7 +1216,7 @@ html[data-theme="dark"]:not([hidden]) .pg-schedule .dash-btn--danger {
   font: 800 0.9rem / 1.4 var(--font-sans);
   cursor: pointer;
 }
-.pg-schedule .admin-btn--primary { color: var(--brand-red); border-color: var(--brand-red); }
+.pg-schedule .admin-btn--primary { color: var(--text-danger); border-color: var(--border-danger); }
 .pg-schedule .admin-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 .pg-schedule .dash-timetable { min-width: 820px; }
 .pg-schedule :is(th, td).is-highlighted { box-shadow: inset 0 0 0 2px var(--border-strong); }

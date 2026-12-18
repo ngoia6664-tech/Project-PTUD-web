@@ -134,5 +134,8 @@
 .curr-import-submit:hover:not(:disabled) { box-shadow: var(--sh-1-hover); }
 .curr-import-submit:focus-visible { outline: 3px solid var(--border-strong); outline-offset: 2px; }
 .curr-import-submit:disabled { opacity: 0.6; cursor: not-allowed; box-shadow: none; }
-.curr-import-error { margin: 0; color: var(--brand-red); overflow-wrap: anywhere; }
+.curr-import-error { margin: 0; color: var(--text-danger); overflow-wrap: anywhere; }
 .curr-import-result { margin: 0; font-weight: 800; }
+
+/* Phần "đã hoàn thành" của thanh tiến độ: --dash-c3 (pastel) quá nhạt trên nền thanh, dùng xanh đậm đạt >= 3:1 */
+.pg-study--curriculum .study-banner-seg--green { background: var(--green-done); }
