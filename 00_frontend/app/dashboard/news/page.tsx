@@ -35,7 +35,7 @@ import {
   ErrorState,
 } from "@/components/ui/DataStates";
 import { useDemoState } from "@/components/ui/useDemoState";
-import LoadMore, { usePagedSlice } from "@/components/ui/LoadMore";
+import Pagination, { usePagination } from "@/components/ui/Pagination";
 import ScrollTopButton from "@/components/ui/ScrollTopButton";
 import {
   NEWS_CATEGORY_LABELS,
@@ -428,7 +428,7 @@ export default function DashboardNewsPage() {
     return visiblePosts.filter((p) => !pinnedSet.has(p.id));
   }, [visiblePosts, pinnedPosts]);
 
-  const { visibleItems: pagedUnpinned, remaining, loadMore } = usePagedSlice(
+  const { pageItems: pagedUnpinned, page, totalPages, setPage } = usePagination(
     unpinnedPosts,
     10,
     JSON.stringify([category, query, onlySaved, onlyUnread]),
@@ -439,14 +439,17 @@ export default function DashboardNewsPage() {
     [pagedUnpinned, nowMs],
   );
 
-  function handleLoadMore() {
-    const prevCount = pagedUnpinned.length;
-    loadMore();
+  function handlePageChange(nextPage: number) {
+    if (nextPage === page) return;
+    setPage(nextPage);
     window.requestAnimationFrame(() => {
-      const buttons = listWrapRef.current?.querySelectorAll<HTMLButtonElement>(
-        ".dash-news-title-btn",
-      );
-      buttons?.[prevCount]?.focus();
+      // Đưa focus về danh sách mới để đọc tiếp bằng bàn phím và trình đọc màn hình.
+      const list = listWrapRef.current;
+      list?.focus({ preventScroll: true });
+      list?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        block: "start",
+      });
     });
   }
 
@@ -684,7 +687,7 @@ export default function DashboardNewsPage() {
               />
             ) : (
               <div className="news-workspace">
-                {/* Cột trái: Dải Ghim + Nhóm thời gian (Thẻ hoặc Bảng) + Tải thêm */}
+                {/* Cột trái: Dải Ghim + Nhóm thời gian (Thẻ hoặc Bảng) + Phân trang */}
                 <div className="news-main-col">
                   {pinnedPosts.length > 0 && (
                     <section
@@ -781,7 +784,7 @@ export default function DashboardNewsPage() {
                   )}
 
                   {unpinnedPosts.length > 0 && (
-                    <div id="news-post-list" ref={listWrapRef} className="news-list-wrap">
+                    <div id="news-post-list" ref={listWrapRef} className="news-list-wrap" tabIndex={-1} role="region" aria-label="Danh sách tin tức">
                       {effectiveView === "table" ? (
                         <NewsTable
                           groups={timeGroups}
@@ -823,19 +826,12 @@ export default function DashboardNewsPage() {
                         </div>
                       )}
 
-                      {(remaining > 0 || unpinnedPosts.length > 10) && (
-                        <div className="news-pagination">
-                          <LoadMore
-                            remaining={remaining}
-                            onClick={handleLoadMore}
-                            controls="news-post-list"
-                          />
-                          <p className="news-pagination-status" role="status">
-                            Đang hiển thị {pagedUnpinned.length} /{" "}
-                            {unpinnedPosts.length} tin
-                          </p>
-                        </div>
-                      )}
+                      <div className="news-pagination">
+                        <Pagination page={page} totalPages={totalPages} onChange={handlePageChange} label="Phân trang tin tức" />
+                        <p className="news-pagination-status" role="status">
+                          Tin {(page - 1) * 10 + 1}–{Math.min(page * 10, unpinnedPosts.length)} / {unpinnedPosts.length}
+                        </p>
+                      </div>
                     </div>
                   )}
                 </div>

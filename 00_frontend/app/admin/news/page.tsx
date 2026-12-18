@@ -11,6 +11,7 @@ import KmaSelect from "@/components/ui/KmaSelect";
 import KmaSegmentedTabs from "@/components/ui/KmaSegmentedTabs";
 import { DataSkeleton, EmptyState, ErrorState } from "@/components/ui/DataStates";
 import QuerySync from "@/components/admin/QuerySync";
+import Pagination, { usePagination } from "@/components/ui/Pagination";
 import { NEWS_CATEGORY_LABELS } from "@/lib/mock/dashboard";
 import {
   getAdminNews, getAdminNewsDetail, updateAdminNews, deleteAdminNews,
@@ -148,6 +149,11 @@ export default function AdminNewsPage() {
     if (category !== "all" && item.category !== category) return false;
     return !keyword || item.title.toLowerCase().includes(keyword);
   });
+  const { pageItems, page, totalPages, setPage } = usePagination(
+    filtered,
+    15,
+    JSON.stringify([query, category]),
+  );
 
   return (
     <div className="admin-stack">
@@ -189,6 +195,11 @@ export default function AdminNewsPage() {
             <span className="admin-count" aria-live="polite">
               {isLoading ? "Đang tải..." : `${filtered.length} / ${fetchState.news.length} bài`}
             </span>
+            {!isLoading && !fetchState.error && (
+              <span className="admin-count" role="status">
+                Tin {filtered.length === 0 ? 0 : (page - 1) * 15 + 1}–{Math.min(page * 15, filtered.length)} / {filtered.length}
+              </span>
+            )}
           </div>
 
           {isLoading ? (
@@ -203,7 +214,10 @@ export default function AdminNewsPage() {
               onAction={hasActiveFilter ? resetFilters : reloadNews}
             />
           ) : (
-            <AdminNewsTable items={filtered} busyIds={busyIds} onEdit={openEdit} onDelete={setDeleteTarget} />
+            <>
+              <AdminNewsTable items={pageItems} busyIds={busyIds} onEdit={openEdit} onDelete={setDeleteTarget} />
+              <Pagination page={page} totalPages={totalPages} onChange={setPage} label="Phân trang tin tức quản trị" />
+            </>
           )}
         </>
       )}

@@ -1,0 +1,77 @@
+.ui-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-block: 12px;
+  color: var(--text-main);
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-pagination-numbers,
+.ui-pagination-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ui-pagination-button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: var(--bd-3) solid var(--border-strong);
+  border-radius: 0;
+  background: var(--bg-card);
+  color: var(--text-main);
+  box-shadow: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ui-pagination-button:enabled:hover {
+  box-shadow: var(--sh-2);
+}
+
+.ui-pagination-button:enabled:active {
+  transform: translate(1px, 1px);
+}
+
+/* Token mực này giữ nền tối ở cả hai theme, khác --sel-bg bị đảo trong dark. */
+.ui-pagination-button[aria-current="page"] {
+  background: var(--dash-ink-on-gold);
+  color: var(--gold-bright);
+}
+
+.ui-pagination-button:focus-visible {
+  outline: 3px solid var(--border-strong);
+  outline-offset: 2px;
+}
+
+.ui-pagination-button:disabled {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.ui-pagination-summary {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .ui-pagination {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .ui-pagination-numbers {
+    display: none;
+  }
+
+  .ui-pagination-summary {
+    display: inline;
+    white-space: nowrap;
+  }
+}

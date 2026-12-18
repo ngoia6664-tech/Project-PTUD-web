@@ -831,7 +831,17 @@
   gap: 5px;
 }
 
-/* ---------------- Phân trang Tải thêm ---------------- */
+/* Chừa khoảng cho thanh đầu trang khi cuộn tới danh sách sau khi đổi trang. */
+.news-list-wrap {
+  scroll-margin-top: 100px;
+}
+
+.news-list-wrap:focus-visible {
+  outline: 3px solid var(--border-strong);
+  outline-offset: 2px;
+}
+
+/* ---------------- Phân trang ---------------- */
 .news-pagination {
   margin-top: 14px;
   display: flex;
