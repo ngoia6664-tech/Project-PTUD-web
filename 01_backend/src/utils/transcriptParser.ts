@@ -22,28 +22,23 @@ function parseScoreOrNull(s: string): number | null {
 function round1(x: number): number {
   return Math.round(x * 10 + 1e-9) / 10;
 }
-// từ điểm học phần suy ra điểm chữ
+// Thang điểm KMA: điểm học phần tối thiểu -> điểm chữ -> điểm hệ 4.
+// Dùng chung cho tính GPA và trang Thang điểm của admin (GET /api/admin/grade-scale).
+export const GRADE_SCALE = [
+  { letter: "A+", minScore: 9.0, points: 4 },
+  { letter: "A", minScore: 8.5, points: 3.8 },
+  { letter: "B+", minScore: 7.8, points: 3.5 },
+  { letter: "B", minScore: 7.0, points: 3 },
+  { letter: "C+", minScore: 6.3, points: 2.4 },
+  { letter: "C", minScore: 5.5, points: 2 },
+  { letter: "D+", minScore: 4.8, points: 1.5 },
+  { letter: "D", minScore: 4.0, points: 1 },
+  { letter: "F", minScore: 0, points: 0 },
+] as const;
+
+// từ điểm học phần suy ra điểm chữ: mức đầu tiên (từ cao xuống) mà điểm đạt tới
 function convertScoreToLetter(diemHP: number): string {
-  switch (true) {
-    case diemHP >= 9.0:
-      return "A+";
-    case diemHP >= 8.5:
-      return "A";
-    case diemHP >= 7.8:
-      return "B+";
-    case diemHP >= 7.0:
-      return "B";
-    case diemHP >= 6.3:
-      return "C+";
-    case diemHP >= 5.5:
-      return "C";
-    case diemHP >= 4.8:
-      return "D+";
-    case diemHP >= 4.0:
-      return "D";
-    default:
-      return "F";
-  }
+  return GRADE_SCALE.find((g) => diemHP >= g.minScore)?.letter ?? "F";
 }
 export function calculateCourseScore( //Tính các điểm quá trình , học phần , => điểm chữ
   tp1: number | null,
@@ -118,17 +113,9 @@ export function keepLatestAttempts(rows: TranscriptRow[]) {
 }
 export type TranscriptRowWithCredits = TranscriptRow & { tinChi: number }; // Dòng kèm tín chỉ
 // Từ thang điểm 4 => GPA
-const LETTER_TO_GPA_POINTS: Record<string, number> = {
-  "A+": 4,
-  A: 3.8,
-  "B+": 3.5,
-  B: 3,
-  "C+": 2.4,
-  C: 2,
-  "D+": 1.5,
-  D: 1,
-  F: 0,
-};
+const LETTER_TO_GPA_POINTS: Record<string, number> = Object.fromEntries(
+  GRADE_SCALE.map((g) => [g.letter, g.points]),
+);
 
 // Giữ lại môn không phải điểm F
 export function excludeFailedCourses(rows: TranscriptRow[]): TranscriptRow[] {
