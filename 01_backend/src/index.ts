@@ -14,8 +14,10 @@ import curriculumRouter from "./routes/curriculum";
 import adminStudyRouter from "./routes/adminStudy";
 import cors from "cors";
 const app = express();
-// sinh viên dán nội dung trang qldt tới 500 KB; mặc định express chỉ nhận 100 KB
-app.use(express.json({ limit: "600kb" }));
+// Chỉ 2 route nhập (sinh viên dán trang qldt tới 500 KB) được nhận body lớn;
+// các route khác giữ mặc định 100 KB. Body đã đọc ở dòng đầu thì express.json() sau bỏ qua.
+app.use(["/api/schedule/import", "/api/curriculum/import"], express.json({ limit: "600kb" }));
+app.use(express.json());
 // địa chỉ frontend được phép gọi API; khi deploy thì đặt FRONTEND_ORIGIN trong .env
 app.use(cors({ origin: process.env.FRONTEND_ORIGIN || "http://localhost:3000" }));
 

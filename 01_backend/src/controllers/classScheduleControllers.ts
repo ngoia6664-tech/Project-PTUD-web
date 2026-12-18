@@ -33,6 +33,11 @@ export async function importScheduleController(req: Request, res: Response) {
     });
     return;
   }
+  // Một học kỳ thật chỉ vài chục buổi; chặn số lớn để câu INSERT không vượt giới hạn tham số của Postgres
+  if (sessions.length > 2000) {
+    res.status(400).json({ message: "Quá nhiều buổi học trong nội dung dán (tối đa 2000)", ok: false });
+    return;
+  }
   try {
     await replaceClassSchedules(userId, sessions);
     res.status(200).json({

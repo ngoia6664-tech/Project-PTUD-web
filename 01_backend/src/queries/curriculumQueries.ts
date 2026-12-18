@@ -25,7 +25,8 @@ export async function replaceCurriculumCourses(userId: number, courses: Curricul
     );
     await client.query("COMMIT");
   } catch (error) {
-    await client.query("ROLLBACK");
+    // ROLLBACK lỗi (vd mất kết nối) thì bỏ qua, để ném ra lỗi gốc
+    await client.query("ROLLBACK").catch(() => {});
     throw error;
   } finally {
     client.release();

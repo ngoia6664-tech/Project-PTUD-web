@@ -26,6 +26,11 @@ export async function importCurriculumController(req: Request, res: Response) {
     });
     return;
   }
+  // Chương trình thật khoảng 80 môn; chặn số lớn để câu INSERT không vượt giới hạn tham số
+  if (courses.length > 2000) {
+    res.status(400).json({ message: "Quá nhiều môn trong nội dung dán (tối đa 2000)", ok: false });
+    return;
+  }
   try {
     await replaceCurriculumCourses(userId, courses);
     res.status(200).json({
