@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import {
+  cancelAction,
+  confirmAction,
   deleteAllConversations,
   deleteConversation,
   getConversation,
@@ -29,6 +31,39 @@ interface Msg {
 }
 
 const MAX_LEN = 1000;
+
+// Thẻ đề xuất của admin: hiện description do server sinh, bấm Xác nhận/Hủy rồi khóa nút
+function ActionCard({ action }: { action: ChatPendingAction }) {
+  const [state, setState] = useState<"idle" | "working" | "done">("idle");
+  const [result, setResult] = useState("");
+  const run = async (kind: "confirm" | "cancel") => {
+    setState("working");
+    try {
+      const data = kind === "confirm" ? await confirmAction(action.id) : await cancelAction(action.id);
+      setResult(data.message);
+    } catch (e) {
+      setResult(e instanceof ApiError && e.status === 410 ? "Đề xuất đã hết hạn." : errorText(e));
+    }
+    setState("done");
+  };
+  return (
+    <div className="foxy-proposal">
+      <p>{action.description}</p>
+      {state === "done" ? (
+        <small role="status">{result}</small>
+      ) : (
+        <div className="foxy-proposal-btns">
+          <button type="button" className="foxy-send" disabled={state === "working"} onClick={() => run("confirm")}>
+            {action.actionType === "sync_news" && state === "working" ? "Đang chạy…" : "Xác nhận"}
+          </button>
+          <button type="button" className="foxy-tool" disabled={state === "working"} onClick={() => run("cancel")}>
+            Hủy
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 const GREETING: Record<ChatRole, string> = {
   student: "Chào bạn, mình là Foxy. Mình tra được tin tức, lịch thi, lịch học và tiến độ chương trình của bạn. Hỏi mình nhé!",
@@ -281,6 +316,7 @@ export default function FoxyChatPanel({
                 {m.role === "foxy" && <span className="foxy-avatar foxy-avatar-sm" aria-hidden="true" />}
                 <div className="foxy-line">
                   <p className="foxy-text">{m.text}</p>
+                  {m.actions?.map((a) => <ActionCard key={a.id} action={a} />)}
                   {!!m.sources?.length && (
                     <div className="foxy-sources">
                       <b>Nguồn</b>
