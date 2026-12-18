@@ -1,12 +1,14 @@
+import type { PoolClient } from "pg";
 import { pool } from "../db/pool";
 import type { ClassSession } from "../services/scheduleParser";
 
 // Thay toàn bộ lịch của user: xóa cũ rồi chèn mới trong MỘT transaction
 // (lỗi giữa chừng thì ROLLBACK, lịch cũ vẫn còn nguyên).
-export async function replaceClassSchedules(userId: number, sessions: ClassSession[]) {
-  const client = await pool.connect();
+// Truyền `outer` khi đã có transaction sẵn (BEGIN/COMMIT do nơi gọi lo).
+export async function replaceClassSchedules(userId: number, sessions: ClassSession[], outer?: PoolClient) {
+  const client = outer ?? (await pool.connect());
   try {
-    await client.query("BEGIN");
+    if (!outer) await client.query("BEGIN");
     await client.query("DELETE FROM class_schedules WHERE user_id = $1", [userId]);
 
     // Chèn nhiều dòng bằng 1 câu INSERT. Mỗi buổi có 10 giá trị nên buổi thứ i
@@ -28,13 +30,13 @@ export async function replaceClassSchedules(userId: number, sessions: ClassSessi
        VALUES ${placeholders.join(", ")}`,
       params,
     );
-    await client.query("COMMIT");
+    if (!outer) await client.query("COMMIT");
   } catch (error) {
     // ROLLBACK lỗi (vd mất kết nối) thì bỏ qua, để ném ra lỗi gốc
-    await client.query("ROLLBACK").catch(() => {});
+    if (!outer) await client.query("ROLLBACK").catch(() => {});
     throw error;
   } finally {
-    client.release();
+    if (!outer) client.release();
   }
 }
 

@@ -18,6 +18,10 @@ type user = {
   class_name: string;
   admission_year: number;
 };
+// Ký JWT dùng chung cho đăng nhập thường và đăng nhập qldt (cùng payload, cùng hạn)
+export function signAuthToken(user: { id: number; role: string }) {
+  return jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET!, { expiresIn: "1h" });
+}
 export async function login(req: Request, res: Response) {
   // Lấy email và password của client gửi qua body
   const { email, password } = req.body ?? {};
@@ -34,7 +38,8 @@ export async function login(req: Request, res: Response) {
     // tìm kiếm dựa vào email
     const user = await findUserByEmail(email);
 
-    if (!user) {
+    // Tài khoản tạo từ qldt không có mật khẩu riêng: trả 401 như sai mật khẩu
+    if (!user || user.auth_provider === "qldt") {
       res.status(401).json({ loi: "Email hoặc mật khẩu không chính xác" });
       return;
     }
@@ -57,11 +62,7 @@ export async function login(req: Request, res: Response) {
     }
 
     //đúng hết thì phát token
-    const token = jwt.sign(
-      { id: user.id, role: user.role },
-      process.env.JWT_SECRET!,
-      { expiresIn: "1h" },
-    );
+    const token = signAuthToken(user);
     res.status(200).json({ message: "Đăng nhập thành công", token: token });
   } catch (error: any) {
     console.error("Lỗi database", error);

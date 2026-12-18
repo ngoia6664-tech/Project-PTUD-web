@@ -1,11 +1,13 @@
+import type { PoolClient } from "pg";
 import { pool } from "../db/pool";
 import type { CurriculumCourse } from "../services/curriculumParser";
 
 // Thay toàn bộ chương trình đào tạo của user: xóa cũ rồi chèn mới trong MỘT transaction
-export async function replaceCurriculumCourses(userId: number, cohort: string, courses: CurriculumCourse[]) {
-  const client = await pool.connect();
+// Truyền `outer` khi đã có transaction sẵn (BEGIN/COMMIT do nơi gọi lo).
+export async function replaceCurriculumCourses(userId: number, cohort: string, courses: CurriculumCourse[], outer?: PoolClient) {
+  const client = outer ?? (await pool.connect());
   try {
-    await client.query("BEGIN");
+    if (!outer) await client.query("BEGIN");
     await client.query("DELETE FROM curriculum_courses WHERE user_id = $1", [userId]);
 
     // Mỗi môn có 8 giá trị nên môn thứ i dùng placeholder từ $(i*8+1) đến $(i*8+8)
@@ -23,13 +25,13 @@ export async function replaceCurriculumCourses(userId: number, cohort: string, c
        VALUES ${placeholders.join(", ")}`,
       params,
     );
-    await client.query("COMMIT");
+    if (!outer) await client.query("COMMIT");
   } catch (error) {
     // ROLLBACK lỗi (vd mất kết nối) thì bỏ qua, để ném ra lỗi gốc
-    await client.query("ROLLBACK").catch(() => {});
+    if (!outer) await client.query("ROLLBACK").catch(() => {});
     throw error;
   } finally {
-    client.release();
+    if (!outer) client.release();
   }
 }
 
