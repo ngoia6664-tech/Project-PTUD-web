@@ -92,7 +92,7 @@ export default function AdminSidebar({
       aria-label="Điều hướng quản trị"
     >
       <div className="admin-sidebar-top">
-        <Link href="/admin" className="admin-brand" onClick={onClose}>
+        <Link href="/admin" className="admin-brand" aria-label="KMA Admin" onClick={onClose}>
           <span className="admin-brand-name">
             KMA<i className="admin-brand-badge">Admin</i>
           </span>

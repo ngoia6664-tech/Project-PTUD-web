@@ -13,26 +13,28 @@ const SOURCES = [
 ];
 
 interface AdminNewsSourceConfigProps {
+  onNotice: (message: string | null) => void;
   onSynced: () => void;
 }
 
-export default function AdminNewsSourceConfig({ onSynced }: AdminNewsSourceConfigProps) {
+export default function AdminNewsSourceConfig({ onNotice, onSynced }: AdminNewsSourceConfigProps) {
   const [isSyncing, setIsSyncing] = useState(false);
   const syncingRef = useRef(false);
-  const [result, setResult] = useState<NewsSyncResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState<NewsSyncResult["failed"]>([]);
 
   async function handleSync() {
     if (syncingRef.current) return;
     syncingRef.current = true;
     setIsSyncing(true);
-    setResult(null);
-    setError(null);
+    onNotice(null);
+    setFailed([]);
     try {
-      setResult(await syncAdminNews());
+      const result = await syncAdminNews();
+      onNotice(`Thêm mới ${result.inserted} · Cập nhật ${result.updated} · Bỏ qua ${result.skipped}`);
+      setFailed(result.failed);
       onSynced();
     } catch (err: unknown) {
-      setError(err instanceof ApiError && err.status === 409
+      onNotice(err instanceof ApiError && err.status === 409
         ? "Đang có một lần đồng bộ khác chạy, đợi khoảng 1 phút rồi thử lại."
         : err instanceof Error ? err.message : "Không thể đồng bộ tin tức.");
     } finally {
@@ -66,17 +68,11 @@ export default function AdminNewsSourceConfig({ onSynced }: AdminNewsSourceConfi
       </div>
 
       {isSyncing && <p role="status">Đang đồng bộ, khoảng 40–50 giây…</p>}
-      {error && <div className="admin-toast" role="alert">{error}</div>}
-      {result && (
+      {failed.length > 0 && (
         <div className="admin-note-banner">
-          <div>
-            <p role="status">Thêm mới {result.inserted} · Cập nhật {result.updated} · Bỏ qua {result.skipped}</p>
-            {result.failed.length > 0 && (
-              <ul>
-                {result.failed.map((failure, index) => <li key={index}>{failure.source}: {failure.reason}</li>)}
-              </ul>
-            )}
-          </div>
+          <ul>
+            {failed.map((failure, index) => <li key={index}>{failure.source}: {failure.reason}</li>)}
+          </ul>
         </div>
       )}
     </section>

@@ -224,7 +224,7 @@ export default function AdminNewsPage() {
 
       {/* Giữ tiến trình đồng bộ và kết quả khi chuyển tab. */}
       <div hidden={tab !== "sources"}>
-        <AdminNewsSourceConfig onSynced={reloadNews} />
+        <AdminNewsSourceConfig onNotice={setNotice} onSynced={reloadNews} />
       </div>
 
       <BottomSheet open={editTarget !== null} title="Sửa tin" onClose={() => {
