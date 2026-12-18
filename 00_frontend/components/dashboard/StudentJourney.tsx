@@ -10,7 +10,7 @@ import "./student-journey.css";
 import { useJourneySemesters, type JourneyStatus } from "./useJourneySemesters";
 
 const STATUS_LABEL: Record<JourneyStatus, string> = {
-  done: "Đã hoàn thành",
+  done: "Kỳ đã qua",
   current: "Kỳ hiện tại",
   future: "Chưa tới",
 };
@@ -92,7 +92,7 @@ export default function StudentJourney() {
                     <span className="sj-node-code">
                       {sem.id === 0 ? "Chưa xếp" : `HK ${sem.id}`}
                     </span>
-                    {sem.status === "done" && (
+                    {sem.status === "done" && sem.doneCount === sem.courseCount && (
                       <Check size={13} strokeWidth={3} aria-hidden="true" />
                     )}
                   </span>

@@ -16,6 +16,9 @@ import {
 } from "lucide-react";
 import { ApiError } from "@/lib/api";
 import { foxyReact } from "@/lib/foxyReact";
+import { fetchProfile } from "@/lib/profileApi";
+import { termLabel } from "@/lib/studentTerm";
+import { formatDmy } from "@/lib/studyData";
 import {
   createSchedule,
   deleteSchedule,
@@ -99,10 +102,9 @@ const CLASS_WEEK_DAYS: CalendarDay[] = [
   { day: 8, label: "Chủ nhật", short: "CN", dateHint: "" },
 ];
 
-function formatTerm(term: ScheduleTerm): string {
-  const from = term.from.split("-").reverse().join("/");
-  const to = term.to.split("-").reverse().join("/");
-  return `Kỳ ${from} – ${to} · ${term.count} buổi`;
+function formatTerm(group: ScheduleTerm, admissionYear: number | null): string {
+  const label = termLabel(group.term, admissionYear);
+  return `${label} · ${formatDmy(group.from)} – ${formatDmy(group.to)} · ${group.count} buổi`;
 }
 
 function toLocalYmd(date: Date): string {
@@ -198,6 +200,7 @@ export default function DashboardSchedulePage() {
   const { demoMode, retryDemo } = useDemoState();
   const [events, setEvents] = useState<ScheduleItemEvent[]>([]);
   const [classes, setClasses] = useState<ClassScheduleEvent[]>([]);
+  const [admissionYear, setAdmissionYear] = useState<number | null>(null);
   const [importOpen, setImportOpen] = useState<boolean | null>(null);
   const terms = useMemo(() => groupScheduleTerms(classes), [classes]);
   const [deleteTarget, setDeleteTarget] = useState<ScheduleTerm | "all" | null>(null);
@@ -247,9 +250,10 @@ export default function DashboardSchedulePage() {
   useEffect(() => {
     let active = true;
 
-    Promise.all([getSchedules(), fetchClassSchedule()])
-      .then(([items, sessions]) => {
+    Promise.all([getSchedules(), fetchClassSchedule(), fetchProfile().catch(() => null)])
+      .then(([items, sessions, profile]) => {
         if (!active) return;
+        setAdmissionYear(profile?.admission_year ?? null);
         setEvents(items.map(mapApiScheduleToEvent));
         setClasses(sessions);
         setLoadError(null);
@@ -676,25 +680,6 @@ export default function DashboardSchedulePage() {
             </button>
           )}
         </div>
-        {terms.length > 0 && !loading && !loadError && (
-          <section className="sp-import-panel">
-            <h2 className="sp-import-title">Các kỳ đã nhập</h2>
-            {terms.map((term) => (
-              <div key={term.from} className="sp-import-actions sp-term-row">
-                <span>{formatTerm(term)}</span>
-                <button
-                  type="button"
-                  className="sp-nav-btn"
-                  aria-label={`Xóa kỳ này: ${formatTerm(term)}`}
-                  disabled={deletingClasses || importingClasses}
-                  onClick={() => setDeleteTarget(term)}
-                >
-                  Xóa kỳ này
-                </button>
-              </div>
-            ))}
-          </section>
-        )}
         <div id="sp-import-content" hidden={!isImportOpen}>
           <QldtImportPanel
             title="Nhập lịch từ qldt"
@@ -1069,6 +1054,26 @@ export default function DashboardSchedulePage() {
             )}
           </div>
         )}
+
+        {terms.length > 0 && !loading && !loadError && (
+          <section className="sp-import-panel">
+            <h2 className="sp-import-title">Các kỳ đã nhập</h2>
+            {terms.map((term) => (
+              <div key={term.code} className="sp-import-actions sp-term-row">
+                <span>{formatTerm(term, admissionYear)}</span>
+                <button
+                  type="button"
+                  className="sp-nav-btn"
+                  aria-label={`Xóa kỳ này: ${formatTerm(term, admissionYear)}`}
+                  disabled={deletingClasses || importingClasses}
+                  onClick={() => setDeleteTarget(term)}
+                >
+                  Xóa kỳ này
+                </button>
+              </div>
+            ))}
+          </section>
+        )}
       </div>
 
       <FloatingActionButton label="Thêm buổi học" onClick={focusEventForm} />
@@ -1082,7 +1087,7 @@ export default function DashboardSchedulePage() {
         <p>
           {deleteTarget === "all"
             ? "Toàn bộ lịch nhập từ qldt sẽ bị xóa."
-            : deleteTarget && `${formatTerm(deleteTarget)} sẽ bị xóa. Các kỳ khác vẫn được giữ.`}
+            : deleteTarget && `${formatTerm(deleteTarget, admissionYear)} sẽ bị xóa.`}
           {" "}Các sự kiện cá nhân vẫn được giữ.
         </p>
         <div className="admin-dialog-actions">

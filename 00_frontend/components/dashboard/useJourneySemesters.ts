@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchCurriculum, type CurriculumCourse } from "@/lib/curriculumApi";
+import { fetchProfile } from "@/lib/profileApi";
+import { academicTermOf, studentTermNumber } from "@/lib/studentTerm";
+import { toYmd } from "@/lib/studyData";
 
 export type JourneyStatus = "done" | "current" | "future";
 
@@ -17,9 +20,9 @@ export interface JourneySemester {
 
 /**
  * Nhóm môn theo `semester` (kỳ dự kiến). Môn không có kỳ gom vào "Chưa xếp kỳ" (id 0, cuối danh sách).
- * "Đang học" = kỳ đầu tiên chưa hoàn thành hết; các kỳ trước là "done", sau là "future".
+ * Khi thiếu năm nhập học, dùng kỳ đầu tiên chưa hoàn thành làm kỳ hiện tại.
  */
-export function buildSemesters(courses: CurriculumCourse[]): JourneySemester[] {
+export function buildSemesters(courses: CurriculumCourse[], currentTerm?: number | null): JourneySemester[] {
   const bySemester = new Map<number, CurriculumCourse[]>();
   for (const course of courses) {
     const id = course.semester ?? 0;
@@ -36,7 +39,10 @@ export function buildSemesters(courses: CurriculumCourse[]): JourneySemester[] {
     const doneCount = list.filter((c) => c.completed).length;
     let status: JourneyStatus = "future";
     if (id !== 0) {
-      if (doneCount === list.length) status = "done";
+      if (currentTerm != null) {
+        if (id < currentTerm) status = "done";
+        else if (id === currentTerm) status = "current";
+      } else if (doneCount === list.length) status = "done";
       else if (!currentFound) {
         status = "current";
         currentFound = true;
@@ -64,10 +70,15 @@ export function useJourneySemesters() {
 
   useEffect(() => {
     let cancelled = false;
-    fetchCurriculum()
-      .then((data) => {
+    Promise.all([fetchCurriculum(), fetchProfile().catch(() => null)])
+      .then(([data, profile]) => {
         if (cancelled) return;
-        setSemesters(buildSemesters(data.courses));
+        const term = academicTermOf(toYmd(new Date()));
+        // Trong kỳ hè, giữ mốc ở HK2 của cùng năm học.
+        const currentTerm = profile?.admission_year
+          ? studentTermNumber(profile.admission_year, term.hk === 3 ? { ...term, hk: 2 } : term)
+          : null;
+        setSemesters(buildSemesters(data.courses, currentTerm));
         setError(null);
       })
       .catch((err: unknown) => {

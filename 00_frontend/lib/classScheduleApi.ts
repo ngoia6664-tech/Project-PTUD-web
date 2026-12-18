@@ -1,6 +1,7 @@
 import { apiFetch } from "@/lib/api";
 import { getPeriodTimeRange, type ScheduleEvent } from "@/lib/mock/dashboard";
 import type { ScheduleItemEvent } from "@/lib/scheduleApi";
+import { academicTermOf, termCode, type AcademicTerm } from "@/lib/studentTerm";
 
 export type ClassWeekDay = 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
@@ -37,27 +38,28 @@ export interface ClassScheduleEvent
 export type CalendarEvent = ScheduleItemEvent | ClassScheduleEvent;
 
 export interface ScheduleTerm {
+  code: string;
+  term: AcademicTerm;
   from: string;
   to: string;
   count: number;
 }
 
 export function groupScheduleTerms(sessions: ClassScheduleEvent[]): ScheduleTerm[] {
-  const sorted = [...sessions].sort((a, b) => a.validFrom.localeCompare(b.validFrom));
-  const terms: ScheduleTerm[] = [];
-  const maxGap = 14 * 24 * 60 * 60 * 1000;
-
-  for (const { validFrom, validTo } of sorted) {
-    const last = terms[terms.length - 1];
-    // So với ngày kết thúc muộn nhất của cả kỳ, kể cả khi có buổi nằm trọn trong kỳ.
-    if (!last || Date.parse(validFrom) - Date.parse(last.to) > maxGap) {
-      terms.push({ from: validFrom, to: validTo, count: 1 });
+  const terms = new Map<string, ScheduleTerm>();
+  for (const { validFrom, validTo } of sessions) {
+    const term = academicTermOf(validFrom);
+    const code = termCode(term);
+    const group = terms.get(code);
+    if (!group) {
+      terms.set(code, { code, term, from: validFrom, to: validTo, count: 1 });
     } else {
-      if (validTo > last.to) last.to = validTo;
-      last.count++;
+      if (validFrom < group.from) group.from = validFrom;
+      if (validTo > group.to) group.to = validTo;
+      group.count++;
     }
   }
-  return terms;
+  return [...terms.values()].sort((a, b) => b.from.localeCompare(a.from));
 }
 
 export interface QldtImportResult {
