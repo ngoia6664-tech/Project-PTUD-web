@@ -2,9 +2,22 @@
 
 import { foxyReact } from "@/lib/foxyReact";
 import { useEffect, useState } from "react";
-import { KeyRound, Link2, Save, UserCheck } from "lucide-react";
+import { KeyRound, Link2, RefreshCw, Save, UserCheck } from "lucide-react";
+import BottomSheet from "@/components/ui/BottomSheet";
+import { setAuthToken } from "@/lib/api";
 import { semesterFromAdmissionYear } from "@/lib/mock/dashboard";
-import { changePassword, saveProfile, type ProfileUser } from "@/lib/profileApi";
+import {
+  changePassword,
+  fetchProfile,
+  saveProfile,
+  type ProfileUser,
+} from "@/lib/profileApi";
+import {
+  consumeQldtSyncWarning,
+  formatQldtError,
+  loginWithQldt,
+  QLDT_SYNC_WARNING_MESSAGE,
+} from "@/lib/qldtAuthApi";
 
 /**
  * Giao diện Hồ sơ cá nhân gồm 3 khối:
@@ -22,18 +35,49 @@ const MAJOR_LABELS: Record<string, string> = {
 interface ProfileFormProps {
   user: ProfileUser;
   onUserChange: (user: ProfileUser) => void;
+  onReloadProfile?: () => void;
 }
 
 type Notice = { type: "ok" | "error"; text: string };
 
-export default function ProfileForm({ user, onUserChange }: ProfileFormProps) {
+/** Định dạng thời điểm đồng bộ cuối cùng sang ngày giờ Việt Nam. */
+function formatSyncDateTime(iso?: string | null): string {
+  if (!iso) return "Chưa có dữ liệu";
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return "Chưa có dữ liệu";
+  return parsed.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+}
+
+/** Chuyển mã trạng thái đồng bộ sang nhãn tiếng Việt dễ đọc. */
+function formatSyncStatusLabel(status?: string | null): string {
+  if (!status) return "Chưa đồng bộ";
+  if (status === "ok") return "Thành công";
+  return `Lỗi: ${status}`;
+}
+
+export default function ProfileForm({
+  user,
+  onUserChange,
+  onReloadProfile,
+}: ProfileFormProps) {
+  const isQldtAccount = user.auth_provider === "qldt";
+
   const [fullName, setFullName] = useState(user.full_name);
   const [phone, setPhone] = useState(user.phone ?? "");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(() => {
+    const warning = consumeQldtSyncWarning();
+    return warning ? { type: "error", text: warning } : null;
+  });
   const [saving, setSaving] = useState(false);
+
+  // Trạng thái BottomSheet "Đồng bộ lại" cho tài khoản qldt
+  const [syncSheetOpen, setSyncSheetOpen] = useState(false);
+  const [syncPassword, setSyncPassword] = useState("");
+  const [syncingQldt, setSyncingQldt] = useState(false);
+  const [syncError, setSyncError] = useState("");
 
   const savedName = user.full_name.trim();
   const initials = savedName
@@ -108,6 +152,69 @@ export default function ProfileForm({ user, onUserChange }: ProfileFormProps) {
       foxyReact("error", "Chưa đổi được mật khẩu.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  function handleCloseSyncSheet() {
+    if (syncingQldt) return;
+    setSyncSheetOpen(false);
+    setSyncPassword("");
+    setSyncError("");
+  }
+
+  async function handleResyncQldt(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (syncingQldt) return;
+    setSyncError("");
+
+    if (!syncPassword) {
+      setSyncError("Vui lòng nhập mật khẩu qldt.");
+      return;
+    }
+
+    // Lưu tạm vào biến cục bộ và xóa ngay mật khẩu khỏi state
+    const passwordToSend = syncPassword;
+    setSyncPassword("");
+    setSyncingQldt(true);
+
+    try {
+      const res = await loginWithQldt(user.student_code, passwordToSend);
+      if (!res?.token) {
+        setSyncError("Phản hồi đồng bộ từ máy chủ không hợp lệ.");
+        return;
+      }
+
+      setAuthToken(res.token);
+
+      try {
+        const freshUser = await fetchProfile();
+        onUserChange(freshUser);
+        setFullName(freshUser.full_name);
+        setPhone(freshUser.phone ?? "");
+      } catch {
+        onReloadProfile?.();
+      }
+
+      setSyncSheetOpen(false);
+      setSyncError("");
+
+      if (res.sync?.ok === false) {
+        setNotice({ type: "error", text: QLDT_SYNC_WARNING_MESSAGE });
+        foxyReact("error", "Chưa đồng bộ được dữ liệu từ trường.");
+      } else {
+        const sessionsCount = res.counts?.sessions ?? 0;
+        const coursesCount = res.counts?.courses ?? 0;
+        setNotice({
+          type: "ok",
+          text: `Đã đồng bộ thành công: ${sessionsCount} buổi học, ${coursesCount} môn học.`,
+        });
+        foxyReact("success", "Đã đồng bộ dữ liệu qldt!");
+      }
+    } catch (err) {
+      setSyncError(formatQldtError(err));
+      foxyReact("error", "Chưa đồng bộ được dữ liệu.");
+    } finally {
+      setSyncingQldt(false);
     }
   }
 
@@ -219,58 +326,125 @@ export default function ProfileForm({ user, onUserChange }: ProfileFormProps) {
           </div>
         </form>
 
-        {/* Đổi mật khẩu & Liên kết Google */}
+        {/* Đồng bộ qldt (nếu là tài khoản trường), Đổi mật khẩu & Liên kết Google */}
         <div className="dash-stack profile-security">
-          <form className="dash-card dash-stack" style={{ gap: 12 }} onSubmit={handleChangePassword}>
-            <h2 className="dash-card-title">
-              <KeyRound size={19} />
-              Đổi mật khẩu
-            </h2>
+          {isQldtAccount && (
+            <section
+              className="dash-card dash-stack"
+              style={{ gap: 12, gridColumn: "1 / -1" }}
+              aria-labelledby="profile-qldt-sync-title"
+            >
+              <div className="dash-card-head" style={{ marginBottom: 0 }}>
+                <h2 id="profile-qldt-sync-title" className="dash-card-title">
+                  <RefreshCw size={19} aria-hidden="true" />
+                  Đồng bộ tài khoản trường (qldt)
+                </h2>
+              </div>
 
-            <label className="dash-field">
-              <span className="dash-label">Mật khẩu hiện tại</span>
-              <input
-                type="password"
-                className="dash-input"
-                autoComplete="current-password"
-                placeholder="••••••••"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-              />
-            </label>
+              <div
+                className="dash-upcoming-item"
+                style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}
+              >
+                <div className="dash-stack" style={{ gap: 4 }}>
+                  <strong>
+                    Tài khoản trường (qldt) · Mã SV {user.student_code}
+                  </strong>
+                  <span style={{ color: "var(--text-sub)", fontSize: "0.86rem" }}>
+                    Đồng bộ lần cuối: {formatSyncDateTime(user.last_synced_at)}
+                  </span>
+                  <span
+                    style={{
+                      color:
+                        user.last_sync_status && user.last_sync_status !== "ok"
+                          ? "var(--text-danger)"
+                          : "var(--text-main)",
+                      fontSize: "0.86rem",
+                      fontWeight: 600,
+                    }}
+                  >
+                    Trạng thái: {formatSyncStatusLabel(user.last_sync_status)}
+                  </span>
+                </div>
 
-            <label className="dash-field">
-              <span className="dash-label">Mật khẩu mới</span>
-              <input
-                type="password"
-                className="dash-input"
-                autoComplete="new-password"
-                placeholder="Tối thiểu 8 ký tự"
-                maxLength={72}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-              />
-            </label>
+                <button
+                  type="button"
+                  className="dash-btn"
+                  style={{ minHeight: 44 }}
+                  onClick={() => {
+                    setSyncError("");
+                    setSyncPassword("");
+                    setSyncSheetOpen(true);
+                  }}
+                >
+                  <RefreshCw size={16} aria-hidden="true" />
+                  Đồng bộ lại
+                </button>
+              </div>
+            </section>
+          )}
 
-            <label className="dash-field">
-              <span className="dash-label">Nhập lại mật khẩu mới</span>
-              <input
-                type="password"
-                className="dash-input"
-                autoComplete="new-password"
-                placeholder="Nhập lại mật khẩu mới"
-                maxLength={72}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-              />
-            </label>
+          {isQldtAccount ? (
+            <section className="dash-card dash-stack" style={{ gap: 10 }}>
+              <h2 className="dash-card-title">
+                <KeyRound size={19} />
+                Đổi mật khẩu
+              </h2>
+              <p style={{ margin: 0, color: "var(--text-sub)", fontSize: "0.9rem" }}>
+                Mật khẩu do cổng qldt quản lý
+              </p>
+            </section>
+          ) : (
+            <form className="dash-card dash-stack" style={{ gap: 12 }} onSubmit={handleChangePassword}>
+              <h2 className="dash-card-title">
+                <KeyRound size={19} />
+                Đổi mật khẩu
+              </h2>
 
-            <div className="profile-form-actions">
-              <button type="submit" className="dash-btn dash-btn--sm" disabled={saving}>
-                Cập nhật mật khẩu
-              </button>
-            </div>
-          </form>
+              <label className="dash-field">
+                <span className="dash-label">Mật khẩu hiện tại</span>
+                <input
+                  type="password"
+                  className="dash-input"
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                />
+              </label>
+
+              <label className="dash-field">
+                <span className="dash-label">Mật khẩu mới</span>
+                <input
+                  type="password"
+                  className="dash-input"
+                  autoComplete="new-password"
+                  placeholder="Tối thiểu 8 ký tự"
+                  maxLength={72}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                />
+              </label>
+
+              <label className="dash-field">
+                <span className="dash-label">Nhập lại mật khẩu mới</span>
+                <input
+                  type="password"
+                  className="dash-input"
+                  autoComplete="new-password"
+                  placeholder="Nhập lại mật khẩu mới"
+                  maxLength={72}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                />
+              </label>
+
+              <div className="profile-form-actions">
+                <button type="submit" className="dash-btn dash-btn--sm" disabled={saving}>
+                  Cập nhật mật khẩu
+                </button>
+              </div>
+            </form>
+          )}
 
           <section className="dash-card dash-stack" style={{ gap: 12 }}>
             <h2 className="dash-card-title">
@@ -294,6 +468,77 @@ export default function ProfileForm({ user, onUserChange }: ProfileFormProps) {
           </section>
         </div>
       </div>
+
+      {isQldtAccount && (
+        <BottomSheet
+          open={syncSheetOpen}
+          onClose={handleCloseSyncSheet}
+          title="Đồng bộ lại dữ liệu từ qldt"
+        >
+          <form className="dash-stack" style={{ gap: 12 }} onSubmit={handleResyncQldt} noValidate>
+            <p style={{ margin: 0, color: "var(--text-sub)", fontSize: "0.88rem" }}>
+              Nhập mật khẩu cổng qldt cho mã sinh viên <strong>{user.student_code}</strong> để cập nhật lịch học và chương trình đào tạo. KMA Overall không lưu mật khẩu của bạn.
+            </p>
+
+            {syncError && (
+              <div
+                className="dash-toast"
+                role="alert"
+                style={{
+                  color: "var(--text-danger)",
+                  borderColor: "var(--border-danger)",
+                }}
+              >
+                {syncError}
+              </div>
+            )}
+
+            <label className="dash-field">
+              <span className="dash-label">Mật khẩu qldt</span>
+              <input
+                type="password"
+                className="dash-input"
+                style={{ minHeight: 44 }}
+                autoComplete="current-password"
+                placeholder="Nhập mật khẩu cổng qldt"
+                value={syncPassword}
+                onChange={(e) => {
+                  setSyncPassword(e.target.value);
+                  if (syncError) setSyncError("");
+                }}
+                disabled={syncingQldt}
+              />
+            </label>
+
+            {syncingQldt && (
+              <div className="dash-toast" role="status">
+                Đang đồng bộ dữ liệu từ trường, khoảng vài chục giây…
+              </div>
+            )}
+
+            <div className="profile-form-actions" style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+              <button
+                type="button"
+                className="dash-btn"
+                style={{ minHeight: 44 }}
+                onClick={handleCloseSyncSheet}
+                disabled={syncingQldt}
+              >
+                Đóng
+              </button>
+              <button
+                type="submit"
+                className="dash-btn dash-btn--primary"
+                style={{ minHeight: 44 }}
+                disabled={syncingQldt}
+              >
+                <RefreshCw size={16} aria-hidden="true" />
+                {syncingQldt ? "Đang đồng bộ…" : "Đồng bộ lại"}
+              </button>
+            </div>
+          </form>
+        </BottomSheet>
+      )}
     </div>
   );
 }

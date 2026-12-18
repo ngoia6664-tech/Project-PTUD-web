@@ -59,7 +59,11 @@ export default function DashboardProfilePage() {
 
       <main className="dash-main pg-profile">
         {user ? (
-          <ProfileForm user={user} onUserChange={setUser} />
+          <ProfileForm
+            user={user}
+            onUserChange={setUser}
+            onReloadProfile={reload}
+          />
         ) : error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : (

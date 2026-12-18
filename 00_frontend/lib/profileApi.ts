@@ -9,6 +9,9 @@ export interface ProfileUser {
   major: string;
   class_name: string;
   admission_year: number;
+  auth_provider?: string;
+  last_synced_at?: string | null;
+  last_sync_status?: string | null;
 }
 
 export async function fetchProfile(): Promise<ProfileUser> {

@@ -372,6 +372,10 @@
   margin-bottom: 18px;
 }
 
+.kma-portal-tabs--single {
+  grid-template-columns: 1fr;
+}
+
 .kma-portal-tab {
   min-height: 44px;
   padding: 0 10px;
@@ -473,6 +477,72 @@
 .kma-portal-input:disabled {
   background: var(--auth-bg-disabled);
   cursor: not-allowed;
+}
+
+.kma-portal-input--error {
+  border-color: var(--border-danger);
+}
+
+/* Ô tích chọn đăng nhập tài khoản trường (cấp 3: viền 2px, không bóng, cao >= 44px) */
+.kma-portal-qldt-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--border-strong);
+  background: var(--bg-sub);
+  color: var(--text-main);
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.kma-portal-qldt-toggle input[type="checkbox"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--text-main);
+  cursor: pointer;
+}
+
+.kma-portal-qldt-toggle:has(input:disabled) {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.kma-portal-field-hint {
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text-sub);
+}
+
+.kma-portal-field-error {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-danger);
+}
+
+.kma-portal-field-error svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.kma-portal-sync-status {
+  padding: 9px 12px;
+  border: 2px solid var(--border-strong);
+  background: var(--bg-sub);
+  color: var(--text-main);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
 .kma-portal-eye {
