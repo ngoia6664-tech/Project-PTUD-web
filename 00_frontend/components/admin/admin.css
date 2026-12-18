@@ -2103,3 +2103,17 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
   white-space: normal;
 }
 
+
+/* Nút trong thanh lọc: cao >= 44px cho điện thoại, bằng ô KmaSelect bên cạnh */
+.admin-btn--tall {
+  min-height: 44px;
+}
+
+/* ---------------- Danh sách thông báo lớp (/admin/notices) ---------------- */
+.admin-notice-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}

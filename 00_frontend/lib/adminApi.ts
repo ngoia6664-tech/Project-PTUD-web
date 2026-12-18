@@ -369,7 +369,7 @@ export interface AdminScheduleSession {
 
 export interface AdminCurriculumCourse {
   course_code: string;
-  cohort: string | null; // null = nhập trước khi có cột khóa
+  cohort: string;
   course_name: string;
   credits: number;
   block_name: string;
@@ -423,16 +423,35 @@ export async function getAdminClassSchedule(
   return response.sessions;
 }
 
+/** Backend bắt buộc có khóa (CT9, AT21...), thiếu hoặc sai thì trả 400. */
 export async function getAdminCurriculumCourses(
+  cohort: string,
   signal?: AbortSignal,
 ): Promise<AdminCurriculumCourse[]> {
-  const response = await apiFetch<GetAdminCurriculumCoursesResponse>("/admin/curriculum/courses", {
-    method: "GET",
-    redirectOn401: true,
-    signal,
-  });
+  const response = await apiFetch<GetAdminCurriculumCoursesResponse>(
+    `/admin/curriculum/courses?cohort=${encodeURIComponent(cohort)}`,
+    { method: "GET", redirectOn401: true, signal },
+  );
   if (!response || response.ok === false || !Array.isArray(response.courses)) {
     throw new Error(response?.message || "Không thể tải chương trình đào tạo từ máy chủ.");
   }
   return response.courses;
+}
+
+export interface AdminGradeScaleRow {
+  letter: string;
+  minScore: number; // điểm học phần (thang 10) thấp nhất của mức này
+  points: number; // điểm hệ 4
+}
+
+/** Thang điểm đang dùng để tính GPA, từ cao xuống thấp. */
+export async function getAdminGradeScale(signal?: AbortSignal): Promise<AdminGradeScaleRow[]> {
+  const response = await apiFetch<{ ok?: boolean; message?: string; scale?: AdminGradeScaleRow[] }>(
+    "/admin/grade-scale",
+    { method: "GET", redirectOn401: true, signal },
+  );
+  if (!response || response.ok === false || !Array.isArray(response.scale)) {
+    throw new Error(response?.message || "Không thể tải thang điểm từ máy chủ.");
+  }
+  return response.scale;
 }
