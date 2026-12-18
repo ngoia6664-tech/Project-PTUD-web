@@ -813,6 +813,19 @@
   font-weight: 600;
 }
 
+/* Dòng đang rê/chọn có nền vàng pha: chữ phụ ở bản tối chỉ đạt ~3.2:1, nên đổi sang chữ chính */
+.news-table-row:hover .news-td-date,
+.news-table-row:hover .news-td-source,
+.news-table-row.is-selected .news-td-date,
+.news-table-row.is-selected .news-td-source {
+  color: var(--text-main);
+}
+
+/* Tiêu đề tin khi rê chuột: đỏ trên nền tối chỉ đạt 2.2:1, nên giữ màu chữ chính + gạch chân */
+.news-stack .dash-news-title-btn:hover {
+  color: var(--text-main);
+}
+
 .news-table-actions {
   display: inline-flex;
   gap: 5px;
