@@ -17,10 +17,33 @@ export async function findUserByEmail(email: string) {
 }
 export async function findUserById(Id: number) {
   const kq = await pool.query(
-    /* sql */ `SELECT id, student_code, full_name, email, major, class_name, admission_year, role , status FROM users WHERE id = $1`,
+    /* sql */ `SELECT id, student_code, full_name, email, phone, major, class_name, admission_year, role , status FROM users WHERE id = $1`,
     [Id],
   );
   return kq.rows[0];
+}
+// Chỉ dùng khi đổi mật khẩu: lấy hash để so sánh (không trả hash ra ngoài)
+export async function findPasswordHashById(id: number) {
+  const kq = await pool.query(
+    /* sql */ `SELECT password_hash FROM users WHERE id = $1`,
+    [id],
+  );
+  return kq.rows[0]?.password_hash as string | undefined;
+}
+// Chỉ sửa họ tên + số điện thoại, trả lại user cùng dạng /me
+export async function updateProfileById(id: number, fullName: string, phone: string | null) {
+  const kq = await pool.query(
+    /* sql */ `UPDATE users SET full_name = $2, phone = $3 WHERE id = $1
+             RETURNING id, student_code, full_name, email, phone, major, class_name, admission_year, role, status`,
+    [id, fullName, phone],
+  );
+  return kq.rows[0];
+}
+export async function updatePasswordHashById(id: number, passwordHash: string) {
+  await pool.query(
+    /* sql */ `UPDATE users SET password_hash = $2 WHERE id = $1`,
+    [id, passwordHash],
+  );
 }
 export async function createUser(u: NewUser) {
   try {

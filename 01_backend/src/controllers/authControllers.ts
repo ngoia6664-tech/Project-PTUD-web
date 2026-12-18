@@ -5,6 +5,9 @@ import {
   createUser,
   findUserByEmail,
   findUserById,
+  findPasswordHashById,
+  updateProfileById,
+  updatePasswordHashById,
 } from "../queries/userQueries";
 type user = {
   student_code: string;
@@ -82,6 +85,76 @@ export async function getMe(req: Request, res: Response) {
     res.status(500).json({ message: "Lỗi server " + error.message, ok: false });
   }
 }
+// PUT /auth/profile: chỉ cho sửa full_name và phone, mọi trường khác trong body bị bỏ qua
+export async function updateProfile(req: Request, res: Response) {
+  const id = res.locals.user.id;
+  const { full_name, phone } = req.body ?? {};
+  const fullName = typeof full_name === "string" ? full_name.trim() : "";
+  if (fullName.length < 2 || fullName.length > 100) {
+    res.status(400).json({ message: "Họ tên phải từ 2 đến 100 ký tự", ok: false });
+    return;
+  }
+  // phone rỗng/không gửi -> null (xóa số); nếu có thì phải đúng dạng 0xxxxxxxxx
+  let phoneValue: string | null = null;
+  if (phone !== undefined && phone !== null && phone !== "") {
+    if (typeof phone !== "string" || !/^0\d{9,10}$/.test(phone.trim())) {
+      res.status(400).json({ message: "Số điện thoại không hợp lệ (bắt đầu bằng 0, 10–11 số)", ok: false });
+      return;
+    }
+    phoneValue = phone.trim();
+  }
+  try {
+    const user = await updateProfileById(id, fullName, phoneValue);
+    if (!user) {
+      res.status(401).json({ message: "không tìm thấy user", ok: false });
+      return;
+    }
+    res.status(200).json({ message: "Đã cập nhật hồ sơ", ok: true, user });
+  } catch (error: any) {
+    console.error("Lỗi database", error.message);
+    res.status(500).json({ message: "Lỗi server", ok: false });
+  }
+}
+
+// PUT /auth/password: đổi mật khẩu, bắt buộc đúng mật khẩu hiện tại
+export async function changePassword(req: Request, res: Response) {
+  const id = res.locals.user.id;
+  const { current_password, new_password } = req.body ?? {};
+  if (typeof current_password !== "string" || typeof new_password !== "string" || current_password === "") {
+    res.status(400).json({ message: "Dữ liệu nhập không hợp lệ", ok: false });
+    return;
+  }
+  // bcrypt chỉ đọc 72 BYTE đầu (chữ có dấu chiếm 2–3 byte) nên đếm byte, không đếm ký tự
+  if (new_password.length < 8 || Buffer.byteLength(new_password, "utf8") > 72) {
+    res.status(400).json({ message: "Mật khẩu mới phải từ 8 ký tự và không quá dài (tối đa 72 byte)", ok: false });
+    return;
+  }
+  if (new_password === current_password) {
+    res.status(400).json({ message: "Mật khẩu mới phải khác mật khẩu hiện tại", ok: false });
+    return;
+  }
+  try {
+    const hash = await findPasswordHashById(id);
+    if (hash === undefined) {
+      res.status(401).json({ message: "không tìm thấy user", ok: false });
+      return;
+    }
+    if (!hash) {
+      res.status(400).json({ message: "Tài khoản này chưa đặt mật khẩu", ok: false });
+      return;
+    }
+    if (!(await bcrypt.compare(current_password, hash))) {
+      res.status(400).json({ message: "Mật khẩu hiện tại không đúng", ok: false });
+      return;
+    }
+    await updatePasswordHashById(id, await bcrypt.hash(new_password, 10));
+    res.status(200).json({ message: "Đã đổi mật khẩu", ok: true });
+  } catch (error: any) {
+    console.error("Lỗi database", error.message);
+    res.status(500).json({ message: "Lỗi server", ok: false });
+  }
+}
+
 export async function register(req: Request, res: Response) {
   const {
     student_code,
