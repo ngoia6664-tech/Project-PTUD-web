@@ -79,3 +79,16 @@ export async function deleteClassSchedules(userId: number, from?: string, to?: s
     : await pool.query("DELETE FROM class_schedules WHERE user_id = $1", [userId]);
   return kq.rowCount ?? 0;
 }
+
+// Đếm buổi nhập tay (bảng schedule) trùng với lịch trường: cùng thứ, tiết giao nhau, khoảng ngày giao nhau
+export async function countManualOverlaps(userId: number) {
+  const kq = await pool.query(
+    `SELECT count(DISTINCT s.id)::int AS n
+     FROM schedule s JOIN class_schedules c ON c.user_id = s.user_id
+     WHERE s.user_id = $1 AND s.day_of_week = c.weekday
+       AND s.start_period <= c.end_period AND s.end_period >= c.start_period
+       AND s.valid_from <= c.end_date AND s.valid_to >= c.start_date`,
+    [userId],
+  );
+  return kq.rows[0].n as number;
+}

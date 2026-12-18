@@ -4,6 +4,7 @@ import {
   replaceClassSchedules,
   getClassSchedules,
   deleteClassSchedules,
+  countManualOverlaps,
 } from "../queries/classScheduleQueries";
 
 // "YYYY-MM-DD" và là ngày có thật (loại 2027-02-31)
@@ -40,8 +41,13 @@ export async function importScheduleController(req: Request, res: Response) {
   }
   try {
     await replaceClassSchedules(userId, sessions);
+    // Lịch trường vẫn lưu; chỉ báo số buổi nhập tay bị trùng để sinh viên tự sửa
+    const manualConflicts = await countManualOverlaps(userId);
     res.status(200).json({
-      message: "Nhập lịch học thành công",
+      message: manualConflicts
+        ? `Nhập lịch học thành công. Có ${manualConflicts} buổi nhập tay trùng với lịch trường, hãy sửa hoặc xóa.`
+        : "Nhập lịch học thành công",
+      manualConflicts,
       ok: true,
       inserted: sessions.length,
       skipped: skipped,

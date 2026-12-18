@@ -1,5 +1,5 @@
 import { pool } from "../db/pool";
-import { replaceClassSchedules } from "../queries/classScheduleQueries";
+import { replaceClassSchedules, countManualOverlaps } from "../queries/classScheduleQueries";
 import { replaceCurriculumCourses } from "../queries/curriculumQueries";
 import { setSyncStatus } from "../queries/userQueries";
 import { toCohort } from "../utils/cohorts";
@@ -33,7 +33,8 @@ export async function syncQldtData(userId: number, studentCode: string, result: 
     await setSyncStatus(pool, userId, "db_error", false).catch(() => {});
   }
   const counts = await countUserData(userId).catch(() => ({ sessions: 0, courses: 0 }));
-  return { sync, counts };
+  const manualConflicts = await countManualOverlaps(userId).catch(() => 0);
+  return { sync, counts: { ...counts, manualConflicts } };
 }
 
 async function runSync(userId: number, studentCode: string, result: QldtLoginResult): Promise<SyncResult> {
