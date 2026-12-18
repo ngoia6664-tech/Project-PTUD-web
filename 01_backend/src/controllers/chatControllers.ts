@@ -183,8 +183,8 @@ async function handleChat(req: Request, res: Response, stream: boolean) {
 
     const convId = conversationId || (await createConversation(userId, message.slice(0, 50)));
     await saveExchange(convId, message, reply);
-    // Nguồn dựng từ kết quả công cụ ở server (đã lọc URL), tối đa 5; không lấy từ chữ mô hình viết
-    const payload = { conversationId: convId, sources: ctx.sources.slice(0, 5), pendingActions: ctx.pendingActions };
+    // Nguồn dựng từ kết quả công cụ ở server (đã lọc URL), tối đa 3; không lấy từ chữ mô hình viết
+    const payload = { conversationId: convId, sources: ctx.sources.slice(0, 3), pendingActions: ctx.pendingActions };
     if (stream) {
       send("done", payload);
       res.end();
