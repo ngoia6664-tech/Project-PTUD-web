@@ -13,6 +13,7 @@ import {
   FolderKanban,
   Home,
   LayoutDashboard,
+  Megaphone,
   Newspaper,
   ChevronsLeft,
   ChevronsRight,
@@ -33,7 +34,7 @@ interface AdminSidebarProps {
   onToggleCollapsed?: () => void;
 }
 
-// 6 mục; /admin/grading chuyển hướng sang tab Thang điểm của Học vụ nên tính chung mục Học vụ
+// 7 mục; /admin/grading chuyển hướng sang tab Thang điểm của Học vụ nên tính chung mục Học vụ
 const ADMIN_NAV_ITEMS = [
   { href: "/admin", label: "Tổng quan", icon: LayoutDashboard, exact: true, also: [] },
   { href: "/admin/news", label: "Tin tức", icon: Newspaper, exact: false, also: [] },
@@ -41,6 +42,7 @@ const ADMIN_NAV_ITEMS = [
   { href: "/admin/courses", label: "Học vụ", icon: BookOpen, exact: false, also: ["/admin/grading"] },
   { href: "/admin/library", label: "Thư viện", icon: FolderKanban, exact: false, also: [] },
   { href: "/admin/schedule", label: "Lịch lớp", icon: CalendarDays, exact: false, also: [] },
+  { href: "/admin/notices", label: "Thông báo lớp", icon: Megaphone, exact: false, also: [] },
 ];
 
 export default function AdminSidebar({

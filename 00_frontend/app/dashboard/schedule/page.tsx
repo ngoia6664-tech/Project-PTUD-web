@@ -34,6 +34,7 @@ import {
   type ClassScheduleEvent,
   type ClassWeekDay,
 } from "@/lib/classScheduleApi";
+import ClassNoticeBanner from "@/components/dashboard/ClassNoticeBanner";
 import QldtImportPanel from "@/components/dashboard/QldtImportPanel";
 import AdminConfirm from "@/components/admin/AdminConfirm";
 import StatsStrip, {
@@ -642,6 +643,8 @@ export default function DashboardSchedulePage() {
             )}
           </div>
         </header>
+
+        <ClassNoticeBanner />
 
         <div className="sp-import-actions">
           <button
