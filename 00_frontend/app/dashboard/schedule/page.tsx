@@ -54,6 +54,7 @@ import {
 } from "@/components/ui/DataStates";
 import KmaSegmentedTabs from "@/components/ui/KmaSegmentedTabs";
 import { useDemoState } from "@/components/ui/useDemoState";
+import { getSemesterWeek } from "@/lib/semesterWeek";
 import { WEEK_DAYS } from "@/lib/mock/dashboard";
 import "@/components/dashboard/schedule-pixel.css";
 
@@ -109,12 +110,13 @@ function toDayMonthHint(date: Date): string {
   return `${d}/${m}`;
 }
 
-function getIsoWeekNumber(date: Date): number {
-  const tmp = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const dayNum = tmp.getDay() || 7;
-  tmp.setDate(tmp.getDate() + 4 - dayNum);
-  const yearStart = new Date(tmp.getFullYear(), 0, 1);
-  return Math.ceil(((tmp.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
+// Thứ Hai của tuần chứa `date`, lệch thêm `weekOffset` tuần.
+function getMonday(date: Date, weekOffset = 0): Date {
+  return new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate() - ((date.getDay() + 6) % 7) + weekOffset * 7,
+  );
 }
 
 function getScheduleWeekDays(
@@ -294,20 +296,30 @@ export default function DashboardSchedulePage() {
         ? `Sau ${weekOffset} tuần`
         : `Trước ${-weekOffset} tuần`;
 
+  // Tuần học kỳ: tuần 1 = tuần chứa ngày bắt đầu sớm nhất của lịch nhập từ qldt
+  // (lịch cá nhân không tính). Chuỗi YYYY-MM-DD so sánh trực tiếp được.
+  const semesterStart = classes.reduce<string | null>(
+    (min, ev) => (min === null || ev.validFrom < min ? ev.validFrom : min), null);
+  const semesterEnd = classes.reduce<string | null>(
+    (max, ev) => (max === null || ev.validTo > max ? ev.validTo : max), null);
+
+  // "Tuần k" / "Trước học kỳ" / "Sau học kỳ"; null khi chưa nhập lịch qldt.
+  function getWeekText(monday: Date): string | null {
+    if (!semesterStart || !semesterEnd) return null;
+    const [y, m, d] = semesterStart.split("-").map(Number);
+    const week = getSemesterWeek(monday, getMonday(new Date(y, m - 1, d)));
+    if (week < 1) return "Trước học kỳ";
+    if (toLocalYmd(monday) > semesterEnd) return "Sau học kỳ";
+    return `Tuần ${week}`;
+  }
+
   // Mốc hôm nay cố định ở tiêu đề, không phụ thuộc tuần đang xem.
+  const todayWeekText = now ? getWeekText(getMonday(now)) : null;
   const todayText = now
-    ? `${CLASS_WEEK_DAYS.find((d) => d.day === (now.getDay() || 7) + 1)?.label ?? ""} ${toDayMonthHint(now)}/${now.getFullYear()} · Tuần ${getIsoWeekNumber(now)}`
+    ? `${CLASS_WEEK_DAYS.find((d) => d.day === (now.getDay() || 7) + 1)?.label ?? ""} ${toDayMonthHint(now)}/${now.getFullYear()}${todayWeekText ? ` · ${todayWeekText}` : ""}`
     : "";
 
-  const displayWeekNumber = useMemo(() => {
-    if (!now) return null;
-    const monday = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate() - ((now.getDay() + 6) % 7) + weekOffset * 7,
-    );
-    return getIsoWeekNumber(monday);
-  }, [now, weekOffset]);
+  const displayWeekText = now ? getWeekText(getMonday(now, weekOffset)) : null;
 
   const isLoading = demoMode === "loading" || (demoMode === "normal" && loading);
   const isError =
@@ -359,10 +371,10 @@ export default function DashboardSchedulePage() {
     return { ev, countdown, tone: delta <= 120 ? "live" : "" };
   }, [activeEvents, isCurrentWeek, now]);
 
-  const weekTagLabel = isCurrentWeek
-    ? "TUẦN NÀY"
-    : displayWeekNumber !== null
-      ? `TUẦN ${displayWeekNumber}`
+  const weekTagLabel = displayWeekText
+    ? displayWeekText.toUpperCase()
+    : isCurrentWeek
+      ? "TUẦN NÀY"
       : "TUẦN";
 
   const statsItems: StatsStripItem[] = [
@@ -789,9 +801,9 @@ export default function DashboardSchedulePage() {
         >
           <div className="sp-week-label" aria-live="polite">
             <strong>
-              {displayWeekNumber !== null
-                ? `Tuần ${displayWeekNumber} · ${fullWeekRange}`
-                : "Tuần"}
+              {displayWeekText
+                ? `${displayWeekText} · ${fullWeekRange}`
+                : fullWeekRange || "Tuần"}
             </strong>
             <span className="sp-week-diff">{weekDiffText}</span>
           </div>
@@ -925,8 +937,8 @@ export default function DashboardSchedulePage() {
                             aria-hidden="true"
                           />
                           {viewMode === "week"
-                            ? displayWeekNumber !== null
-                              ? `Thời khóa biểu tuần ${displayWeekNumber}`
+                            ? displayWeekText
+                              ? `Thời khóa biểu · ${displayWeekText}`
                               : "Thời khóa biểu tuần"
                             : `${weekDays.find((d) => d.day === visibleSelectedDay)?.label ?? "Lịch ngày"} (${weekDays.find((d) => d.day === visibleSelectedDay)?.dateHint ?? ""})`}
                         </h2>
