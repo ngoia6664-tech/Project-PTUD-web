@@ -52,10 +52,11 @@ function isRealApiAdminRoute(pathname: string | null): boolean {
     pathname.endsWith("/") && pathname.length > 1
       ? pathname.slice(0, -1)
       : pathname;
+  // Thang điểm (tab trong /admin/courses) vẫn là bảng tham chiếu chỉ đọc, không cần nhãn "rời trang là mất"
+  const realRoutes = ["/admin/users", "/admin/news", "/admin/library", "/admin/courses", "/admin/schedule"];
   return (
     normalized === "/admin" ||
-    normalized === "/admin/users" ||
-    normalized.startsWith("/admin/users/")
+    realRoutes.some((route) => normalized === route || normalized.startsWith(route + "/"))
   );
 }
 
