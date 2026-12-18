@@ -1,0 +1,75 @@
+import type { Request, Response } from "express";
+import {
+  parseCurriculum,
+  normalizeCourseName,
+  buildCurriculumSummary,
+} from "../services/curriculumParser";
+import { replaceCurriculumCourses, getCurriculumCourses } from "../queries/curriculumQueries";
+import { getGradeSnapshots } from "../queries/gradesQueries";
+
+export async function importCurriculumController(req: Request, res: Response) {
+  const userId = res.locals.user.id;
+  const { content } = req.body ?? {};
+  if (typeof content !== "string" || content.trim() === "") {
+    res.status(400).json({ message: "Nội dung không hợp lệ", ok: false });
+    return;
+  }
+  if (content.length > 500_000) {
+    res.status(400).json({ message: "Nội dung quá lớn (tối đa 500 KB)", ok: false });
+    return;
+  }
+  const { courses, skipped } = parseCurriculum(content);
+  if (courses.length === 0) {
+    res.status(400).json({
+      message: "Không đọc được môn nào. Hãy mở trang Chương trình đào tạo rồi Ctrl+A, Ctrl+C",
+      ok: false,
+    });
+    return;
+  }
+  try {
+    await replaceCurriculumCourses(userId, courses);
+    res.status(200).json({
+      message: "Nhập chương trình đào tạo thành công",
+      ok: true,
+      inserted: courses.length,
+      skipped: skipped,
+    });
+  } catch (error: any) {
+    console.log("CATCH Controller bắt lỗi:" + error.message);
+    res.status(500).json({ message: "Lỗi server", ok: false });
+  }
+}
+
+export async function getCurriculumController(_req: Request, res: Response) {
+  const userId = res.locals.user.id;
+  try {
+    const rows = await getCurriculumCourses(userId);
+    if (rows.length === 0) {
+      // chưa nhập gì: không phải lỗi
+      res.status(200).json({ message: "Chưa nhập chương trình đào tạo", ok: true, courses: [], summary: null });
+      return;
+    }
+    // Tên các môn đã qua (điểm chữ khác F) trong bảng điểm
+    const snapshot = (await getGradeSnapshots(userId)) ?? [];
+    const passedNames = new Set<string>();
+    for (const g of snapshot) {
+      if (g.diemChu !== "F") passedNames.add(normalizeCourseName(String(g.mon)));
+    }
+    const courses = rows.map((r) => ({
+      ...r,
+      completed: passedNames.has(normalizeCourseName(r.course_name)),
+    }));
+    const summary = buildCurriculumSummary(
+      courses.map((c) => ({
+        blockName: c.block_name,
+        credits: c.credits,
+        isElective: c.is_elective,
+        completed: c.completed,
+      })),
+    );
+    res.status(200).json({ message: "Lấy chương trình đào tạo thành công", ok: true, courses: courses, summary: summary });
+  } catch (error: any) {
+    console.log("CATCH Controller bắt lỗi:" + error.message);
+    res.status(500).json({ message: "Lỗi server", ok: false });
+  }
+}
