@@ -152,6 +152,49 @@ const getExamSchedule: ChatTool = {
   },
 };
 
+// Nguồn tài liệu: chỉ nhận https hợp lệ (loại javascript:, data:, http:)
+export function toHttpsUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+const searchDocuments: ChatTool = {
+  roles: ["student", "admin"],
+  declaration: {
+    name: "searchDocuments",
+    description: "Tìm tài liệu đã duyệt trong thư viện theo từ khóa (tối đa 5).",
+    parameters: {
+      type: "object",
+      properties: { query: { type: "string" }, limit: { type: "integer", description: "1-5" } },
+      required: ["query"],
+    },
+  },
+  async run(args, ctx) {
+    const query = toText(args.query, 100);
+    if (!query) return [];
+    // Full-text của Postgres, cấu hình "simple" (không tách gốc từ, hợp tiếng Việt); plainto_tsquery tự bỏ ký tự đặc biệt
+    const rows = (
+      await pool.query(
+        `SELECT title, description, url FROM documents
+         WHERE status = 'approved' AND url NOT LIKE 'https://example.com/%'
+           AND to_tsvector('simple', title || ' ' || coalesce(description, '')) @@ plainto_tsquery('simple', $1)
+         ORDER BY created_at DESC LIMIT $2`,
+        [query, toLimit(args.limit, 5, 5)],
+      )
+    ).rows;
+    return rows.map((r) => {
+      const url = toHttpsUrl(r.url);
+      if (url && !ctx.sources.some((s) => s.url === url)) ctx.sources.push({ title: cut(r.title, 120), url });
+      return { title: r.title, description: cut(r.description, 200), url };
+    });
+  },
+};
+
 // ---------- Công cụ chỉ cho sinh viên (dữ liệu của CHÍNH người hỏi) ----------
 const getMySchedule: ChatTool = {
   roles: ["student"],
@@ -359,6 +402,7 @@ const proposeSetNewsVisibility: ChatTool = {
 const ALL_TOOLS: ChatTool[] = [
   searchNews,
   getExamSchedule,
+  searchDocuments,
   getMySchedule,
   getMyCurriculumProgress,
   getMyGradeSummary,
