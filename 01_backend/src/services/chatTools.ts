@@ -1,6 +1,7 @@
 // Các công cụ chatbot được gọi. Chạy ở server, CHỈ ĐỌC.
 // Tham số do mô hình sinh ra là KHÔNG TIN CẬY: kiểm kiểu, ép giới hạn, bỏ giá trị lạ.
 // Không công cụ nào nhận userId: người dùng luôn lấy từ ctx (token đã xác thực).
+import { randomUUID } from "node:crypto";
 import { pool } from "../db/pool";
 import { toSafeUrl, ACTVN_BASE } from "./newsFetcher";
 import { isSyncRunning } from "./newsSync";
@@ -301,6 +302,60 @@ const listHiddenNews: ChatTool = {
   },
 };
 
+// ---------- Công cụ ĐỀ XUẤT của admin: KHÔNG ghi vào tin, chỉ tạo đề xuất chờ admin bấm xác nhận ----------
+const MAX_PROPOSALS = 3; // mỗi câu hỏi tối đa 3 đề xuất
+const PROPOSAL_TTL_MINUTES = 5;
+
+// Lưu đề xuất; description do SERVER sinh từ dữ liệu đã kiểm, không lấy từ lời mô hình
+async function createProposal(ctx: ToolContext, actionType: string, params: Record<string, unknown>, description: string) {
+  if (ctx.pendingActions.length >= MAX_PROPOSALS) return { error: "Đã đủ 3 đề xuất cho câu hỏi này" };
+  const id = randomUUID();
+  await pool.query(
+    `INSERT INTO chat_pending_actions (id, user_id, action_type, params, description, expires_at)
+     VALUES ($1, $2, $3, $4::jsonb, $5, now() + make_interval(mins => $6))`,
+    [id, ctx.userId, actionType, JSON.stringify(params), description, PROPOSAL_TTL_MINUTES],
+  );
+  ctx.pendingActions.push({ id, description, actionType });
+  return { status: "Đã tạo đề xuất, CHƯA thực hiện. Admin phải bấm Xác nhận trên giao diện.", description };
+}
+
+// Kiểm id tin: số nguyên dương vừa kiểu INTEGER của Postgres
+export function toNewsId(value: unknown): number | null {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 1 && n <= 2147483647 ? n : null;
+}
+
+const proposeSyncNews: ChatTool = {
+  roles: ["admin"],
+  declaration: {
+    name: "proposeSyncNews",
+    description: "Đề xuất đồng bộ tin mới từ các nguồn của trường. Chỉ tạo đề xuất, admin phải tự xác nhận.",
+    parameters: { type: "object", properties: {} },
+  },
+  run: (_args, ctx) => createProposal(ctx, "sync_news", {}, "Đồng bộ tin mới từ 4 nguồn của trường"),
+};
+
+const proposeSetNewsVisibility: ChatTool = {
+  roles: ["admin"],
+  declaration: {
+    name: "proposeSetNewsVisibility",
+    description: "Đề xuất ẩn hoặc hiện một tin theo id. Chỉ tạo đề xuất, admin phải tự xác nhận.",
+    parameters: {
+      type: "object",
+      properties: { newsId: { type: "integer" }, isVisible: { type: "boolean" } },
+      required: ["newsId", "isVisible"],
+    },
+  },
+  async run(args, ctx) {
+    const newsId = toNewsId(args.newsId);
+    if (newsId === null || typeof args.isVisible !== "boolean") return { error: "Tham số không hợp lệ" };
+    const news = (await pool.query(`SELECT id, title FROM news WHERE id = $1 AND is_deleted = false`, [newsId])).rows[0];
+    if (!news) return { error: "Không có tin này" };
+    const verb = args.isVisible ? "Hiện" : "Ẩn";
+    return createProposal(ctx, "set_news_visibility", { newsId, isVisible: args.isVisible }, `${verb} tin #${newsId}: ${cut(news.title, 120)}`);
+  },
+};
+
 const ALL_TOOLS: ChatTool[] = [
   searchNews,
   getExamSchedule,
@@ -310,6 +365,8 @@ const ALL_TOOLS: ChatTool[] = [
   getSyncStatus,
   getUserStats,
   listHiddenNews,
+  proposeSyncNews,
+  proposeSetNewsVisibility,
 ];
 
 function isAllowed(tool: ChatTool, role: ChatRole) {
