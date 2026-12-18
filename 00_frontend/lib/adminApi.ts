@@ -8,6 +8,7 @@ export interface AdminNews {
   source_name: string | null;
   source_url: string | null;
   is_visible: boolean;
+  is_edited: boolean;
   fetched_at: string;
 }
 
@@ -30,10 +31,38 @@ interface SyncAdminNewsResponse {
   result?: NewsSyncResult;
 }
 
-interface SetAdminNewsVisibilityResponse {
+export interface AdminNewsUpdate {
+  title: string;
+  summary: string | null;
+  content: string;
+  category: AdminNews["category"];
+}
+
+export interface AdminNewsDetail extends AdminNewsUpdate {
+  id: number;
+  published_at: string | null;
+  source_name: string | null;
+  source_url: string | null;
+  attachment_url: string | null;
+  is_edited: boolean;
+}
+
+interface AdminNewsDetailResponse {
   ok?: boolean;
   message?: string;
-  news?: Pick<AdminNews, "id" | "is_visible">;
+  news?: AdminNewsDetail;
+}
+
+interface UpdateAdminNewsResponse {
+  ok?: boolean;
+  message?: string;
+  news?: AdminNewsUpdate & Pick<AdminNews, "id" | "is_edited">;
+}
+
+interface DeleteAdminNewsResponse {
+  ok?: boolean;
+  message?: string;
+  id?: number;
 }
 
 export async function syncAdminNews(): Promise<NewsSyncResult> {
@@ -63,22 +92,43 @@ export async function getAdminNews(
   return response.news;
 }
 
-export async function setAdminNewsVisibility(
+export async function getAdminNewsDetail(id: number): Promise<AdminNewsDetail> {
+  const response = await apiFetch<AdminNewsDetailResponse>(
+    `/admin/news/${encodeURIComponent(String(id))}`,
+    { method: "GET", redirectOn401: true },
+  );
+  if (!response || response.ok === false || !response.news) {
+    throw new Error(response?.message || "Không thể tải nội dung tin.");
+  }
+  return response.news;
+}
+
+export async function updateAdminNews(
   id: number,
-  isVisible: boolean,
-): Promise<Pick<AdminNews, "id" | "is_visible">> {
-  const response = await apiFetch<SetAdminNewsVisibilityResponse>(
-    `/admin/news/${encodeURIComponent(String(id))}/visibility`,
+  payload: AdminNewsUpdate,
+): Promise<AdminNewsUpdate & Pick<AdminNews, "id" | "is_edited">> {
+  const response = await apiFetch<UpdateAdminNewsResponse>(
+    `/admin/news/${encodeURIComponent(String(id))}`,
     {
-      method: "PATCH",
-      body: { is_visible: isVisible },
+      method: "PUT",
+      body: payload,
       redirectOn401: true,
     },
   );
   if (!response || response.ok === false || !response.news) {
-    throw new Error(response?.message || "Không thể cập nhật trạng thái bài viết.");
+    throw new Error(response?.message || "Không thể sửa tin.");
   }
   return response.news;
+}
+
+export async function deleteAdminNews(id: number): Promise<void> {
+  const response = await apiFetch<DeleteAdminNewsResponse>(
+    `/admin/news/${encodeURIComponent(String(id))}`,
+    { method: "DELETE", redirectOn401: true },
+  );
+  if (!response || response.ok === false || response.id !== id) {
+    throw new Error(response?.message || "Không thể xóa tin.");
+  }
 }
 
 /**
