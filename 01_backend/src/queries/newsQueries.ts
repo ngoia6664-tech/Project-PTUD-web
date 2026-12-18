@@ -5,7 +5,7 @@ export async function getNewsById(id: number) {
       /*sql */ `
         SELECT  title, summary , content , category , image_url, published_at,
                 source_name, source_url, attachment_url
-        FROM news WHERE id =($1) AND is_visible = true
+        FROM news WHERE id =($1) AND is_visible = true AND is_deleted = false
         `,
       [id],
     );
@@ -19,7 +19,7 @@ export async function getNewsList(category?: string, limit?: number) {
   let sql = /*sql */ `
         SELECT  title, summary , id , category , image_url, published_at,
                 source_name, source_url, attachment_url
-        FROM news WHERE is_visible = true`; // tin admin đã ẩn thì sinh viên không thấy
+        FROM news WHERE is_visible = true AND is_deleted = false`; // tin admin đã ẩn/xóa thì sinh viên không thấy
   // kiểm tra thể loại xem có không
   if (category) {
     Values.push(category);
@@ -81,8 +81,9 @@ export interface NewsToSave {
 }
 
 // Lưu một tin: chưa có (theo source_url) thì thêm, có rồi thì cập nhật.
-// Trả về true nếu là tin MỚI, false nếu chỉ cập nhật tin cũ.
-export async function upsertNews(item: NewsToSave): Promise<boolean> {
+// Trả về true nếu là tin MỚI, false nếu cập nhật tin cũ,
+// null nếu giữ nguyên vì admin đã sửa hoặc đã xóa tin đó (không ghi đè, không thêm lại).
+export async function upsertNews(item: NewsToSave): Promise<boolean | null> {
   try {
     const kq = await pool.query(
       /*sql*/ `
@@ -96,6 +97,7 @@ export async function upsertNews(item: NewsToSave): Promise<boolean> {
         published_at = EXCLUDED.published_at,
         attachment_url = EXCLUDED.attachment_url, /*EXCLUDED sẽ cập nhật bản ghi mới để tránh xung đột nếu dùng insert thuần*/
         fetched_at = now()
+      WHERE news.is_edited = false AND news.is_deleted = false /*tin admin đã sửa/xóa thì bỏ qua*/
       RETURNING (xmax = 0) AS inserted`,
       [
         item.title,
@@ -108,18 +110,20 @@ export async function upsertNews(item: NewsToSave): Promise<boolean> {
         item.attachmentUrl,
       ],
     );
-    return kq.rows[0].inserted;
+    // nhánh UPDATE bị WHERE chặn thì không có dòng trả về
+    return kq.rows.length === 0 ? null : kq.rows[0].inserted;
   } catch (err) {
     throw err;
   }
 }
 
-// Danh sách tin cho admin: lấy cả tin đã ẩn, kèm trạng thái is_visible
+// Danh sách tin cho admin: lấy cả tin đã ẩn (không lấy tin đã xóa), kèm is_visible, is_edited
 export async function getAdminNewsList(limit: number) {
   const kq = await pool.query(
     /*sql*/ `
-    SELECT id, title, category, published_at, source_name, source_url, is_visible, fetched_at
+    SELECT id, title, category, published_at, source_name, source_url, is_visible, is_edited, fetched_at
     FROM news
+    WHERE is_deleted = false
     ORDER BY published_at DESC
     LIMIT $1`,
     [limit],
@@ -134,6 +138,47 @@ export async function setNewsVisibility(id: number, isVisible: boolean) {
     UPDATE news SET is_visible = $2 WHERE id = $1
     RETURNING id, is_visible`,
     [id, isVisible],
+  );
+  return kq.rows[0];
+}
+
+// Một tin đầy đủ cho form sửa của admin (không lấy tin đã xóa)
+export async function getAdminNewsById(id: number) {
+  const kq = await pool.query(
+    /*sql*/ `
+    SELECT id, title, summary, content, category, published_at, source_name, source_url, attachment_url, is_edited
+    FROM news WHERE id = $1 AND is_deleted = false`,
+    [id],
+  );
+  return kq.rows[0];
+}
+
+export interface NewsEdit {
+  title: string;
+  summary: string | null;
+  content: string;
+  category: string;
+}
+
+// Admin sửa tin: đánh dấu is_edited để lần đồng bộ sau không ghi đè
+export async function updateNews(id: number, edit: NewsEdit) {
+  const kq = await pool.query(
+    /*sql*/ `
+    UPDATE news SET title = $2, summary = $3, content = $4, category = $5, is_edited = true
+    WHERE id = $1 AND is_deleted = false
+    RETURNING id, title, summary, content, category, is_edited`,
+    [id, edit.title, edit.summary, edit.content, edit.category],
+  );
+  return kq.rows[0];
+}
+
+// Admin xóa tin (xóa mềm): giữ dòng trong DB để lần đồng bộ sau không thêm lại
+export async function softDeleteNews(id: number) {
+  const kq = await pool.query(
+    /*sql*/ `
+    UPDATE news SET is_deleted = true WHERE id = $1 AND is_deleted = false
+    RETURNING id`,
+    [id],
   );
   return kq.rows[0];
 }

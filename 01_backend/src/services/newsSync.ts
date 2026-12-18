@@ -72,7 +72,8 @@ export async function syncActvnCategory(
         sourceUrl,
         attachmentUrl: null,
       });
-      if (isNew) counts.inserted++;
+      if (isNew === null) counts.skipped++; // admin đã sửa/xóa tin này: giữ nguyên
+      else if (isNew) counts.inserted++;
       else counts.updated++;
     } catch {
       counts.skipped++; // một tin lỗi không làm dừng các tin khác
@@ -128,7 +129,8 @@ export async function syncKtdbclList(
           ? toSafeUrl(article.attachmentPath, KTDBCL_BASE)
           : null,
       });
-      if (isNew) counts.inserted++;
+      if (isNew === null) counts.skipped++; // admin đã sửa/xóa tin này: giữ nguyên
+      else if (isNew) counts.inserted++;
       else counts.updated++;
     } catch {
       counts.skipped++;
