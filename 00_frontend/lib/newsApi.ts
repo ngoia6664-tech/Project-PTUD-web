@@ -234,7 +234,7 @@ export async function updateNewsState(
   }
 
   const response = await apiFetch<UpdateNewsStateApiResponse>(
-    "/news/savedMarkedNews",
+    "/news/saveNewsState",
     {
       method: "PUT",
       body: {
