@@ -53,7 +53,7 @@ export default function CurriculumBlockList({
                   </td>
                   <td data-label="Trạng thái" className="curr-td-status">
                     <span className={`curr-status-chip curr-status-chip--${course.completed ? "da-hoc" : "chua-hoc"}`}>
-                      {course.completed ? "Đã qua" : "Chưa học"}
+                      {course.completed ? "Hoàn thành" : "Chưa hoàn thành"}
                     </span>
                   </td>
                 </tr>

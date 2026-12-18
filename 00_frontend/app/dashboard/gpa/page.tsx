@@ -1,7 +1,7 @@
 "use client";
 
 import { foxyReact } from "@/lib/foxyReact";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -34,6 +34,7 @@ import GpaTable, {
 import { computeGpaTargetAdvice } from "@/components/dashboard/GpaTargetCard";
 import { TOTAL_PROGRAM_CREDITS } from "@/lib/mock/dashboard";
 import { ApiError, apiFetch } from "@/lib/api";
+import { fetchCurriculum, normalizeCourseName, type CurriculumCourse } from "@/lib/curriculumApi";
 import "@/components/dashboard/study-pixel.css";
 import "@/components/dashboard/gpa-pixel.css";
 
@@ -204,6 +205,30 @@ export default function DashboardGpaPage() {
   const [loadError, setLoadError] = useState(false);
   const [loadKey, setLoadKey] = useState(0);
   const [loading, setLoading] = useState(true);
+
+  // Chương trình đào tạo đã nhập (rỗng nếu chưa nhập hoặc lỗi tải: khi đó không gợi ý, không báo lỗi)
+  const [curriculum, setCurriculum] = useState<CurriculumCourse[]>([]);
+  // Bảng điểm trên màn hình đã thay đổi nhưng chưa bấm Lưu
+  const [unsaved, setUnsaved] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetchCurriculum()
+      .then((data) => { if (active) setCurriculum(data.courses); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  // Tên môn đã chuẩn hóa -> môn trong chương trình; danh sách tên (không trùng) cho <datalist>
+  const curriculumByName = useMemo(() => {
+    const map = new Map<string, CurriculumCourse>();
+    for (const course of curriculum) map.set(normalizeCourseName(course.name), course);
+    return map;
+  }, [curriculum]);
+  const suggestionNames = useMemo(
+    () => Array.from(new Set(curriculum.map((course) => course.name))),
+    [curriculum],
+  );
 
   // Giữ bản mới nhất của rows để "Thử lại" không ghi đè các dòng người dùng đã nhập
   const rowsRef = useRef<GpaCourseRow[]>([]);
@@ -527,6 +552,7 @@ export default function DashboardGpaPage() {
       if (gpaResult && (addedCount > 0 || updatedCount > 0)) {
         setIsResultStale(true);
       }
+      if (addedCount > 0 || updatedCount > 0) setUnsaved(true);
 
       const baseNotice = `Đã thêm ${addedCount} môn mới, trùng ${duplicateNames.length} môn. Hiện có ${nextRows.length} môn.`;
       setParseNotice(
@@ -582,6 +608,7 @@ export default function DashboardGpaPage() {
     setGpaError(null);
     setSaveError(null);
     setSaveNotice(null);
+    setUnsaved(true);
     if (gpaResult) setIsResultStale(true);
   }
 
@@ -641,9 +668,19 @@ export default function DashboardGpaPage() {
 
   function handleChangeRow(
     id: string,
-    patch: Partial<Omit<GpaCourseRow, "id" | "source">>,
+    patchInput: Partial<Omit<GpaCourseRow, "id" | "source">>,
   ) {
     const targetRow = rows.find((r) => r.id === id);
+    let patch = patchInput;
+    // Môn nhập tay khớp tên với chương trình: điền sẵn tín chỉ nếu ô còn trống hoặc còn giá trị mặc định "2".
+    // shortcut: gõ dở một tên trùng môn khác rồi gõ tiếp thì tín chỉ không tự cập nhật lại, sinh viên sửa tay.
+    if (targetRow?.source === "manual" && patch.mon !== undefined && patch.tinChiInput === undefined) {
+      const hit = curriculumByName.get(normalizeCourseName(patch.mon));
+      const current = targetRow.tinChiInput.trim();
+      if (hit && hit.credits >= 1 && hit.credits <= 10 && (current === "" || current === "2")) {
+        patch = { ...patch, tinChiInput: String(hit.credits) };
+      }
+    }
     setRows((prev) =>
       prev.map((row) => (row.id === id ? { ...row, ...patch } : row)),
     );
@@ -676,6 +713,7 @@ export default function DashboardGpaPage() {
     setGpaError(null);
     setSaveError(null);
     setSaveNotice(null);
+    setUnsaved(true);
     if (gpaResult) setIsResultStale(true);
   }
 
@@ -694,6 +732,7 @@ export default function DashboardGpaPage() {
     if (highlightedRowId === id) setHighlightedRowId(null);
     setSaveError(null);
     setSaveNotice(null);
+    setUnsaved(true);
     if (gpaResult) setIsResultStale(true);
   }
 
@@ -741,6 +780,7 @@ export default function DashboardGpaPage() {
       setRows((prev) => prev.map((row) => ({ ...row, isEditing: false })));
       setHighlightedRowId(null);
       setSaveNotice(data?.message || "Lưu bảng điểm lên hệ thống thành công.");
+      setUnsaved(false);
       foxyReact("saved", "Đã lưu bảng điểm!");
 
       // Đồng bộ lại GPA tóm tắt từ server sau khi lưu thành công
@@ -828,6 +868,17 @@ export default function DashboardGpaPage() {
     rows.length > 0 ||
     excludedRowCount > 0 ||
     Object.keys(tinChiTheoMon).length > 0;
+
+  // Đối chiếu môn có điểm với chương trình đào tạo (cùng quy tắc chuẩn hóa tên như backend)
+  const gradedByKey = new Map<string, string>();
+  for (const row of rows) {
+    const name = row.mon.trim();
+    if (name && row.diemChu.trim() !== "") gradedByKey.set(normalizeCourseName(name), name);
+  }
+  const unmatchedNames = [...gradedByKey]
+    .filter(([key]) => !curriculumByName.has(key))
+    .map(([, name]) => name);
+  const matchedCount = gradedByKey.size - unmatchedNames.length;
 
   const activeStep: 1 | 2 | 3 =
     rows.length === 0 ? 1 : gpaResult && !isResultStale ? 3 : 2;
@@ -1097,6 +1148,42 @@ export default function DashboardGpaPage() {
                 </div>
               )}
 
+              {/* Gợi ý tên môn từ chương trình đào tạo cho ô nhập tay */}
+              <datalist id="gpa-course-names">
+                {suggestionNames.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+
+              {curriculum.length > 0 && gradedByKey.size > 0 && (
+                <div role="status" className="gpa-banner gpa-banner--info">
+                  <Info size={16} strokeWidth={2.4} aria-hidden="true" />
+                  <div className="gpa-banner-body">
+                    <strong>
+                      Khớp chương trình: {matchedCount} / {gradedByKey.size} môn có điểm
+                    </strong>
+                    {unmatchedNames.length > 0 && (
+                      <>
+                        <span>Chưa thấy trong chương trình đào tạo (sửa tên cho giống chương trình):</span>
+                        <ul className="gpa-banner-list">
+                          {unmatchedNames.slice(0, 5).map((name) => (
+                            <li key={name}>{name}</li>
+                          ))}
+                        </ul>
+                        {unmatchedNames.length > 5 && (
+                          <span className="gpa-banner-more">
+                            và {unmatchedNames.length - 5} môn khác
+                          </span>
+                        )}
+                      </>
+                    )}
+                    {unsaved && (
+                      <span>Bấm Lưu bảng điểm để cập nhật tiến độ chương trình.</span>
+                    )}
+                  </div>
+                </div>
+              )}
+
               <div className="gpa-paste-actions">
                 {hasAnyData && (
                   <button
@@ -1140,6 +1227,7 @@ export default function DashboardGpaPage() {
               onClearAll={handleResetAll}
               isActiveStep={activeStep === 2}
               duplicateCourses={duplicateCourses}
+              courseListId={suggestionNames.length > 0 ? "gpa-course-names" : undefined}
             />
             )}
 

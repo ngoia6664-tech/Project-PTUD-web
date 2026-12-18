@@ -26,13 +26,13 @@ export default function CurriculumProgress({ summary }: { summary: CurriculumSum
           <small>· {Math.round(percent)}%</small>
         </span>
       }
-      subline={`Đã qua ${completedCourses} / ${totalCourses} môn`}
+      subline={`Đã hoàn thành ${completedCourses} / ${totalCourses} môn · ${completedCredits} / ${requiredCredits} tín chỉ`}
       progress={{
         ariaLabel: "Tiến độ hoàn thành khung chương trình",
         valueNow: percent,
-        valueText: `Đã qua ${completedCredits} trên ${requiredCredits} tín chỉ, ${completedCourses} trên ${totalCourses} môn`,
+        valueText: `Đã hoàn thành ${completedCredits} trên ${requiredCredits} tín chỉ, ${completedCourses} trên ${totalCourses} môn`,
         segments: [{ key: "done", percent, tone: "green" }],
-        caption: <>Đã qua {completedCredits} TC · Còn {Math.max(0, requiredCredits - completedCredits)} TC</>,
+        caption: <>Hoàn thành {completedCredits} TC · Còn {Math.max(0, requiredCredits - completedCredits)} TC</>,
       }}
     />
   );

@@ -25,6 +25,7 @@
 .curr-chip:focus-visible,
 .curr-search-clear:focus-visible { outline: 3px solid var(--border-strong); outline-offset: 2px; }
 .curr-completion-note { margin: 0; font-size: 0.82rem; color: var(--text-sub); }
+.curr-completion-note a { color: var(--text-main); font-weight: 800; text-decoration: underline; }
 .curr-filter-box,
 .curr-block {
   min-width: 0;

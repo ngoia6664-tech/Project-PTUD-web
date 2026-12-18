@@ -161,7 +161,7 @@ export default function StudentJourney() {
                 </span>
                 <span className="sj-course-grade">
                   <span className="sj-course-state">
-                    {course.completed ? "Đã hoàn thành" : "Chưa học"}
+                    {course.completed ? "Hoàn thành" : "Chưa hoàn thành"}
                   </span>
                 </span>
               </div>

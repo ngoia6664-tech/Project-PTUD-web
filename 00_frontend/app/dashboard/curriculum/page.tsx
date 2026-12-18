@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Search, X } from "lucide-react";
 import { StudyPageHeader } from "@/components/dashboard/StudyTabs";
 import CurriculumProgress from "@/components/dashboard/CurriculumProgress";
@@ -18,8 +19,8 @@ import "@/components/dashboard/curriculum-pixel.css";
 type StatusFilter = "all" | "completed" | "pending";
 const FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "all", label: "Tất cả" },
-  { value: "completed", label: "Đã qua" },
-  { value: "pending", label: "Chưa học" },
+  { value: "completed", label: "Hoàn thành" },
+  { value: "pending", label: "Chưa hoàn thành" },
 ];
 
 export default function DashboardCurriculumPage() {
@@ -156,7 +157,16 @@ export default function DashboardCurriculumPage() {
             <>
               <p className="curr-cohort-chip">Khóa {savedCohort}</p>
               {data.summary && <CurriculumProgress summary={data.summary} />}
-              <p className="curr-completion-note">Đã qua = có trong bảng điểm đã lưu và không bị F</p>
+              <p className="curr-completion-note">
+                {data.summary && data.summary.completedCourses > 0 ? (
+                  <>Hoàn thành = môn có trong bảng điểm đã lưu (đối chiếu theo TÊN môn) và không bị F. Thi trượt thì môn vẫn là Chưa hoàn thành cho tới khi học lại và qua.</>
+                ) : (
+                  <>
+                    Chưa có môn nào được đối chiếu. <Link href="/dashboard/gpa">Nhập điểm ở trang GPA</Link> rồi
+                    bấm Lưu bảng điểm. Môn được đối chiếu theo TÊN môn, nên tên cần giống chương trình đào tạo.
+                  </>
+                )}
+              </p>
               <section className="curr-filter-box" aria-label="Bộ lọc chương trình đào tạo">
                 <div className="curr-filter-top">
                   <div className="curr-search" role="search">

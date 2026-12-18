@@ -243,6 +243,8 @@ interface GpaTableProps {
   isActiveStep?: boolean;
   /** Danh sách tên môn trùng để gắn dấu hiệu trực quan trên dòng tương ứng */
   duplicateCourses?: string[];
+  /** id của <datalist> gợi ý tên môn (từ chương trình đào tạo), gắn vào ô tên môn khi nhập tay */
+  courseListId?: string;
 }
 
 function subscribeToCards(onChange: () => void) {
@@ -263,6 +265,7 @@ export default function GpaTable({
   onClearAll,
   isActiveStep = false,
   duplicateCourses = [],
+  courseListId,
 }: GpaTableProps) {
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const isCardLayout = useSyncExternalStore(
@@ -654,6 +657,7 @@ export default function GpaTable({
                             maxLength={200}
                             className={`dash-input gpa-cell-input gpa-cell-input--name ${monErr ? "is-invalid" : ""}`}
                             placeholder="Nhập tên môn học..."
+                            list={courseListId}
                             value={row.mon}
                             onChange={(e) =>
                               onChangeRow(row.id, { mon: e.target.value })

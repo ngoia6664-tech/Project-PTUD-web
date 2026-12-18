@@ -37,6 +37,11 @@ export interface CurriculumData {
   summary: CurriculumSummary | null;
 }
 
+// Chuẩn hóa tên môn để so khớp: khớp backend curriculumParser.ts (bỏ "(môn thay thế)", gộp khoảng trắng, chữ thường).
+export function normalizeCourseName(name: string): string {
+  return name.replace(/\(môn thay thế\)/i, "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
 export function mapApiCurriculumCourse(item: ApiCurriculumCourse): CurriculumCourse {
   return {
     id: String(item.id),
