@@ -9,9 +9,15 @@ import { getGradeSnapshots } from "../queries/gradesQueries";
 
 export async function importCurriculumController(req: Request, res: Response) {
   const userId = res.locals.user.id;
-  const { content } = req.body ?? {};
+  const { content, cohort } = req.body ?? {};
   if (typeof content !== "string" || content.trim() === "") {
     res.status(400).json({ message: "Nội dung không hợp lệ", ok: false });
+    return;
+  }
+  // Khóa = 2 chữ cái ngành + số khóa, vd CT9, AT21 (sinh viên xác nhận gợi ý từ mã sinh viên)
+  const cohortCode = typeof cohort === "string" ? cohort.trim().toUpperCase() : "";
+  if (!/^[A-Z]{2}[0-9]{1,2}$/.test(cohortCode)) {
+    res.status(400).json({ message: "Khóa không hợp lệ (ví dụ CT9, AT21)", ok: false });
     return;
   }
   if (content.length > 500_000) {
@@ -32,12 +38,13 @@ export async function importCurriculumController(req: Request, res: Response) {
     return;
   }
   try {
-    await replaceCurriculumCourses(userId, courses);
+    await replaceCurriculumCourses(userId, cohortCode, courses);
     res.status(200).json({
       message: "Nhập chương trình đào tạo thành công",
       ok: true,
       inserted: courses.length,
       skipped: skipped,
+      cohort: cohortCode,
     });
   } catch (error: any) {
     console.log("CATCH Controller bắt lỗi:" + error.message);
