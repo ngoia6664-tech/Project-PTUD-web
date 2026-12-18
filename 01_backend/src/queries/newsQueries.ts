@@ -3,7 +3,9 @@ export async function getNewsById(id: number) {
   try {
     const kq = await pool.query(
       /*sql */ `
-        SELECT  title, summary , content , category , image_url, published_at  FROM news WHERE id =($1)
+        SELECT  title, summary , content , category , image_url, published_at,
+                source_name, source_url, attachment_url
+        FROM news WHERE id =($1) AND is_visible = true
         `,
       [id],
     );
@@ -15,11 +17,13 @@ export async function getNewsById(id: number) {
 export async function getNewsList(category?: string, limit?: number) {
   let Values: (string | number)[] = []; // khai báo giá trị phần tử thuộc kiểu string hoặc number
   let sql = /*sql */ `
-        SELECT  title, summary , id , category , image_url, published_at FROM news`;
+        SELECT  title, summary , id , category , image_url, published_at,
+                source_name, source_url, attachment_url
+        FROM news WHERE is_visible = true`; // tin admin đã ẩn thì sinh viên không thấy
   // kiểm tra thể loại xem có không
   if (category) {
     Values.push(category);
-    sql += /*sql */ ` WHERE category =$${Values.length}`;
+    sql += /*sql */ ` AND category =$${Values.length}`;
   }
   sql += /*sql */ ` ORDER BY published_at DESC`; // Sắp xếp theo thời gian mới nhất
   if (limit) {
@@ -108,4 +112,28 @@ export async function upsertNews(item: NewsToSave): Promise<boolean> {
   } catch (err) {
     throw err;
   }
+}
+
+// Danh sách tin cho admin: lấy cả tin đã ẩn, kèm trạng thái is_visible
+export async function getAdminNewsList(limit: number) {
+  const kq = await pool.query(
+    /*sql*/ `
+    SELECT id, title, category, published_at, source_name, source_url, is_visible, fetched_at
+    FROM news
+    ORDER BY published_at DESC
+    LIMIT $1`,
+    [limit],
+  );
+  return kq.rows;
+}
+
+// Ẩn/hiện một tin; trả undefined nếu không có tin với id này
+export async function setNewsVisibility(id: number, isVisible: boolean) {
+  const kq = await pool.query(
+    /*sql*/ `
+    UPDATE news SET is_visible = $2 WHERE id = $1
+    RETURNING id, is_visible`,
+    [id, isVisible],
+  );
+  return kq.rows[0];
 }
