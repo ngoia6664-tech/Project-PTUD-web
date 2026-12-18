@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Pencil, Trash2 } from "lucide-react";
 import { NEWS_CATEGORY_LABELS } from "@/lib/mock/dashboard";
 import type { AdminNews } from "@/lib/adminApi";
 
@@ -9,6 +9,7 @@ interface AdminNewsTableProps {
   busyIds: Set<number>;
   onEdit: (item: AdminNews) => void;
   onDelete: (item: AdminNews) => void;
+  onToggleVisible: (item: AdminNews) => void;
 }
 
 const CATEGORY_BADGE: Record<AdminNews["category"], string> = {
@@ -18,7 +19,7 @@ const CATEGORY_BADGE: Record<AdminNews["category"], string> = {
   "thong-bao": "admin-badge--crimson-soft",
 };
 
-export default function AdminNewsTable({ items, busyIds, onEdit, onDelete }: AdminNewsTableProps) {
+export default function AdminNewsTable({ items, busyIds, onEdit, onDelete, onToggleVisible }: AdminNewsTableProps) {
   return (
     <section className="admin-card admin-card--flush">
       <div className="admin-table-wrap">
@@ -38,6 +39,7 @@ export default function AdminNewsTable({ items, busyIds, onEdit, onDelete }: Adm
                 <td className="admin-cell-main">
                   <strong className="admin-cell-title">{item.title}</strong>
                   {item.is_edited && <span className="admin-badge admin-badge--gold">Đã sửa</span>}
+                  {!item.is_visible && <span className="admin-badge">Đang ẩn</span>}
                 </td>
                 <td>
                   <span className={`admin-badge ${CATEGORY_BADGE[item.category]}`}>
@@ -65,6 +67,17 @@ export default function AdminNewsTable({ items, busyIds, onEdit, onDelete }: Adm
                     >
                       <Pencil size={14} aria-hidden="true" />
                       Sửa
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn--sm"
+                      onClick={() => onToggleVisible(item)}
+                      disabled={busyIds.has(item.id)}
+                      aria-busy={busyIds.has(item.id)}
+                      aria-label={`${item.is_visible ? "Ẩn" : "Hiện"}: ${item.title}`}
+                    >
+                      {item.is_visible ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
+                      {item.is_visible ? "Ẩn" : "Hiện"}
                     </button>
                     <button
                       type="button"

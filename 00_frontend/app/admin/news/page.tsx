@@ -14,7 +14,7 @@ import QuerySync from "@/components/admin/QuerySync";
 import Pagination, { usePagination } from "@/components/ui/Pagination";
 import { NEWS_CATEGORY_LABELS } from "@/lib/mock/dashboard";
 import {
-  getAdminNews, getAdminNewsDetail, updateAdminNews, deleteAdminNews,
+  getAdminNews, getAdminNewsDetail, updateAdminNews, deleteAdminNews, setAdminNewsVisibility,
   type AdminNews, type AdminNewsDetail, type AdminNewsUpdate,
 } from "@/lib/adminApi";
 
@@ -120,6 +120,25 @@ export default function AdminNewsPage() {
     }
   }
 
+  async function toggleVisible(item: AdminNews) {
+    if (busyIdsRef.current.has(item.id)) return;
+    const next = !item.is_visible;
+    setNotice(null);
+    markBusy(item.id, true);
+    try {
+      await setAdminNewsVisibility(item.id, next);
+      setFetchState((prev) => ({
+        ...prev,
+        news: prev.news.map((n) => (n.id === item.id ? { ...n, is_visible: next } : n)),
+      }));
+      setNotice(next ? "Đã hiện lại tin cho sinh viên." : "Đã ẩn tin. Sinh viên không còn thấy tin này.");
+    } catch (err: unknown) {
+      setNotice(err instanceof Error ? err.message : "Không thể đổi trạng thái hiển thị.");
+    } finally {
+      markBusy(item.id, false);
+    }
+  }
+
   async function confirmDelete() {
     if (!deleteTarget || busyIdsRef.current.has(deleteTarget.id)) return;
     const id = deleteTarget.id;
@@ -215,7 +234,7 @@ export default function AdminNewsPage() {
             />
           ) : (
             <>
-              <AdminNewsTable items={pageItems} busyIds={busyIds} onEdit={openEdit} onDelete={setDeleteTarget} />
+              <AdminNewsTable items={pageItems} busyIds={busyIds} onEdit={openEdit} onDelete={setDeleteTarget} onToggleVisible={toggleVisible} />
               <Pagination page={page} totalPages={totalPages} onChange={setPage} label="Phân trang tin tức quản trị" />
             </>
           )}

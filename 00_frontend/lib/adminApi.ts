@@ -121,6 +121,17 @@ export async function updateAdminNews(
   return response.news;
 }
 
+/** PATCH /admin/news/:id/visibility: ẩn/hiện tin với sinh viên (không xóa). */
+export async function setAdminNewsVisibility(id: number, isVisible: boolean): Promise<void> {
+  const response = await apiFetch<{ ok?: boolean; message?: string }>(
+    `/admin/news/${encodeURIComponent(String(id))}/visibility`,
+    { method: "PATCH", body: { is_visible: isVisible }, redirectOn401: true },
+  );
+  if (!response || response.ok === false) {
+    throw new Error(response?.message || "Không thể đổi trạng thái hiển thị.");
+  }
+}
+
 export async function deleteAdminNews(id: number): Promise<void> {
   const response = await apiFetch<DeleteAdminNewsResponse>(
     `/admin/news/${encodeURIComponent(String(id))}`,
