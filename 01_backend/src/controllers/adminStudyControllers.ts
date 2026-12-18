@@ -4,6 +4,7 @@ import {
   getScheduleByClass,
   getCurriculumCoursesSummary,
 } from "../queries/adminStudyQueries";
+import { toCohort } from "../utils/cohorts";
 
 export async function getScheduleClassesController(_req: Request, res: Response) {
   try {
@@ -30,9 +31,15 @@ export async function getScheduleByClassController(req: Request, res: Response) 
   }
 }
 
-export async function getCurriculumCoursesController(_req: Request, res: Response) {
+export async function getCurriculumCoursesController(req: Request, res: Response) {
+  // Admin phải chọn khóa trước (vd CT9) mới xem được chương trình của khóa đó
+  const cohort = toCohort(req.query.cohort);
+  if (cohort === null) {
+    res.status(400).json({ message: "Chọn khóa hợp lệ (AT12–AT23, CT1–CT11, DT1–DT10)", ok: false });
+    return;
+  }
   try {
-    const courses = await getCurriculumCoursesSummary();
+    const courses = await getCurriculumCoursesSummary(cohort);
     res.status(200).json({ message: "Lấy danh sách môn thành công", ok: true, courses: courses });
   } catch (error: any) {
     console.log("CATCH Controller bắt lỗi:" + error.message);

@@ -6,6 +6,7 @@ import {
 } from "../services/curriculumParser";
 import { replaceCurriculumCourses, getCurriculumCourses } from "../queries/curriculumQueries";
 import { getGradeSnapshots } from "../queries/gradesQueries";
+import { toCohort } from "../utils/cohorts";
 
 export async function importCurriculumController(req: Request, res: Response) {
   const userId = res.locals.user.id;
@@ -14,10 +15,10 @@ export async function importCurriculumController(req: Request, res: Response) {
     res.status(400).json({ message: "Nội dung không hợp lệ", ok: false });
     return;
   }
-  // Khóa = 2 chữ cái ngành + số khóa, vd CT9, AT21 (sinh viên xác nhận gợi ý từ mã sinh viên)
-  const cohortCode = typeof cohort === "string" ? cohort.trim().toUpperCase() : "";
-  if (!/^[A-Z]{2}[0-9]{1,2}$/.test(cohortCode)) {
-    res.status(400).json({ message: "Khóa không hợp lệ (ví dụ CT9, AT21)", ok: false });
+  // Khóa phải nằm trong danh sách AT12–AT23, CT1–CT11, DT1–DT10 (sinh viên xác nhận gợi ý từ mã sinh viên)
+  const cohortCode = toCohort(cohort);
+  if (cohortCode === null) {
+    res.status(400).json({ message: "Khóa không hợp lệ (AT12–AT23, CT1–CT11, DT1–DT10)", ok: false });
     return;
   }
   if (content.length > 500_000) {
