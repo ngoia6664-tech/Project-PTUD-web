@@ -867,20 +867,21 @@ html[data-theme="dark"] .pg-study--gpa .gpa-table tbody tr.gpa-row--alert {
   padding: 5px 6px;
 }
 
+/* Bảng tự chia cột: không đặt min-width thì ô điểm bị ô tên môn bóp còn vài px */
 .pg-study--gpa .gpa-cell-input--year {
-  min-width: 0;
+  min-width: 104px;
 }
 
 .pg-study--gpa .gpa-cell-input--xs {
-  min-width: 0;
+  min-width: 52px;
 }
 
 .pg-study--gpa .gpa-cell-input--num {
-  min-width: 0;
+  min-width: 60px;
 }
 
 .pg-study--gpa .gpa-cell-input--credits {
-  min-width: 0;
+  min-width: 52px;
 }
 
 .pg-study--gpa .gpa-cell-input.is-invalid {
@@ -893,6 +894,13 @@ html[data-theme="dark"] .pg-study--gpa .gpa-table tbody tr.gpa-row--alert {
   border-color: var(--focus-ring);
   box-shadow: inset 0 0 0 1px var(--focus-ring);
   transform: none;
+}
+
+/* Dạng bảng (≥1280px): lỗi ngắn như "Số 0–10" không bẻ thành nhiều dòng dưới ô hẹp */
+@media (min-width: 1280px) {
+  .gpa-cell-err {
+    white-space: nowrap;
+  }
 }
 
 .gpa-cell-err {
