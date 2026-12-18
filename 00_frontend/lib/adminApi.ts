@@ -270,3 +270,89 @@ export async function getAdminDocuments(
 
   return response.document;
 }
+
+export interface AdminScheduleClass {
+  class_name: string;
+  students_imported: number;
+}
+
+export interface AdminScheduleSession {
+  subject_name: string;
+  subject_code: string;
+  weekday: number;
+  start_period: number;
+  end_period: number;
+  room: string;
+  start_date: string;
+  end_date: string;
+  student_count: number;
+}
+
+export interface AdminCurriculumCourse {
+  course_code: string;
+  course_name: string;
+  credits: number;
+  block_name: string;
+  is_elective: boolean;
+  student_count: number;
+}
+
+interface GetAdminScheduleClassesResponse {
+  ok?: boolean;
+  message?: string;
+  classes?: AdminScheduleClass[];
+}
+
+interface GetAdminClassScheduleResponse {
+  ok?: boolean;
+  message?: string;
+  sessions?: AdminScheduleSession[];
+}
+
+interface GetAdminCurriculumCoursesResponse {
+  ok?: boolean;
+  message?: string;
+  courses?: AdminCurriculumCourse[];
+}
+
+export async function getAdminScheduleClasses(
+  signal?: AbortSignal,
+): Promise<AdminScheduleClass[]> {
+  const response = await apiFetch<GetAdminScheduleClassesResponse>("/admin/schedule/classes", {
+    method: "GET",
+    redirectOn401: true,
+    signal,
+  });
+  if (!response || response.ok === false || !Array.isArray(response.classes)) {
+    throw new Error(response?.message || "Không thể tải danh sách lớp từ máy chủ.");
+  }
+  return response.classes;
+}
+
+export async function getAdminClassSchedule(
+  className: string,
+  signal?: AbortSignal,
+): Promise<AdminScheduleSession[]> {
+  const response = await apiFetch<GetAdminClassScheduleResponse>(
+    `/admin/schedule?class_name=${encodeURIComponent(className)}`,
+    { method: "GET", redirectOn401: true, signal },
+  );
+  if (!response || response.ok === false || !Array.isArray(response.sessions)) {
+    throw new Error(response?.message || "Không thể tải lịch học của lớp từ máy chủ.");
+  }
+  return response.sessions;
+}
+
+export async function getAdminCurriculumCourses(
+  signal?: AbortSignal,
+): Promise<AdminCurriculumCourse[]> {
+  const response = await apiFetch<GetAdminCurriculumCoursesResponse>("/admin/curriculum/courses", {
+    method: "GET",
+    redirectOn401: true,
+    signal,
+  });
+  if (!response || response.ok === false || !Array.isArray(response.courses)) {
+    throw new Error(response?.message || "Không thể tải chương trình đào tạo từ máy chủ.");
+  }
+  return response.courses;
+}
