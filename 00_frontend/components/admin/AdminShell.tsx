@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import "./admin.css";
 import AdminSidebar from "./AdminSidebar";
 import FoxyMascot from "@/components/dashboard/FoxyMascot";
-import { ADMIN_FOXY_GREETING, adminFoxyReply } from "@/lib/foxyChat";
 import AdminHeader from "./AdminHeader";
 import { useAdminUser } from "./AdminAuthGuard";
 import { applyTheme, resolveTheme } from "@/components/dashboard/ThemeToggle";
@@ -183,9 +182,8 @@ export default function AdminShell({
           />
           <main className="admin-content">{children}</main>
           <FoxyMascot
-            greeting={ADMIN_FOXY_GREETING}
-            reply={adminFoxyReply}
-            placeholder="Hỏi Foxy về duyệt tài liệu, tin tức…"
+            role="admin"
+            suggestions={["Lần đồng bộ tin gần nhất thế nào?", "Có tin nào đang bị ẩn?", "Bao nhiêu sinh viên đã đăng nhập qldt?"]}
           />
         </div>
       </div>
