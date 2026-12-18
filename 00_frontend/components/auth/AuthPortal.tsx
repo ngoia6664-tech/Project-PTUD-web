@@ -392,6 +392,7 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
 
     let token = "";
     let shouldSaveSyncWarning = false;
+    let conflicts = 0;
 
     if (useQldtLogin) {
       const cleanCode = normalizeStudentCode(loginStudentCode);
@@ -439,6 +440,7 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
         }
         token = data.token;
         shouldSaveSyncWarning = data.sync?.ok === false;
+        conflicts = data.counts?.manualConflicts ?? 0;
       } catch (err) {
         if (!isActiveRef.current) return;
         setLoginFeedback({ type: "error", text: formatQldtError(err) });
@@ -504,6 +506,8 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
     setAuthToken(token);
     if (shouldSaveSyncWarning) {
       saveQldtSyncWarning();
+    } else if (conflicts > 0) {
+      saveQldtSyncWarning(`Có ${conflicts} buổi nhập tay trùng với lịch trường, hãy sửa hoặc xóa ở trang Lịch học.`);
     }
 
     let targetPath = "/dashboard";

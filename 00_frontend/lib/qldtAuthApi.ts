@@ -27,6 +27,7 @@ export type QldtSyncResult =
 export interface QldtSyncCounts {
   sessions: number;
   courses: number;
+  manualConflicts?: number;
 }
 
 export interface QldtLoginResponse {

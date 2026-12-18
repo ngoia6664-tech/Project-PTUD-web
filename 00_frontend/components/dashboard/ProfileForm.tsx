@@ -206,7 +206,8 @@ export default function ProfileForm({
         const coursesCount = res.counts?.courses ?? 0;
         setNotice({
           type: "ok",
-          text: `Đã đồng bộ thành công: ${sessionsCount} buổi học, ${coursesCount} môn học.`,
+          text: `Đã đồng bộ thành công: ${sessionsCount} buổi học, ${coursesCount} môn học.` +
+            (res.counts?.manualConflicts ? ` Có ${res.counts.manualConflicts} buổi nhập tay trùng lịch trường, hãy sửa hoặc xóa.` : ""),
         });
         foxyReact("success", "Đã đồng bộ dữ liệu qldt!");
       }
