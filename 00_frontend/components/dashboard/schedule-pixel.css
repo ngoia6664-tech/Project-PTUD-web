@@ -1144,6 +1144,46 @@ html[data-theme="dark"]:not([hidden]) .pg-schedule .dash-btn--danger {
   border-color: var(--brand-red);
 }
 
+.sp-event-form .kma-select .kma-select-trigger {
+  height: auto;
+  padding: 6px;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.3;
+  background: var(--bg-input-warm);
+}
+
+/* Cột lịch hẹp vẫn cần hiển thị đủ ngày và giờ của tiết học. */
+.sp-event-form .kma-select-trigger > span {
+  white-space: normal;
+}
+
+.sp-event-form .kma-select .kma-select-trigger:is(:hover, [aria-expanded="true"]) {
+  border-color: var(--border-strong);
+}
+
+.sp-event-form .kma-select .kma-select-trigger[aria-invalid="true"] {
+  border-color: var(--text-danger);
+}
+
+.sp-event-form .kma-select .kma-select-trigger:focus-visible,
+.sp-event-form .kma-select-list:focus-visible {
+  outline: var(--bd-1) solid var(--border-strong);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.sp-event-form .kma-select-option[aria-selected="true"] {
+  background: var(--dash-ink-on-gold);
+  color: var(--gold-bright);
+}
+
+.sp-event-form .kma-bottom-sheet {
+  border-width: var(--bd-2);
+  border-radius: 0;
+  box-shadow: var(--sh-2);
+}
+
 .pg-schedule .sp-field-error {
   display: block;
   margin-top: 3px;
