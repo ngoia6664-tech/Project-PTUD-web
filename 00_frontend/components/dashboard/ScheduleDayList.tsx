@@ -1,20 +1,21 @@
 "use client";
 
 import { CalendarRange, Clock, Lock, MapPin, Pencil, Repeat, StickyNote, Trash2 } from "lucide-react";
-import { WEEK_DAYS, type WeekDay } from "@/lib/mock/dashboard";
+import { WEEK_DAYS } from "@/lib/mock/dashboard";
 import { formatYmdToDmy, type ScheduleItemEvent } from "@/lib/scheduleApi";
+import type { CalendarDay, CalendarEvent, ClassWeekDay } from "@/lib/classScheduleApi";
 import KmaSelect from "@/components/ui/KmaSelect";
 
 /**
- * Chế độ xem Lịch học theo từng Ngày (Thứ Hai – Thứ Sáu).
+ * Lịch từng ngày, hỗ trợ cả lịch lớp cuối tuần và sự kiện cá nhân.
  */
 
 interface ScheduleDayListProps {
-  weekDays?: typeof WEEK_DAYS;
-  today?: WeekDay;
-  selectedDay: WeekDay;
-  onSelectDay: (day: WeekDay) => void;
-  events: ScheduleItemEvent[];
+  weekDays?: CalendarDay[];
+  today?: ClassWeekDay;
+  selectedDay: ClassWeekDay;
+  onSelectDay: (day: ClassWeekDay) => void;
+  events: CalendarEvent[];
   conflictIds: Set<string>;
   makeupEventIds?: Set<string>;
   deletingId?: string | null;
@@ -48,7 +49,7 @@ export default function ScheduleDayList({
     <div className="sp-day-view">
       {showDayPicker && (mobileDayPicker ? (
         <KmaSelect value={String(selectedDay)} ariaLabel="Chọn ngày học"
-          onChange={(value) => onSelectDay(Number(value) as WeekDay)}
+          onChange={(value) => onSelectDay(Number(value) as ClassWeekDay)}
           options={weekDays.map((day) => ({
             value: String(day.day),
             label: `${day.label} (${day.dateHint})${day.day === today ? " · Hôm nay" : ""}`,
@@ -91,7 +92,7 @@ export default function ScheduleDayList({
                 className={`dash-slot-card dash-slot-card--${ev.eventType} ${
                   isConflict ? "dash-slot-card--conflict" : ""
                 }`}
-                style={{ padding: 14, gap: 6 }}
+                style={{ padding: 14, gap: 6, background: ev.color }}
               >
                 <div className="dash-slot-code" style={{ fontSize: "0.9rem" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -131,7 +132,7 @@ export default function ScheduleDayList({
                       <button
                         type="button"
                         className="dash-btn dash-btn--sm"
-                        onClick={() => onEdit(ev)}
+                        onClick={() => { if ("apiId" in ev) onEdit(ev); }}
                         aria-label={`Sửa ${ev.courseName}`}
                         title="Sửa buổi học"
                       >
@@ -154,6 +155,7 @@ export default function ScheduleDayList({
                 </div>
 
                 <strong style={{ fontSize: "1rem" }}>{ev.courseName}</strong>
+                {ev.lecturer && <span>{ev.lecturer}</span>}
 
                 <div className="dash-next-meta">
                   <span className="sp-time">
