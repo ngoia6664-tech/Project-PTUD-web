@@ -1,0 +1,66 @@
+import { pool } from "../db/pool";
+import type { ClassSession } from "../services/scheduleParser";
+
+// Thay toàn bộ lịch của user: xóa cũ rồi chèn mới trong MỘT transaction
+// (lỗi giữa chừng thì ROLLBACK, lịch cũ vẫn còn nguyên).
+export async function replaceClassSchedules(userId: number, sessions: ClassSession[]) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("DELETE FROM class_schedules WHERE user_id = $1", [userId]);
+
+    // Chèn nhiều dòng bằng 1 câu INSERT. Mỗi buổi có 10 giá trị nên buổi thứ i
+    // dùng placeholder từ $(i*10+1) đến $(i*10+10).
+    const COLS = 10;
+    const params: unknown[] = [];
+    const placeholders = sessions.map((s, i) => {
+      const base = i * COLS;
+      params.push(
+        userId, s.subjectName, s.subjectCode, s.weekday, s.startPeriod,
+        s.endPeriod, s.room, s.teacher, s.startDate, s.endDate,
+      );
+      const p = Array.from({ length: COLS }, (_, k) => "$" + (base + k + 1));
+      return "(" + p.join(", ") + ")";
+    });
+    await client.query(
+      `INSERT INTO class_schedules
+         (user_id, subject_name, subject_code, weekday, start_period, end_period, room, teacher, start_date, end_date)
+       VALUES ${placeholders.join(", ")}`,
+      params,
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+// Lấy lịch của user; from/to (YYYY-MM-DD) tùy chọn: chỉ lấy buổi giao với khoảng đó
+export async function getClassSchedules(userId: number, from?: string, to?: string) {
+  const params: unknown[] = [userId];
+  let where = "WHERE user_id = $1";
+  if (to) {
+    params.push(to);
+    where += ` AND start_date <= $${params.length}`;
+  }
+  if (from) {
+    params.push(from);
+    where += ` AND end_date >= $${params.length}`;
+  }
+  const kq = await pool.query(
+    `SELECT id, subject_name, subject_code, weekday, start_period, end_period, room, teacher,
+            to_char(start_date, 'YYYY-MM-DD') AS start_date,
+            to_char(end_date, 'YYYY-MM-DD') AS end_date
+     FROM class_schedules ${where}
+     ORDER BY weekday, start_period, class_schedules.start_date`,
+    params,
+  );
+  return kq.rows;
+}
+
+export async function deleteClassSchedules(userId: number) {
+  const kq = await pool.query("DELETE FROM class_schedules WHERE user_id = $1", [userId]);
+  return kq.rowCount ?? 0;
+}
