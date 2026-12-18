@@ -21,6 +21,7 @@ const COL_CODE = 2;
 const COL_NAME = 3;
 const COL_CREDITS = 4;
 const COL_SEMESTER = 8;
+const MAX_TABLES = 50; // trang qldt thật chỉ có vài bảng
 
 function collapseSpaces(text: string): string {
   return text.replace(/\s+/g, " ").trim();
@@ -59,6 +60,8 @@ function rowsFromText(text: string): string[][] {
 // Hàm chính: không throw; hàng hỏng tăng skipped, môn trùng mã chỉ giữ lần đầu
 export function parseCurriculum(input: string): CurriculumParseResult {
   const result: CurriculumParseResult = { courses: [], skipped: 0 };
+  // Chặn HTML có hàng nghìn bảng lồng nhau: cheerio phải duyệt cây con của từng bảng, rất chậm
+  if ((input.match(/<table/gi) ?? []).length > MAX_TABLES) return result;
   const rows = /<table/i.test(input) ? rowsFromHtml(input) : rowsFromText(input);
   const seenCodes = new Set<string>();
   let currentBlock = ""; // ô "//" nghĩa là cùng khối với hàng trên

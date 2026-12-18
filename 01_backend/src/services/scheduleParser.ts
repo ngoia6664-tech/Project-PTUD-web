@@ -25,6 +25,7 @@ const COL_CODE = 2;
 const COL_TIME = 3;
 const COL_PLACE = 4;
 const COL_TEACHER = 5;
+const MAX_TABLES = 50; // trang qldt thật chỉ có vài bảng
 
 // "19/04/2027" -> "2027-04-19"; ngày không có thật (vd 31/02) thì trả null
 function toIsoDate(text: string): string | null {
@@ -170,10 +171,10 @@ function parseRow(cells: string[], result: ScheduleParseResult) {
       continue;
     }
     const weekday = toWeekday(dayMatch[1]);
-    const periods = dayMatch[2]
-      .split(",")
-      .map((p) => Number(p.trim()))
-      .filter((p) => Number.isInteger(p) && p >= 1 && p <= 16);
+    // Set bỏ tiết trùng, nên tối đa 16 phần tử (Math.min(...) không bị tràn với chuỗi rác dài)
+    const periods = [...new Set(dayMatch[2].split(",").map((p) => Number(p.trim())))].filter(
+      (p) => Number.isInteger(p) && p >= 1 && p <= 16,
+    );
     if (weekday === null || periods.length === 0) {
       result.skipped++;
       continue;
@@ -196,6 +197,8 @@ function parseRow(cells: string[], result: ScheduleParseResult) {
 // Không throw: dòng hỏng chỉ tăng skipped; không đọc được gì thì sessions rỗng.
 export function parseSchedule(input: string): ScheduleParseResult {
   const result: ScheduleParseResult = { sessions: [], skipped: 0 };
+  // Chặn HTML có hàng nghìn bảng lồng nhau: cheerio phải duyệt cây con của từng bảng, rất chậm
+  if ((input.match(/<table/gi) ?? []).length > MAX_TABLES) return result;
   const rows = /<table/i.test(input) ? rowsFromHtml(input) : rowsFromText(input);
   for (const cells of rows) parseRow(cells, result);
   return result;
