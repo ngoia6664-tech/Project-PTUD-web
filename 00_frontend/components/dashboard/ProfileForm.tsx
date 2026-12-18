@@ -3,93 +3,123 @@
 import { foxyReact } from "@/lib/foxyReact";
 import { useEffect, useState } from "react";
 import { KeyRound, Link2, Save, UserCheck } from "lucide-react";
-import { semesterFromAdmissionYear, type User } from "@/lib/mock/dashboard";
+import { semesterFromAdmissionYear } from "@/lib/mock/dashboard";
+import { changePassword, saveProfile, type ProfileUser } from "@/lib/profileApi";
 
 /**
- * Giao diện Hồ sơ cá nhân gồm 3 khối rõ ràng:
- * 1. Thông tin cá nhân sinh viên
- * 2. Đổi mật khẩu (giao diện mẫu)
- * 3. Nút "Liên kết Google" (chỉ giao diện, chưa gọi OAuth thật)
+ * Giao diện Hồ sơ cá nhân gồm 3 khối:
+ * 1. Thông tin sinh viên: chỉ sửa được họ tên + số điện thoại (PUT /auth/profile)
+ * 2. Đổi mật khẩu (PUT /auth/password)
+ * 3. Liên kết Google: backend chưa hỗ trợ nên nút bị khóa
  */
 
+const MAJOR_LABELS: Record<string, string> = {
+  CNTT: "Công nghệ thông tin",
+  ATTT: "An toàn thông tin",
+  DTVT: "Điện tử viễn thông",
+};
+
 interface ProfileFormProps {
-  initialUser: User;
+  user: ProfileUser;
+  onUserChange: (user: ProfileUser) => void;
 }
 
-export default function ProfileForm({ initialUser }: ProfileFormProps) {
-  const [user, setUser] = useState<User>(initialUser);
+type Notice = { type: "ok" | "error"; text: string };
+
+export default function ProfileForm({ user, onUserChange }: ProfileFormProps) {
+  const [fullName, setFullName] = useState(user.full_name);
+  const [phone, setPhone] = useState(user.phone ?? "");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [notice, setNotice] = useState<string | null>(null);
-  const fullName = user.fullName?.trim() ?? "";
-  const initials = fullName
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const savedName = user.full_name.trim();
+  const initials = savedName
     .split(/\s+/)
     .filter(Boolean)
     .slice(-2)
     .map((part) => part[0])
     .join("")
     .toUpperCase();
-  // Khóa hiện có chứa năm bắt đầu; không lấy ngày tạo tài khoản làm năm nhập học.
-  const admissionYear = user.cohort?.match(/\b(?:19|20)\d{2}\b/)?.[0];
+  const majorName = MAJOR_LABELS[user.major.trim().toUpperCase()] ?? user.major;
   // Tính sau khi mount: new Date() khi prerender làm lệch HTML và bị Next chặn.
   const [level, setLevel] = useState<number | null>(null);
   useEffect(() => {
-    const t = window.setTimeout(
-      () => setLevel(admissionYear ? semesterFromAdmissionYear(Number(admissionYear)) : null),
-      0,
-    );
+    const t = window.setTimeout(() => setLevel(semesterFromAdmissionYear(user.admission_year)), 0);
     return () => window.clearTimeout(t);
-  }, [admissionYear]);
+  }, [user.admission_year]);
 
-  function showNotice(message: string) {
-    setNotice(message);
-    window.setTimeout(() => setNotice(null), 3200);
+  // Thành công tự tắt sau 3,2 giây; lỗi giữ nguyên đến lần gửi tiếp theo
+  useEffect(() => {
+    if (notice?.type !== "ok") return;
+    const t = window.setTimeout(() => setNotice(null), 3200);
+    return () => window.clearTimeout(t);
+  }, [notice]);
+
+  async function handleSaveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    setNotice(null);
+    try {
+      const updated = await saveProfile(fullName.trim(), phone.trim());
+      onUserChange(updated);
+      setFullName(updated.full_name);
+      setPhone(updated.phone ?? "");
+      setNotice({ type: "ok", text: "Đã lưu thông tin cá nhân." });
+      foxyReact("saved", "Đã lưu hồ sơ!");
+    } catch (err) {
+      setNotice({ type: "error", text: err instanceof Error ? err.message : "Không lưu được hồ sơ." });
+      foxyReact("error", "Chưa lưu được hồ sơ.");
+    } finally {
+      setSaving(false);
+    }
   }
 
-  function handleSaveProfile(e: React.FormEvent) {
+  async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
-    showNotice("Đã cập nhật thông tin cá nhân (dữ liệu mẫu trên trình duyệt).");
-    foxyReact("saved", "Đã lưu hồ sơ!");
-  }
-
-  function handleChangePassword(e: React.FormEvent) {
-    e.preventDefault();
-    if (!currentPassword || !newPassword) {
-      showNotice("Vui lòng nhập mật khẩu hiện tại và mật khẩu mới.");
-      foxyReact("error", "Thiếu mật khẩu rồi.");
+    if (saving) return;
+    const problem =
+      !currentPassword || !newPassword
+        ? "Vui lòng nhập mật khẩu hiện tại và mật khẩu mới."
+        : newPassword.length < 8
+          ? "Mật khẩu mới phải có ít nhất 8 ký tự."
+          : newPassword !== confirmPassword
+            ? "Xác nhận mật khẩu mới chưa khớp."
+            : "";
+    if (problem) {
+      setNotice({ type: "error", text: problem });
+      foxyReact("error", "Kiểm tra lại mật khẩu nhé.");
       return;
     }
-    if (newPassword !== confirmPassword) {
-      showNotice("Xác nhận mật khẩu mới chưa khớp.");
-      foxyReact("error", "Mật khẩu chưa khớp.");
-      return;
+    setSaving(true);
+    setNotice(null);
+    try {
+      await changePassword(currentPassword, newPassword);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setNotice({ type: "ok", text: "Đã đổi mật khẩu." });
+      foxyReact("success", "Đã đổi mật khẩu!");
+    } catch (err) {
+      setNotice({ type: "error", text: err instanceof Error ? err.message : "Không đổi được mật khẩu." });
+      foxyReact("error", "Chưa đổi được mật khẩu.");
+    } finally {
+      setSaving(false);
     }
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-    showNotice("Đã gửi yêu cầu đổi mật khẩu (giao diện mẫu).");
-    foxyReact("success", "Đã đổi mật khẩu!");
-  }
-
-  function handleToggleGoogle() {
-    setUser((prev) => ({
-      ...prev,
-      googleLinked: !prev.googleLinked,
-      googleEmail: !prev.googleLinked ? prev.email : undefined,
-    }));
-    showNotice(
-      user.googleLinked
-        ? "Đã hủy liên kết Google (giao diện mẫu)."
-        : "Đã mô phỏng liên kết tài khoản Google thành công.",
-    );
   }
 
   return (
     <div className="dash-stack">
       {notice && (
-        <div className="dash-toast" role="status">
-          {notice}
+        <div
+          className="dash-toast"
+          role={notice.type === "error" ? "alert" : "status"}
+          style={notice.type === "error" ? { color: "var(--text-danger)", borderColor: "var(--border-danger)" } : undefined}
+        >
+          {notice.text}
         </div>
       )}
 
@@ -104,22 +134,22 @@ export default function ProfileForm({ initialUser }: ProfileFormProps) {
           </div>
           <div className="profile-id-body">
             <div className="profile-id-portrait">
-              <div className="profile-id-avatar" aria-hidden="true">{initials || user.avatarInitials}</div>
+              <div className="profile-id-avatar" aria-hidden="true">{initials}</div>
               <span className="profile-level-badge" aria-label={level ? `Học kỳ ${level}` : "Chưa có thông tin học kỳ"}>
                 Lv.{level ?? "?"}
               </span>
             </div>
-            {fullName && <p className="profile-id-name">{user.fullName}</p>}
-            {user.studentCode && <p className="profile-id-code">{user.studentCode}</p>}
+            {savedName && <p className="profile-id-name">{savedName}</p>}
+            <p className="profile-id-code">{user.student_code}</p>
             <dl className="profile-id-facts">
-              {user.className && <div><dt>Lớp</dt><dd>{user.className}</dd></div>}
-              {user.majorName && <div><dt>Ngành đào tạo</dt><dd>{user.majorName}</dd></div>}
-              {admissionYear && <div><dt>Năm nhập học</dt><dd className="profile-id-year">{admissionYear}</dd></div>}
+              {user.class_name && <div><dt>Lớp</dt><dd>{user.class_name}</dd></div>}
+              {majorName && <div><dt>Ngành đào tạo</dt><dd>{majorName}</dd></div>}
+              <div><dt>Năm nhập học</dt><dd className="profile-id-year">{user.admission_year}</dd></div>
             </dl>
           </div>
         </section>
 
-        {/* Thông tin sinh viên */}
+        {/* Thông tin sinh viên: chỉ họ tên + số điện thoại được sửa */}
         <form className="dash-card dash-stack profile-details" onSubmit={handleSaveProfile}>
           <div className="dash-card-head" style={{ marginBottom: 0 }}>
             <h2 className="dash-card-title">
@@ -127,7 +157,7 @@ export default function ProfileForm({ initialUser }: ProfileFormProps) {
               Thông tin sinh viên
             </h2>
             <span className="dash-badge dash-badge--crimson-soft profile-student-code">
-              {user.studentCode}
+              {user.student_code}
             </span>
           </div>
 
@@ -137,29 +167,23 @@ export default function ProfileForm({ initialUser }: ProfileFormProps) {
               <input
                 type="text"
                 className="dash-input"
-                value={user.fullName}
-                onChange={(e) => setUser({ ...user, fullName: e.target.value })}
+                value={fullName}
+                minLength={2}
+                maxLength={100}
+                autoComplete="name"
+                required
+                onChange={(e) => setFullName(e.target.value)}
               />
             </label>
 
             <label className="dash-field">
               <span className="dash-label">Mã sinh viên</span>
-              <input
-                type="text"
-                className="dash-input"
-                value={user.studentCode}
-                disabled
-              />
+              <input type="text" className="dash-input" value={user.student_code} disabled />
             </label>
 
             <label className="dash-field">
               <span className="dash-label">Email học viện</span>
-              <input
-                type="email"
-                className="dash-input"
-                value={user.email}
-                onChange={(e) => setUser({ ...user, email: e.target.value })}
-              />
+              <input type="email" className="dash-input" value={user.email} disabled />
             </label>
 
             <label className="dash-field">
@@ -167,34 +191,28 @@ export default function ProfileForm({ initialUser }: ProfileFormProps) {
               <input
                 type="tel"
                 className="dash-input"
-                value={user.phone}
-                onChange={(e) => setUser({ ...user, phone: e.target.value })}
+                value={phone}
+                maxLength={11}
+                autoComplete="tel"
+                inputMode="numeric"
+                placeholder="Ví dụ 0912345678"
+                onChange={(e) => setPhone(e.target.value)}
               />
             </label>
 
             <label className="dash-field">
               <span className="dash-label">Ngành đào tạo</span>
-              <input
-                type="text"
-                className="dash-input"
-                value={user.majorName}
-                disabled
-              />
+              <input type="text" className="dash-input" value={majorName} disabled />
             </label>
 
             <label className="dash-field">
-              <span className="dash-label">Lớp / Khóa</span>
-              <input
-                type="text"
-                className="dash-input"
-                value={`${user.className} • ${user.cohort}`}
-                disabled
-              />
+              <span className="dash-label">Lớp</span>
+              <input type="text" className="dash-input" value={user.class_name} disabled />
             </label>
           </div>
 
           <div className="profile-form-actions">
-            <button type="submit" className="dash-btn dash-btn--primary">
+            <button type="submit" className="dash-btn dash-btn--primary" disabled={saving}>
               <Save size={16} />
               Lưu thay đổi
             </button>
@@ -214,6 +232,7 @@ export default function ProfileForm({ initialUser }: ProfileFormProps) {
               <input
                 type="password"
                 className="dash-input"
+                autoComplete="current-password"
                 placeholder="••••••••"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
@@ -225,7 +244,9 @@ export default function ProfileForm({ initialUser }: ProfileFormProps) {
               <input
                 type="password"
                 className="dash-input"
+                autoComplete="new-password"
                 placeholder="Tối thiểu 8 ký tự"
+                maxLength={72}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
               />
@@ -236,17 +257,16 @@ export default function ProfileForm({ initialUser }: ProfileFormProps) {
               <input
                 type="password"
                 className="dash-input"
+                autoComplete="new-password"
                 placeholder="Nhập lại mật khẩu mới"
+                maxLength={72}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
               />
             </label>
 
             <div className="profile-form-actions">
-              <button
-                type="submit"
-                className="dash-btn dash-btn--sm"
-              >
+              <button type="submit" className="dash-btn dash-btn--sm" disabled={saving}>
                 Cập nhật mật khẩu
               </button>
             </div>
@@ -264,21 +284,11 @@ export default function ProfileForm({ initialUser }: ProfileFormProps) {
             >
               <div>
                 <strong style={{ display: "block" }}>Google Account</strong>
-                <span className="profile-linked-description">
-                  {user.googleLinked
-                    ? `Đã liên kết với ${user.googleEmail}`
-                    : "Chưa liên kết (chỉ giao diện mẫu, chưa kết nối OAuth)"}
-                </span>
+                <span className="profile-linked-description">Chưa hỗ trợ</span>
               </div>
 
-              <button
-                type="button"
-                className={`dash-btn dash-btn--sm ${
-                  user.googleLinked ? "dash-btn--danger" : ""
-                }`}
-                onClick={handleToggleGoogle}
-              >
-                {user.googleLinked ? "Hủy liên kết" : "Liên kết Google"}
+              <button type="button" className="dash-btn dash-btn--sm" disabled>
+                Liên kết Google
               </button>
             </div>
           </section>
