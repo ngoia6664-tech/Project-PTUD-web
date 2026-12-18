@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AlertCircle, AlertTriangle, PlusSquare, Save } from "lucide-react";
+import KmaSelect from "@/components/ui/KmaSelect";
 import { ApiError } from "@/lib/api";
 import {
   extractScheduleConflicts,
@@ -75,8 +76,11 @@ export default function ScheduleEventForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [conflictMessage, setConflictMessage] = useState<string | null>(null);
   const [serverConflicts, setServerConflicts] = useState<ApiScheduleItem[]>([]);
+  // Vừa lưu xong thì buổi mới nằm trong existingEvents: ẩn cảnh báo trùng với chính nó cho đến khi sửa ô khác
+  const [justSaved, setJustSaved] = useState(false);
 
   function clearFieldError(field: ScheduleFieldName) {
+    setJustSaved(false);
     setFieldErrors((prev) => {
       if (!prev[field]) return prev;
       const next = { ...prev };
@@ -135,6 +139,7 @@ export default function ScheduleEventForm({
         setSubject("");
         setRoom("");
         setNote("");
+        setJustSaved(true);
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
@@ -226,7 +231,7 @@ export default function ScheduleEventForm({
         </div>
       )}
 
-      {!conflictMessage && overlapping.length > 0 && (
+      {!conflictMessage && !justSaved && overlapping.length > 0 && (
         <div className="sp-form-conflict" role="status">
           <AlertTriangle size={16} style={{ flex: "none", marginTop: 1 }} />
           <span>
@@ -238,7 +243,7 @@ export default function ScheduleEventForm({
       )}
 
       <label className="dash-field">
-        <span className="dash-label">Môn học / Tên buổi học *</span>
+        <span className="dash-label">Môn học / Tên buổi học</span>
         <input
           id="schedule-event-title"
           type="text"
@@ -256,25 +261,21 @@ export default function ScheduleEventForm({
       </label>
 
       <div className="dash-form-grid">
-        <label className="dash-field">
-          <span className="dash-label">Thứ (T2 – T6) *</span>
-          <select
-            className={`dash-select${fieldErrors.day_of_week ? " sp-input-error" : ""}`}
-            value={dayOfWeek}
-            onChange={(e) => {
-              setDayOfWeek(Number(e.target.value) as ScheduleDayOfWeek);
+        <div className="dash-field">
+          <label className="dash-label" htmlFor="schedule-day">Thứ (T2 – T6)</label>
+          <KmaSelect
+            id="schedule-day"
+            ariaLabel="Thứ (T2 – T6)"
+            value={String(dayOfWeek)}
+            options={weekDays.map((d) => ({ value: String(d.day), label: `${d.label} (${d.dateHint})` }))}
+            onChange={(value) => {
+              setDayOfWeek(Number(value) as ScheduleDayOfWeek);
               clearFieldError("day_of_week");
             }}
-            aria-invalid={Boolean(fieldErrors.day_of_week)}
-          >
-            {weekDays.map((d) => (
-              <option key={d.day} value={d.day}>
-                {d.label} ({d.dateHint})
-              </option>
-            ))}
-          </select>
+            invalid={Boolean(fieldErrors.day_of_week)}
+          />
           {renderFieldError("day_of_week")}
-        </label>
+        </div>
 
         <label className="dash-field">
           <span className="dash-label">Phòng học</span>
@@ -293,50 +294,42 @@ export default function ScheduleEventForm({
           {renderFieldError("room")}
         </label>
 
-        <label className="dash-field">
-          <span className="dash-label">Tiết bắt đầu (1–12) *</span>
-          <select
-            className={`dash-select${fieldErrors.start_period ? " sp-input-error" : ""}`}
-            value={startPeriod}
-            onChange={(e) => {
-              setStartPeriod(Number(e.target.value));
+        <div className="dash-field">
+          <label className="dash-label" htmlFor="schedule-start">Tiết bắt đầu (1–12)</label>
+          <KmaSelect
+            id="schedule-start"
+            ariaLabel="Tiết bắt đầu (1–12)"
+            value={String(startPeriod)}
+            options={BACKEND_PERIOD_SLOTS.map((p) => ({ value: String(p.period), label: `Tiết ${p.period} (${p.start})` }))}
+            onChange={(value) => {
+              setStartPeriod(Number(value));
               clearFieldError("start_period");
               clearFieldError("end_period");
             }}
-            aria-invalid={Boolean(fieldErrors.start_period)}
-          >
-            {BACKEND_PERIOD_SLOTS.map((p) => (
-              <option key={p.period} value={p.period}>
-                Tiết {p.period} ({p.start})
-              </option>
-            ))}
-          </select>
+            invalid={Boolean(fieldErrors.start_period)}
+          />
           {renderFieldError("start_period")}
-        </label>
+        </div>
 
-        <label className="dash-field">
-          <span className="dash-label">Tiết kết thúc (1–12) *</span>
-          <select
-            className={`dash-select${fieldErrors.end_period ? " sp-input-error" : ""}`}
-            value={endPeriod}
-            onChange={(e) => {
-              setEndPeriod(Number(e.target.value));
+        <div className="dash-field">
+          <label className="dash-label" htmlFor="schedule-end">Tiết kết thúc (1–12)</label>
+          <KmaSelect
+            id="schedule-end"
+            ariaLabel="Tiết kết thúc (1–12)"
+            value={String(endPeriod)}
+            options={BACKEND_PERIOD_SLOTS.map((p) => ({ value: String(p.period), label: `Tiết ${p.period} (${p.end})` }))}
+            onChange={(value) => {
+              setEndPeriod(Number(value));
               clearFieldError("end_period");
               clearFieldError("start_period");
             }}
-            aria-invalid={Boolean(fieldErrors.end_period)}
-          >
-            {BACKEND_PERIOD_SLOTS.map((p) => (
-              <option key={p.period} value={p.period}>
-                Tiết {p.period} ({p.end})
-              </option>
-            ))}
-          </select>
+            invalid={Boolean(fieldErrors.end_period)}
+          />
           {renderFieldError("end_period")}
-        </label>
+        </div>
 
         <label className="dash-field">
-          <span className="dash-label">Hiệu lực từ *</span>
+          <span className="dash-label">Hiệu lực từ</span>
           <input
             type="date"
             className={`dash-input${fieldErrors.valid_from ? " sp-input-error" : ""}`}
@@ -352,7 +345,7 @@ export default function ScheduleEventForm({
         </label>
 
         <label className="dash-field">
-          <span className="dash-label">Hiệu lực đến *</span>
+          <span className="dash-label">Hiệu lực đến</span>
           <input
             type="date"
             className={`dash-input${fieldErrors.valid_to ? " sp-input-error" : ""}`}

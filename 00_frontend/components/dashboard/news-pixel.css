@@ -813,12 +813,35 @@
   font-weight: 600;
 }
 
+/* Dòng đang rê/chọn có nền vàng pha: chữ phụ ở bản tối chỉ đạt ~3.2:1, nên đổi sang chữ chính */
+.news-table-row:hover .news-td-date,
+.news-table-row:hover .news-td-source,
+.news-table-row.is-selected .news-td-date,
+.news-table-row.is-selected .news-td-source {
+  color: var(--text-main);
+}
+
+/* Tiêu đề tin khi rê chuột: đỏ trên nền tối chỉ đạt 2.2:1, nên giữ màu chữ chính + gạch chân */
+.news-stack .dash-news-title-btn:hover {
+  color: var(--text-main);
+}
+
 .news-table-actions {
   display: inline-flex;
   gap: 5px;
 }
 
-/* ---------------- Phân trang Tải thêm ---------------- */
+/* Chừa khoảng cho thanh đầu trang khi cuộn tới danh sách sau khi đổi trang. */
+.news-list-wrap {
+  scroll-margin-top: 100px;
+}
+
+.news-list-wrap:focus-visible {
+  outline: 3px solid var(--border-strong);
+  outline-offset: 2px;
+}
+
+/* ---------------- Phân trang ---------------- */
 .news-pagination {
   margin-top: 14px;
   display: flex;
@@ -1034,6 +1057,12 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+}
+
+.news-detail-link {
+  color: var(--text-main);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .news-detail-tabs {

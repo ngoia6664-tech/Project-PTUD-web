@@ -1,8 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Database, Menu, Moon, Sun } from "lucide-react";
+import { Database, LogOut, Menu, Moon, Sun } from "lucide-react";
 import { applyTheme, THEME_KEY } from "@/components/dashboard/ThemeToggle";
+import { clearAuthToken } from "@/lib/api";
 import type { AdminProfile } from "@/lib/mock/admin";
 
 /**
@@ -43,6 +44,12 @@ export default function AdminHeader({
       /* localStorage bị chặn vẫn đổi theme cho phiên hiện tại */
     }
     applyTheme(nextTheme);
+  }
+
+  // Giống nút Đăng xuất bên dashboard: xóa token rồi về trang đăng nhập
+  function handleLogout() {
+    clearAuthToken();
+    window.location.replace("/login");
   }
 
   return (
@@ -101,6 +108,16 @@ export default function AdminHeader({
             )}
           </div>
         </div>
+
+        <button
+          type="button"
+          className="admin-icon-btn"
+          onClick={handleLogout}
+          aria-label="Đăng xuất"
+          title="Đăng xuất"
+        >
+          <LogOut size={18} strokeWidth={2.4} aria-hidden="true" />
+        </button>
       </div>
     </header>
   );

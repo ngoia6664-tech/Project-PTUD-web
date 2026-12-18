@@ -16,6 +16,9 @@ interface KmaSelectProps<T extends string> {
   onChange: (value: T) => void;
   options: readonly KmaSelectOption<T>[];
   ariaLabel: string;
+  id?: string;
+  required?: boolean;
+  invalid?: boolean;
   className?: string;
   disabled?: boolean;
 }
@@ -28,7 +31,7 @@ function subscribeToMobile(onChange: () => void) {
 const getMobile = () => window.matchMedia("(max-width: 767px)").matches;
 
 export default function KmaSelect<T extends string>({
-  value, onChange, options, ariaLabel, className = "", disabled = false,
+  value, onChange, options, ariaLabel, id, required, invalid, className = "", disabled = false,
 }: KmaSelectProps<T>) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -71,7 +74,11 @@ export default function KmaSelect<T extends string>({
       case " ": choose(active); break;
       case "Escape": close(); break;
       case "Tab":
-        if (!isMobile) close();
+        if (!isMobile) {
+          // Để trình duyệt chuyển Tab từ nút chọn, không kéo tiêu điểm về sau đó.
+          triggerRef.current?.focus({ preventScroll: true });
+          close(false);
+        }
         return;
       default: return;
     }
@@ -153,8 +160,9 @@ export default function KmaSelect<T extends string>({
       onBlur={(event) => {
         if (!isMobile && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}>
-      <button ref={triggerRef} type="button" className="kma-select-trigger"
+      <button ref={triggerRef} id={id} type="button" className="kma-select-trigger"
         role="combobox" aria-label={ariaLabel} aria-haspopup="listbox"
+        aria-required={required} aria-invalid={invalid}
         aria-expanded={open} aria-controls={open ? listId : undefined}
         disabled={disabled || options.length === 0}
         onClick={() => open ? close() : show()}

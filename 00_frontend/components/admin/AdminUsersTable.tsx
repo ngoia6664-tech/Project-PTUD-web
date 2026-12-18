@@ -112,7 +112,7 @@ export default function AdminUsersTable({
                         —
                       </span>
                     ) : (
-                      <div className="admin-actions">
+                      <div className="admin-actions admin-user-actions">
                         {user.status === "pending" && (
                           <>
                             <button

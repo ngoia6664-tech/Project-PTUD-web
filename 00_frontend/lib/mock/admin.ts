@@ -66,16 +66,6 @@ export interface AdminNewsItem {
   isPinned: boolean;
 }
 
-// Cấu hình nguồn kéo tin tự động
-export interface NewsSourceConfig {
-  id: string;
-  name: string;
-  url: string;
-  intervalMinutes: number;
-  enabled: boolean;
-  lastSyncedAt: string;
-}
-
 // Buổi học chung do quản trị viên quản lý (/admin/schedule)
 export interface AdminScheduleEvent {
   id: string;
@@ -252,38 +242,6 @@ export const MOCK_ADMIN_NEWS_RESPONSE: AdminApiResponse<AdminNewsItem[]> = {
       category: "su-kien",
       isVisible: true,
       isPinned: false,
-    },
-  ],
-};
-
-export const MOCK_NEWS_SOURCES_RESPONSE: AdminApiResponse<NewsSourceConfig[]> = {
-  success: true,
-  fetchedAt: "2026-11-22T07:50:00+07:00",
-  meta: { total: 3 },
-  data: [
-    {
-      id: "src_01",
-      name: "Cổng thông tin Đào tạo KMA",
-      url: "https://actvn.edu.vn/dao-tao/rss",
-      intervalMinutes: 60,
-      enabled: true,
-      lastSyncedAt: "2026-11-22T07:30:00+07:00",
-    },
-    {
-      id: "src_02",
-      name: "Phòng Công tác Sinh viên & Học bổng",
-      url: "https://actvn.edu.vn/ctsv/feed",
-      intervalMinutes: 120,
-      enabled: true,
-      lastSyncedAt: "2026-11-22T07:30:00+07:00",
-    },
-    {
-      id: "src_03",
-      name: "Đoàn Thanh niên & CLB Học thuật",
-      url: "https://actvn.edu.vn/doan-hoi/news",
-      intervalMinutes: 180,
-      enabled: false,
-      lastSyncedAt: "2026-11-21T18:00:00+07:00",
     },
   ],
 };

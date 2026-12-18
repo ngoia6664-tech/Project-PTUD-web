@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { AlertCircle, Search, Users } from "lucide-react";
 import AdminUsersTable from "@/components/admin/AdminUsersTable";
 import AdminPageHead from "@/components/admin/AdminPageHead";
@@ -49,6 +50,8 @@ const DEBOUNCE_MS = 300;
 const RELOAD_ON_STATUSES = new Set([403, 404, 409]);
 
 export default function AdminUsersPage() {
+  const router = useRouter();
+  const pathname = usePathname();
   const { demoMode, retryDemo } = useDemoState();
 
   const [queryReady, setQueryReady] = useState(false);
@@ -68,6 +71,7 @@ export default function AdminUsersPage() {
   const busyIdsRef = useRef<Set<number>>(new Set());
 
   const [rejectTarget, setRejectTarget] = useState<AdminUser | null>(null);
+  const [lockTarget, setLockTarget] = useState<AdminUser | null>(null);
   const [feedback, setFeedback] = useState<FeedbackBanner | null>(null);
 
   const debounceTimerRef = useRef<number | null>(null);
@@ -176,6 +180,7 @@ export default function AdminUsersPage() {
     setDebouncedQuery("");
     setRoleFilter("all");
     setStatusFilter("all");
+    router.replace(pathname, { scroll: false });
   }
 
   function markBusy(id: number, busy: boolean) {
@@ -375,7 +380,7 @@ export default function AdminUsersPage() {
                 handleStatusAction(user, "active", "Đã duyệt")
               }
               onReject={(user) => setRejectTarget(user)}
-              onLock={(user) => handleStatusAction(user, "locked", "Đã khóa")}
+              onLock={setLockTarget}
               onUnlock={(user) =>
                 handleStatusAction(user, "active", "Đã mở khóa")
               }
@@ -386,6 +391,20 @@ export default function AdminUsersPage() {
           )}
         </>
       )}
+
+      <AdminConfirm
+        open={lockTarget !== null}
+        title="Khóa tài khoản?"
+        message={lockTarget && <p>{lockTarget.full_name} ({lockTarget.email})</p>}
+        confirmLabel="Khóa"
+        busy={lockTarget !== null && busyUserIds.has(lockTarget.id)}
+        onConfirm={async () => {
+          if (!lockTarget) return;
+          await handleStatusAction(lockTarget, "locked", "Đã khóa");
+          setLockTarget(null);
+        }}
+        onClose={() => setLockTarget(null)}
+      />
 
       <AdminConfirm
         open={rejectTarget !== null}

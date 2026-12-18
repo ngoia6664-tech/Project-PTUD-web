@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FoxyReactDetail } from "@/lib/foxyReact";
-import { FOXY_GREETING, foxyReply, type FoxyAnswer } from "@/lib/foxyChat";
+import FoxyChatPanel, { type ChatRole } from "./FoxyChatPanel";
 import manifestJson from "@/lib/foxy-manifest.json";
 import "./foxy.css";
 
@@ -35,22 +34,14 @@ const DEFAULT_MSG: Record<FoxyReactDetail["kind"], string> = {
   error: "Hmm, có lỗi rồi.",
   welcome: "Chào mừng quay lại!",
 };
-interface ChatMsg {
-  id: number;
-  role: "user" | "foxy";
-  text: string;
-  shown: number; // số ký tự đã hiện (Foxy gõ dần)
-  links?: FoxyAnswer["links"];
-}
+const STUDENT_SUGGESTIONS = ["Lịch thi mới nhất?", "Tuần này tôi học gì?", "Còn thiếu bao nhiêu tín chỉ?"];
 
 export default function FoxyMascot({
-  greeting = FOXY_GREETING,
-  reply = foxyReply,
-  placeholder = "Hỏi Foxy về lịch học, GPA, tài liệu…",
+  role = "student",
+  suggestions = STUDENT_SUGGESTIONS,
 }: {
-  greeting?: FoxyAnswer;
-  reply?: (input: string) => FoxyAnswer;
-  placeholder?: string;
+  role?: ChatRole;
+  suggestions?: string[];
 } = {}) {
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -77,13 +68,14 @@ export default function FoxyMascot({
   const [typing, setTyping] = useState(false);
   const [busy, setBusy] = useState(false); // Foxy đang suy nghĩ hoặc đang gõ trả lời
   const [thinking, setThinking] = useState(false);
-  const [draft, setDraft] = useState("");
-  const [messages, setMessages] = useState<ChatMsg[]>([]);
-  const logRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const idRef = useRef(0);
   const [asleep, setAsleep] = useState(false);
+  // Panel chat báo trạng thái để Foxy đổi tư thế (gõ code khi đang chat)
+  const onActivity = useCallback((s: { typing: boolean; busy: boolean; thinking: boolean }) => {
+    setTyping(s.typing);
+    setBusy(s.busy);
+    setThinking(s.thinking);
+    if (s.busy) setAsleep(false);
+  }, []);
   const [react, setReact] = useState<(FoxyReactDetail & { id: number }) | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -125,51 +117,6 @@ export default function FoxyMascot({
     setTyping(false);
     btnRef.current?.focus();
   }, []);
-
-  // Lời chào đầu tiên khi mở panel lần đầu; dọn timer khi rời trang
-  useEffect(() => {
-    if (open && messages.length === 0) {
-      const g = greeting;
-      setMessages([{ id: ++idRef.current, role: "foxy", text: g.text, shown: g.text.length, links: g.links }]);
-    }
-    if (open) setTimeout(() => inputRef.current?.focus(), 0);
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-  useEffect(() => {
-    const el = logRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [messages, thinking]);
-
-  const send = useCallback((raw: string) => {
-    const text = raw.trim();
-    if (!text || busy) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setMessages((m) => [...m, { id: ++idRef.current, role: "user", text, shown: text.length }]);
-    setDraft("");
-    setTyping(false);
-    setBusy(true);
-    setThinking(true);
-    setAsleep(false);
-    // Foxy "suy nghĩ" một nhịp rồi mới trả lời; câu dài thì nghĩ lâu hơn một chút
-    const wait = reduced ? 250 : 650 + Math.min(text.length * 18, 600) + Math.random() * 450;
-    timers.current.push(setTimeout(() => {
-      const ans = reply(text);
-      const id = ++idRef.current;
-      setThinking(false);
-      setMessages((m) => [...m, { id, role: "foxy", text: ans.text, shown: reduced ? ans.text.length : 0, links: ans.links }]);
-      if (reduced) { setBusy(false); return; }
-      let n = 0;
-      const step = ans.text.length > 140 ? 3 : 2;
-      const tick = () => {
-        n = Math.min(ans.text.length, n + step);
-        setMessages((m) => m.map((x) => (x.id === id ? { ...x, shown: n } : x)));
-        if (n >= ans.text.length) { setBusy(false); setTimeout(() => inputRef.current?.focus(), 0); return; }
-        timers.current.push(setTimeout(tick, 26));
-      };
-      timers.current.push(setTimeout(tick, 120));
-    }, wait));
-  }, [busy, reply]);
-
 
   // Đếm 60s không tương tác thì ngủ; mọi tương tác thì đánh thức
   useEffect(() => {
@@ -357,75 +304,7 @@ export default function FoxyMascot({
 
   return (
     <div className={`foxy-root${collapsed && !open ? " is-collapsed" : ""}`}>
-      {open && (
-        <div id="foxy-chat-panel" className="foxy-panel" role="dialog" aria-label="Trò chuyện với Foxy">
-          <div className="foxy-head">
-            <span className="foxy-avatar" aria-hidden="true" />
-            <span className="foxy-head-text">
-              <b>Foxy</b>
-              <small>{thinking ? "đang suy nghĩ…" : busy ? "đang trả lời…" : "trợ lý KMA Overall"}</small>
-            </span>
-            <button type="button" className="foxy-close" onClick={close} aria-label="Đóng trò chuyện">×</button>
-          </div>
-          <div className="foxy-log" ref={logRef} role="log" aria-live="polite" aria-relevant="additions">
-            {messages.map((m) => {
-              const done = m.shown >= m.text.length;
-              return (
-                <div key={m.id} className={`foxy-row foxy-row-${m.role}`}>
-                  {m.role === "foxy" && <span className="foxy-avatar foxy-avatar-sm" aria-hidden="true" />}
-                  <div className="foxy-line">
-                    <p className="foxy-text">
-                      <span className="foxy-sr">{done ? m.text : ""}</span>
-                      <span aria-hidden={m.role === "foxy" && !done ? "true" : undefined}>{m.text.slice(0, m.shown)}</span>
-                      {!done && <i className="foxy-caret" aria-hidden="true" />}
-                    </p>
-                    {done && m.links && (
-                      <div className="foxy-actions">
-                        {m.links.map((l) => (
-                          <Link key={l.href} href={l.href} className="foxy-action" onClick={close}>
-                            {l.label}
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-            {thinking && (
-              <div className="foxy-row foxy-row-foxy" aria-hidden="true">
-                <span className="foxy-avatar foxy-avatar-sm" />
-                <div className="foxy-line foxy-thinking"><i /><i /><i /></div>
-              </div>
-            )}
-          </div>
-          <form
-            className="foxy-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              send(draft);
-            }}
-          >
-            <input
-              ref={inputRef}
-              className="foxy-input"
-              type="text"
-              placeholder={busy ? "Foxy đang trả lời…" : placeholder}
-              aria-label="Câu hỏi cho Foxy"
-              value={draft}
-              maxLength={300}
-              disabled={busy}
-              onChange={(e) => {
-                setDraft(e.target.value);
-                setTyping(e.target.value.length > 0);
-              }}
-            />
-            <button type="submit" className="foxy-send" disabled={busy || !draft.trim()} aria-label="Gửi">
-              Gửi
-            </button>
-          </form>
-        </div>
-      )}
+      {open && <FoxyChatPanel role={role} suggestions={suggestions} onClose={close} onActivity={onActivity} />}
       {react && (
         <div key={react.id} className={`foxy-bubble foxy-bubble-${react.kind}`} role="status" aria-live="polite">
           <span className="foxy-bubble-icon" aria-hidden="true">

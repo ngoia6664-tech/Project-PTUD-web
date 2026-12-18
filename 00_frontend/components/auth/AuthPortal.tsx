@@ -16,12 +16,20 @@ import {
   EyeOff,
   Lock,
   Mail,
+  UserRound,
   Volume2,
   VolumeX,
 } from "lucide-react";
 import AuthLegalModals, { type AuthModalKind } from "@/components/auth/AuthLegalModals";
-import GoogleGlyph from "@/components/auth/GoogleGlyph";
 import { ApiError, apiFetch, clearAuthToken, setAuthToken } from "@/lib/api";
+import {
+  formatQldtError,
+  isStudentCodePrefix,
+  isValidStudentCode,
+  loginWithQldt,
+  normalizeStudentCode,
+  saveQldtSyncWarning,
+} from "@/lib/qldtAuthApi";
 import "./auth.css";
 import "./auth-portal.css";
 
@@ -81,6 +89,10 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
   const [soundEnabled, setSoundEnabled] = useState(true);
 
   // Login state
+  const [useQldtLogin, setUseQldtLogin] = useState(true);
+  const [loginStudentCode, setLoginStudentCode] = useState("");
+  const [studentCodeTouched, setStudentCodeTouched] = useState(false);
+  const [studentCodeError, setStudentCodeError] = useState("");
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [showLoginPass, setShowLoginPass] = useState(false);
@@ -216,6 +228,8 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
     isActiveRef.current = true;
     const resetAll = () => {
       setLoginPassword("");
+      setStudentCodeError("");
+      setStudentCodeTouched(false);
       setShowLoginPass(false);
       setCapsLockOn(false);
       setLoginFeedback(null);
@@ -338,82 +352,188 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
     later(go, 1060); // khung búng của clip snap ≈ 480ms sau khi Foxy bắt đầu: starburst + sóng + vỡ trang cùng lúc, không hit-stop
   }
 
+  function handleLoginStudentCodeChange(raw: string) {
+    const normalized = normalizeStudentCode(raw);
+    setLoginStudentCode(normalized);
+    if (loginFeedback) setLoginFeedback(null);
+    if (!normalized) {
+      setStudentCodeError("");
+      return;
+    }
+    if (
+      !isStudentCodePrefix(normalized) ||
+      normalized.length >= 8 ||
+      studentCodeTouched
+    ) {
+      setStudentCodeError(
+        isValidStudentCode(normalized)
+          ? ""
+          : "Mã sinh viên gồm 2 chữ cái viết hoa và 6 chữ số (VD: CT090304).",
+      );
+    } else {
+      setStudentCodeError("");
+    }
+  }
+
+  function handleLoginStudentCodeBlur() {
+    setStudentCodeTouched(true);
+    if (loginStudentCode && !isValidStudentCode(loginStudentCode)) {
+      setStudentCodeError(
+        "Mã sinh viên gồm 2 chữ cái viết hoa và 6 chữ số (VD: CT090304).",
+      );
+    }
+  }
+
   async function handleLoginSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (submittingLogin || phase !== "idle") return;
     setLoginFeedback(null);
 
-    const cleanEmail = loginEmail.trim();
-    if (!cleanEmail) {
-      setLoginFeedback({ type: "error", text: "Vui lòng nhập email đăng nhập." });
-      triggerShake();
-      return;
-    }
-    if (!EMAIL_PATTERN.test(cleanEmail)) {
-      setLoginFeedback({ type: "error", text: "Địa chỉ email chưa đúng định dạng." });
-      triggerShake();
-      return;
-    }
-    if (!loginPassword) {
-      setLoginFeedback({ type: "error", text: "Vui lòng nhập mật khẩu." });
-      triggerShake();
-      return;
-    }
+    let token = "";
+    let shouldSaveSyncWarning = false;
+    let conflicts = 0;
 
-    setSubmittingLogin(true);
-    setPhase("verifying");
-    try {
-      const data = await apiFetch<LoginResponse>("/auth/login", {
-        method: "POST",
-        body: { email: cleanEmail, password: loginPassword },
-        skipAuth: true,
-        redirectOn401: false,
-      });
+    if (useQldtLogin) {
+      const cleanCode = normalizeStudentCode(loginStudentCode);
+      setLoginStudentCode(cleanCode);
+      setStudentCodeTouched(true);
 
-      if (!isActiveRef.current) return;
-      if (!data?.token) {
-        setLoginFeedback({ type: "error", text: "Phản hồi đăng nhập từ máy chủ không hợp lệ." });
+      if (!cleanCode) {
+        setStudentCodeError("Vui lòng nhập mã sinh viên.");
+        triggerShake();
+        return;
+      }
+      if (!isValidStudentCode(cleanCode)) {
+        setStudentCodeError(
+          "Mã sinh viên gồm 2 chữ cái viết hoa và 6 chữ số (VD: CT090304).",
+        );
+        triggerShake();
+        return;
+      }
+      setStudentCodeError("");
+
+      if (!loginPassword) {
+        setLoginFeedback({ type: "error", text: "Vui lòng nhập mật khẩu qldt." });
+        triggerShake();
+        return;
+      }
+
+      // Lưu tạm vào biến cục bộ và xóa ngay mật khẩu khỏi React state
+      const passwordToSend = loginPassword;
+      setLoginPassword("");
+
+      setSubmittingLogin(true);
+      setPhase("verifying");
+      try {
+        const data = await loginWithQldt(cleanCode, passwordToSend);
+        if (!isActiveRef.current) return;
+        if (!data?.token) {
+          setLoginFeedback({
+            type: "error",
+            text: "Phản hồi đăng nhập từ máy chủ không hợp lệ.",
+          });
+          setSubmittingLogin(false);
+          setPhase("idle");
+          triggerShake();
+          return;
+        }
+        token = data.token;
+        shouldSaveSyncWarning = data.sync?.ok === false;
+        conflicts = data.counts?.manualConflicts ?? 0;
+      } catch (err) {
+        if (!isActiveRef.current) return;
+        setLoginFeedback({ type: "error", text: formatQldtError(err) });
         setSubmittingLogin(false);
         setPhase("idle");
         triggerShake();
         return;
       }
+    } else {
+      const cleanEmail = loginEmail.trim();
+      if (!cleanEmail) {
+        setLoginFeedback({ type: "error", text: "Vui lòng nhập email đăng nhập." });
+        triggerShake();
+        return;
+      }
+      if (!EMAIL_PATTERN.test(cleanEmail)) {
+        setLoginFeedback({ type: "error", text: "Địa chỉ email chưa đúng định dạng." });
+        triggerShake();
+        return;
+      }
+      if (!loginPassword) {
+        setLoginFeedback({ type: "error", text: "Vui lòng nhập mật khẩu." });
+        triggerShake();
+        return;
+      }
 
-      setAuthToken(data.token);
-
-      let targetPath = "/dashboard";
+      setSubmittingLogin(true);
+      setPhase("verifying");
       try {
-        const me = await apiFetch<AuthMeResponse>("/auth/me", {
-          method: "GET",
+        const data = await apiFetch<LoginResponse>("/auth/login", {
+          method: "POST",
+          body: { email: cleanEmail, password: loginPassword },
+          skipAuth: true,
           redirectOn401: false,
         });
+
         if (!isActiveRef.current) return;
-        if (!me || me.ok === false || !me.user || typeof me.user.role !== "string") {
-          throw new Error("Invalid auth/me response");
+        if (!data?.token) {
+          setLoginFeedback({
+            type: "error",
+            text: "Phản hồi đăng nhập từ máy chủ không hợp lệ.",
+          });
+          setSubmittingLogin(false);
+          setPhase("idle");
+          triggerShake();
+          return;
         }
-        targetPath = me.user.role === "admin" ? "/admin" : "/dashboard";
-      } catch {
+        token = data.token;
+      } catch (err) {
         if (!isActiveRef.current) return;
-        clearAuthToken();
-        setLoginFeedback({
-          type: "error",
-          text: "Không lấy được thông tin tài khoản",
-        });
+        const msg =
+          err instanceof ApiError
+            ? err.message
+            : "Đăng nhập thất bại. Vui lòng thử lại.";
+        setLoginFeedback({ type: "error", text: msg });
         setSubmittingLogin(false);
         setPhase("idle");
         triggerShake();
         return;
       }
+    }
 
-      runSuccessSequence(false, targetPath);
-    } catch (err) {
+    setAuthToken(token);
+    if (shouldSaveSyncWarning) {
+      saveQldtSyncWarning();
+    } else if (conflicts > 0) {
+      saveQldtSyncWarning(`Có ${conflicts} buổi nhập tay trùng với lịch trường, hãy sửa hoặc xóa ở trang Lịch học.`);
+    }
+
+    let targetPath = "/dashboard";
+    try {
+      const me = await apiFetch<AuthMeResponse>("/auth/me", {
+        method: "GET",
+        redirectOn401: false,
+      });
       if (!isActiveRef.current) return;
-      const msg = err instanceof ApiError ? err.message : "Đăng nhập thất bại. Vui lòng thử lại.";
-      setLoginFeedback({ type: "error", text: msg });
+      if (!me || me.ok === false || !me.user || typeof me.user.role !== "string") {
+        throw new Error("Invalid auth/me response");
+      }
+      targetPath = me.user.role === "admin" ? "/admin" : "/dashboard";
+    } catch {
+      if (!isActiveRef.current) return;
+      clearAuthToken();
+      setLoginFeedback({
+        type: "error",
+        text: "Không lấy được thông tin tài khoản",
+      });
       setSubmittingLogin(false);
       setPhase("idle");
       triggerShake();
+      return;
     }
+
+    runSuccessSequence(false, targetPath);
   }
 
   function goRegStep(nextStep: 1 | 2) {
@@ -640,7 +760,11 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
 
               <div className="kma-portal-tabs-wrap">
                 <AuthFoxy glanceKey={glanceKey} snapKey={snapKey} />
-                <div className="kma-portal-tabs" data-mode={mode} role="tablist">
+                <div
+                  className="kma-portal-tabs"
+                  data-mode={mode}
+                  role="tablist"
+                >
                   <button
                     type="button"
                     className={`kma-portal-tab ${mode === "login" ? "is-active" : ""}`}
@@ -676,35 +800,94 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                       </div>
                     )}
 
-                    <div className="kma-portal-field">
-                      <label htmlFor="kp-login-email">Email sinh viên</label>
-                      <div className="kma-portal-input-box">
-                        <Mail size={16} className="kma-portal-ico" aria-hidden="true" />
-                        <input
-                          id="kp-login-email"
-                          type="email"
-                          className="kma-portal-input"
-                          placeholder="VD: at180324@actvn.edu.vn"
-                          autoComplete="email"
-                          value={loginEmail}
-                          onChange={(e) => {
-                            setLoginEmail(e.target.value);
-                            if (loginFeedback) setLoginFeedback(null);
-                          }}
-                          disabled={submittingLogin || phase !== "idle"}
-                        />
+                    <label className="kma-portal-qldt-toggle" htmlFor="kp-login-qldt">
+                      <input
+                        id="kp-login-qldt"
+                        type="checkbox"
+                        checked={useQldtLogin}
+                        onChange={(e) => {
+                          setUseQldtLogin(e.target.checked);
+                          setLoginFeedback(null);
+                          setStudentCodeError("");
+                          setStudentCodeTouched(false);
+                          setLoginPassword("");
+                        }}
+                        disabled={submittingLogin || phase !== "idle"}
+                      />
+                      <span>Đăng nhập bằng tài khoản trường (qldt)</span>
+                    </label>
+
+                    {useQldtLogin ? (
+                      <div className="kma-portal-field">
+                        <label htmlFor="kp-login-student-code">Mã sinh viên</label>
+                        <div className="kma-portal-input-box">
+                          <UserRound size={16} className="kma-portal-ico" aria-hidden="true" />
+                          <input
+                            id="kp-login-student-code"
+                            type="text"
+                            className={`kma-portal-input ${studentCodeError ? "kma-portal-input--error" : ""}`}
+                            placeholder="VD: CT090304"
+                            autoComplete="username"
+                            autoCapitalize="characters"
+                            spellCheck={false}
+                            value={loginStudentCode}
+                            onChange={(e) => handleLoginStudentCodeChange(e.target.value)}
+                            onBlur={handleLoginStudentCodeBlur}
+                            aria-invalid={Boolean(studentCodeError)}
+                            aria-describedby={
+                              studentCodeError ? "kp-login-student-code-err" : undefined
+                            }
+                            disabled={submittingLogin || phase !== "idle"}
+                          />
+                        </div>
+                        {studentCodeError && (
+                          <span
+                            id="kp-login-student-code-err"
+                            className="kma-portal-field-error"
+                            role="alert"
+                          >
+                            <AlertCircle size={13} aria-hidden="true" />
+                            <span>{studentCodeError}</span>
+                          </span>
+                        )}
                       </div>
-                    </div>
+                    ) : (
+                      <div className="kma-portal-field">
+                        <label htmlFor="kp-login-email">Email sinh viên</label>
+                        <div className="kma-portal-input-box">
+                          <Mail size={16} className="kma-portal-ico" aria-hidden="true" />
+                          <input
+                            id="kp-login-email"
+                            type="email"
+                            className="kma-portal-input"
+                            placeholder="VD: at180324@actvn.edu.vn"
+                            autoComplete="email"
+                            value={loginEmail}
+                            onChange={(e) => {
+                              setLoginEmail(e.target.value);
+                              if (loginFeedback) setLoginFeedback(null);
+                            }}
+                            disabled={submittingLogin || phase !== "idle"}
+                          />
+                        </div>
+                      </div>
+                    )}
 
                     <div className="kma-portal-field">
-                      <label htmlFor="kp-login-pass">Mật khẩu</label>
+                      <label htmlFor="kp-login-pass">
+                        {useQldtLogin ? "Mật khẩu qldt" : "Mật khẩu"}
+                      </label>
                       <div className="kma-portal-input-box">
                         <Lock size={16} className="kma-portal-ico" aria-hidden="true" />
                         <input
                           id="kp-login-pass"
                           type={showLoginPass ? "text" : "password"}
                           className="kma-portal-input kma-portal-input--eye"
-                          placeholder="Nhập mật khẩu của bạn"
+                          placeholder={
+                            useQldtLogin
+                              ? "Nhập mật khẩu cổng qldt"
+                              : "Nhập mật khẩu của bạn"
+                          }
                           autoComplete="current-password"
                           value={loginPassword}
                           onChange={(e) => {
@@ -727,6 +910,11 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                           {showLoginPass ? <EyeOff size={16} /> : <Eye size={16} />}
                         </button>
                       </div>
+                      {useQldtLogin && (
+                        <span className="kma-portal-field-hint">
+                          Mật khẩu chỉ dùng để đăng nhập qldt, KMA Overall không lưu mật khẩu.
+                        </span>
+                      )}
                       {capsLockOn && (
                         <span className="kma-portal-caps">
                           <AlertCircle size={13} /> Phím Caps Lock đang bật.
@@ -754,36 +942,27 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                       </button>
                     </div>
 
+                    {submittingLogin && useQldtLogin && phase === "verifying" && (
+                      <div className="kma-portal-sync-status" role="status">
+                        Đang đồng bộ dữ liệu từ trường, khoảng vài chục giây…
+                      </div>
+                    )}
+
                     <button type="submit" className="kma-portal-btn" disabled={submittingLogin || phase !== "idle"}>
                       <span className="kma-portal-btn-inner">
                         {phase === "idle"
                           ? "Đăng nhập"
                           : phase === "verifying"
-                            ? "ĐANG XÁC THỰC…"
+                            ? useQldtLogin
+                              ? "Đang đồng bộ…"
+                              : "ĐANG XÁC THỰC…"
                             : "Đã xác thực ✓"}
                       </span>
                     </button>
                   </div>
 
-                  <div className="kma-portal-or">hoặc</div>
-
-                  <button
-                    type="button"
-                    className="kma-portal-google"
-                    onClick={() =>
-                      setLoginFeedback({
-                        type: "error",
-                        text: "Đăng nhập bằng Google hiện chưa được hỗ trợ. Vui lòng dùng email và mật khẩu.",
-                      })
-                    }
-                    disabled={submittingLogin || phase !== "idle"}
-                  >
-                    <GoogleGlyph />
-                    <span>Tiếp tục với Google</span>
-                  </button>
-
                   <p className="kma-portal-switch">
-                    Bạn chưa có tài khoản?{" "}
+                    Chưa có tài khoản?{" "}
                     <button type="button" className="kma-portal-link" onClick={() => switchMode("register")}>
                       Đăng ký ngay
                     </button>

@@ -1,106 +1,173 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Search, X } from "lucide-react";
 import { StudyPageHeader } from "@/components/dashboard/StudyTabs";
 import CurriculumProgress from "@/components/dashboard/CurriculumProgress";
-import CurriculumSemesterList from "@/components/dashboard/CurriculumSemesterList";
+import CurriculumBlockList from "@/components/dashboard/CurriculumBlockList";
+import QldtImportPanel from "@/components/dashboard/QldtImportPanel";
 import ScrollTopButton from "@/components/ui/ScrollTopButton";
 import KmaSelect from "@/components/ui/KmaSelect";
-import {
-  DataSkeleton,
-  EmptyState,
-  ErrorState,
-} from "@/components/ui/DataStates";
-import { useDemoState } from "@/components/ui/useDemoState";
+import { DataSkeleton, EmptyState, ErrorState } from "@/components/ui/DataStates";
+import { apiFetch } from "@/lib/api";
+import { fetchCurriculum, importCurriculum, type CurriculumData } from "@/lib/curriculumApi";
+import { MAJORS, getCohortsOf, isValidCohort, majorOf, suggestCohort } from "@/lib/cohorts";
 import "@/components/dashboard/study-pixel.css";
 import "@/components/dashboard/curriculum-pixel.css";
-import {
-  MOCK_CURRICULUM_RESPONSE,
-  MOCK_USER_RESPONSE,
-  type CourseStatus,
-} from "@/lib/mock/dashboard";
 
-/**
- * Trang Chương trình đào tạo (/dashboard/curriculum) theo Neo-brutalism:
- * - Thanh 3 tab con StudyTabs ở đầu trang (không lặp chỉ số tín chỉ trên header).
- * - Dải vàng StudyBanner (CurriculumProgress) với thanh tiến độ chia 3 đoạn.
- * - Khối bộ lọc gọn viền dày (tìm kiếm + chip kỳ & trạng thái; KmaSelect trên điện thoại).
- * - Thẻ học kỳ có trạng thái + chip "BẠN Ở ĐÂY", mặc định chỉ mở kỳ hiện tại.
- */
-
-type StatusFilter = "all" | CourseStatus;
-
+type StatusFilter = "all" | "completed" | "pending";
 const FILTERS: { value: StatusFilter; label: string }[] = [
-  { value: "all", label: "Tất cả trạng thái" },
-  { value: "da-hoc", label: "Đã học" },
-  { value: "dang-hoc", label: "Đang học" },
-  { value: "chua-hoc", label: "Chưa học" },
+  { value: "all", label: "Tất cả" },
+  { value: "completed", label: "Hoàn thành" },
+  { value: "pending", label: "Chưa hoàn thành" },
 ];
 
 export default function DashboardCurriculumPage() {
-  const { demoMode, retryDemo } = useDemoState();
+  const [data, setData] = useState<CurriculumData>({ courses: [], summary: null });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadTick, setReloadTick] = useState(0);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [semesterFilter, setSemesterFilter] = useState<number | "all">("all");
   const [query, setQuery] = useState("");
+  const [studentCode, setStudentCode] = useState("");
+  // null = người dùng chưa chọn, dùng khóa đã lưu hoặc gợi ý.
+  const [cohortEdit, setCohortEdit] = useState<string | null>(null);
+  const [majorEdit, setMajorEdit] = useState<string | null>(null);
 
-  const allCourses = MOCK_CURRICULUM_RESPONSE.data;
-  const user = MOCK_USER_RESPONSE.data;
-  const semesters = Array.from(new Set(allCourses.map((c) => c.semester))).sort(
-    (a, b) => a - b,
-  );
+  // Lấy mã sinh viên chỉ để gợi ý khóa; lỗi thì bỏ qua, người dùng tự nhập.
+  useEffect(() => {
+    let active = true;
+    apiFetch<{ user?: { student_code?: string } }>("/auth/me", { method: "GET" })
+      .then((res) => { if (active) setStudentCode(res?.user?.student_code ?? ""); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
-  const keyword = query.trim().toLowerCase();
-  const filteredCourses = allCourses.filter((c) => {
-    if (statusFilter !== "all" && c.status !== statusFilter) return false;
-    if (semesterFilter !== "all" && c.semester !== semesterFilter) return false;
-    if (!keyword) return true;
-    return (
-      c.code.toLowerCase().includes(keyword) ||
-      c.name.toLowerCase().includes(keyword)
-    );
-  });
+  useEffect(() => {
+    let active = true;
+    fetchCurriculum().then((result) => {
+      if (!active) return;
+      setData(result);
+      setError("");
+      setLoading(false);
+    }).catch((err: unknown) => {
+      if (!active) return;
+      setError(err instanceof Error ? err.message : "Không thể tải chương trình đào tạo.");
+      setLoading(false);
+    });
+    return () => { active = false; };
+  }, [reloadTick]);
 
-  function resetAll() {
-    setStatusFilter("all");
-    setSemesterFilter("all");
-    setQuery("");
-    retryDemo();
+  function reload() {
+    setLoading(true);
+    setError("");
+    setReloadTick((tick) => tick + 1);
   }
+
+  const keyword = query.trim().toLocaleLowerCase("vi");
+  const filteredCourses = data.courses.filter((course) => {
+    if (statusFilter === "completed" && !course.completed) return false;
+    if (statusFilter === "pending" && course.completed) return false;
+    return `${course.code} ${course.name}`.toLocaleLowerCase("vi").includes(keyword);
+  });
+  const hasData = data.courses.length > 0;
+
+  // Ưu tiên: người dùng đã sửa > khóa đã lưu > gợi ý từ mã sinh viên.
+  const savedCohort = data.courses[0]?.cohort ?? "";
+  const suggested = suggestCohort(studentCode);
+  const cohort = cohortEdit ?? (savedCohort || suggested);
+  const cohortValid = isValidCohort(cohort);
+  const major = majorEdit ?? majorOf(cohort);
+  const showSuggestHint = cohortEdit === null && !savedCohort && suggested !== "";
 
   return (
     <>
       <main className="dash-main pg-study pg-study--curriculum">
         <div className="dash-stack">
-          <StudyPageHeader
-            as="h1"
-            subtitle={`Ngành ${user.majorName} · ${user.cohort}`}
-          />
-
-          {demoMode === "loading" ? (
-            <DataSkeleton variant="table" count={5} />
-          ) : demoMode === "error" ? (
-            <ErrorState
-              title="Không thể tải chương trình đào tạo"
-              message="Chưa thể đồng bộ khung chương trình của ngành. Vui lòng thử lại."
-              onRetry={retryDemo}
-            />
-          ) : demoMode === "empty" ? (
-            <EmptyState
-              title="Chưa có dữ liệu chương trình học"
-              description="Không có học phần nào được tìm thấy cho khóa đào tạo hiện tại."
-              actionLabel="Tải lại khung chuẩn"
-              onAction={resetAll}
-            />
+          <StudyPageHeader as="h1" subtitle="Khung chương trình đã nhập từ qldt" />
+          {hasData && (
+            <div className="curr-import-actions">
+              <button
+                type="button"
+                className="curr-secondary-btn"
+                disabled={importing}
+                aria-expanded={importOpen}
+                aria-controls="curr-import-content"
+                onClick={() => setImportOpen((open) => !open)}
+              >
+                {importOpen ? "Thu gọn nhập liệu" : "Nhập lại"}
+              </button>
+            </div>
+          )}
+          {/* Giữ panel sau lần nhập thành công để sinh viên đọc được kết quả nhập. */}
+          {(importOpen || (!loading && !error && !hasData)) && (
+            <div id="curr-import-content">
+              <QldtImportPanel
+                title="Nhập chương trình từ qldt"
+                prefix="curr"
+                instructions={[
+                  "1. Mở trang Chương trình đào tạo trên qldt",
+                  "2. Ctrl+A, Ctrl+C",
+                  "3. Dán vào đây, bấm Nhập",
+                ]}
+                onImport={(content) => importCurriculum(content, cohort)}
+                submitDisabled={!cohortValid}
+                extraFields={
+                  <div className="curr-cohort-field">
+                    <span className="curr-import-label">Ngành và khóa của bạn</span>
+                    <div className="curr-cohort-row">
+                      <KmaSelect
+                        ariaLabel="Ngành"
+                        value={major}
+                        onChange={(value) => {
+                          setMajorEdit(value);
+                          setCohortEdit(""); // đổi ngành thì bỏ khóa cũ
+                        }}
+                        options={MAJORS.map((item) => ({ value: item.code, label: `${item.code} - ${item.label}` }))}
+                      />
+                      <KmaSelect
+                        ariaLabel="Khóa"
+                        value={cohort}
+                        onChange={setCohortEdit}
+                        options={getCohortsOf(major).map((item) => ({ value: item, label: item }))}
+                      />
+                    </div>
+                    <small id="curr-cohort-hint">
+                      Chọn ngành rồi chọn khóa của bạn.{" "}
+                      {showSuggestHint && `Gợi ý từ mã sinh viên ${studentCode.trim().slice(0, 4)}: ${suggested}. Sửa nếu chưa đúng.`}
+                    </small>
+                  </div>
+                }
+                onBusyChange={setImporting}
+                onImported={() => {
+                  setImportOpen(true);
+                  reload();
+                }}
+              />
+            </div>
+          )}
+          {loading ? <DataSkeleton variant="table" count={5} /> : error ? (
+            <ErrorState title="Không thể tải chương trình đào tạo" message={error} onRetry={reload} />
+          ) : !hasData ? (
+            <EmptyState title="Chưa có dữ liệu chương trình học" description="Sao chép chương trình đào tạo của bạn trên qldt rồi nhập vào ô phía trên." />
           ) : (
             <>
-              <CurriculumProgress courses={allCourses} />
-
-              {/* Khối bộ lọc gọn viền dày: tìm kiếm + kỳ học + trạng thái */}
-              <section
-                className="curr-filter-box"
-                aria-label="Bộ lọc chương trình đào tạo"
-              >
+              <p className="curr-cohort-chip">Khóa {savedCohort}</p>
+              {data.summary && <CurriculumProgress summary={data.summary} />}
+              <p className="curr-completion-note">
+                {data.summary && data.summary.completedCourses > 0 ? (
+                  <>Hoàn thành = môn có trong bảng điểm đã lưu (đối chiếu theo TÊN môn) và không bị F. Thi trượt thì môn vẫn là Chưa hoàn thành cho tới khi học lại và qua.</>
+                ) : (
+                  <>
+                    Chưa có môn nào được đối chiếu. <Link href="/dashboard/gpa">Nhập điểm ở trang GPA</Link> rồi
+                    bấm Lưu bảng điểm. Môn được đối chiếu theo TÊN môn, nên tên cần giống chương trình đào tạo.
+                  </>
+                )}
+              </p>
+              <section className="curr-filter-box" aria-label="Bộ lọc chương trình đào tạo">
                 <div className="curr-filter-top">
                   <div className="curr-search" role="search">
                     <Search size={16} strokeWidth={2.5} aria-hidden="true" />
@@ -109,7 +176,7 @@ export default function DashboardCurriculumPage() {
                       className="curr-search-input"
                       placeholder="Tìm mã môn hoặc tên học phần..."
                       value={query}
-                      onChange={(e) => setQuery(e.target.value)}
+                      onChange={(event) => setQuery(event.target.value)}
                       aria-label="Tìm kiếm môn học"
                     />
                     {query && (
@@ -119,123 +186,49 @@ export default function DashboardCurriculumPage() {
                         aria-label="Xóa từ khóa tìm kiếm"
                         onClick={() => setQuery("")}
                       >
-                        <X size={13} strokeWidth={2.6} aria-hidden="true" />
+                        <X size={13} aria-hidden="true" />
                       </button>
                     )}
                   </div>
-                  <span className="curr-filter-count">
-                    Hiển thị {filteredCourses.length}/{allCourses.length} học phần
-                  </span>
+                  <span className="curr-filter-count">Hiển thị {filteredCourses.length}/{data.courses.length} học phần</span>
                 </div>
-
-                {/* 2 ô KmaSelect trên điện thoại (<768px) */}
                 <div className="curr-mobile-filters">
-                  <div className="curr-mobile-field">
-                    <span>Học kỳ</span>
-                    <KmaSelect
-                      value={String(semesterFilter)}
-                      ariaLabel="Lọc theo học kỳ"
-                      onChange={(value) =>
-                        setSemesterFilter(
-                          value === "all" ? "all" : Number(value),
-                        )
-                      }
-                      options={[
-                        { value: "all", label: "Tất cả kỳ" },
-                        ...semesters.map((semester) => ({
-                          value: String(semester),
-                          label: `Học kỳ ${semester}`,
-                        })),
-                      ]}
-                    />
-                  </div>
-                  <div className="curr-mobile-field">
-                    <span>Trạng thái</span>
-                    <KmaSelect<StatusFilter>
-                      value={statusFilter}
-                      onChange={setStatusFilter}
-                      ariaLabel="Lọc theo trạng thái"
-                      options={FILTERS}
-                    />
-                  </div>
+                  <KmaSelect<StatusFilter>
+                    value={statusFilter}
+                    onChange={setStatusFilter}
+                    ariaLabel="Lọc theo trạng thái"
+                    options={FILTERS}
+                  />
                 </div>
-
-                {/* Chip học kỳ trên máy tính (>=768px) */}
-                <div className="curr-filter-row">
-                  <span className="curr-filter-label">Học kỳ</span>
-                  <div
-                    className="curr-chip-group"
-                    role="tablist"
-                    aria-label="Lọc theo học kỳ"
-                  >
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={semesterFilter === "all"}
-                      className={`curr-chip ${
-                        semesterFilter === "all" ? "is-active" : ""
-                      }`}
-                      onClick={() => setSemesterFilter("all")}
-                    >
-                      Tất cả kỳ
-                    </button>
-                    {semesters.map((sem) => (
-                      <button
-                        key={sem}
-                        type="button"
-                        role="tab"
-                        aria-selected={semesterFilter === sem}
-                        className={`curr-chip ${
-                          semesterFilter === sem ? "is-active" : ""
-                        }`}
-                        onClick={() => setSemesterFilter(sem)}
-                      >
-                        Học kỳ {sem}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Chip trạng thái trên máy tính (>=768px) */}
                 <div className="curr-filter-row">
                   <span className="curr-filter-label">Trạng thái</span>
-                  <div
-                    className="curr-chip-group"
-                    role="tablist"
-                    aria-label="Lọc môn theo trạng thái"
-                  >
-                    {FILTERS.map((f) => (
+                  <div className="curr-chip-group" role="group" aria-label="Lọc môn theo trạng thái">
+                    {FILTERS.map((filter) => (
                       <button
-                        key={f.value}
+                        key={filter.value}
                         type="button"
-                        role="tab"
-                        aria-selected={statusFilter === f.value}
-                        className={`curr-chip ${
-                          statusFilter === f.value ? "is-active" : ""
-                        }`}
-                        onClick={() => setStatusFilter(f.value)}
+                        aria-pressed={statusFilter === filter.value}
+                        className={`curr-chip ${statusFilter === filter.value ? "is-active" : ""}`}
+                        onClick={() => setStatusFilter(filter.value)}
                       >
-                        {f.label}
+                        {filter.label}
                       </button>
                     ))}
                   </div>
                 </div>
               </section>
-
               {filteredCourses.length === 0 ? (
                 <EmptyState
                   title="Không tìm thấy học phần phù hợp"
-                  description="Thử xóa từ khóa tìm kiếm hoặc chọn lại kỳ học và trạng thái khác."
+                  description="Thử xóa từ khóa hoặc chọn trạng thái khác."
                   actionLabel="Đặt lại bộ lọc"
-                  onAction={resetAll}
+                  onAction={() => {
+                    setQuery("");
+                    setStatusFilter("all");
+                  }}
                 />
               ) : (
-                <CurriculumSemesterList
-                  key={semesterFilter}
-                  courses={filteredCourses}
-                  allCourses={allCourses}
-                  selectedSemester={semesterFilter}
-                />
+                <CurriculumBlockList courses={filteredCourses} allCourses={data.courses} />
               )}
             </>
           )}

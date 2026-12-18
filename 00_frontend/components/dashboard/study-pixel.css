@@ -1531,3 +1531,13 @@ html[data-theme="dark"]
     transform: none;
   }
 }
+
+/* Phòng · giảng viên dưới chip "N buổi" trong bảng Môn đang học */
+.pg-study--hub .study-course-place {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-sub);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.3;
+}

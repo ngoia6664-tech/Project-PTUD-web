@@ -10,18 +10,13 @@ import OverviewStats, {
   TOTAL_PROGRAM_CREDITS,
   type GradesSummaryData,
 } from "@/components/dashboard/OverviewStats";
-import { TodaySchedule } from "@/components/dashboard/NextClassCard";
+import { TodaySchedule, useScheduleEvents } from "@/components/dashboard/NextClassCard";
 import LatestNewsCard from "@/components/dashboard/LatestNewsCard";
 import { apiFetch } from "@/lib/api";
 import { foxyReact } from "@/lib/foxyReact";
-import {
-  MOCK_NEWS_RESPONSE,
-  MOCK_OVERVIEW_RESPONSE,
-  MOCK_SCHEDULE_RESPONSE,
-  MOCK_STUDENT,
-  type NewsPost,
-} from "@/lib/mock/dashboard";
+import { MOCK_NEWS_RESPONSE, MOCK_STUDENT, type NewsPost } from "@/lib/mock/dashboard";
 import { fetchNews } from "@/lib/newsApi";
+import { dateRange, eventsOnDate, formatDmy } from "@/lib/studyData";
 
 /**
  * Trang Tổng quan sinh viên (/dashboard):
@@ -29,7 +24,8 @@ import { fetchNews } from "@/lib/newsApi";
  * - 4 thẻ KPI học tập lấy thật từ GET /grades/summary.
  * - Khối 3 tin mới nhất lấy thật từ GET /api/news?limit=3.
  * - Dải ticker phía trên dùng lại dữ liệu của trang Tổng quan (thay cho HeroNewsNote).
- * - Khối chưa có backend (Hôm nay & buổi học tiếp theo, Hành trình) giữ dữ liệu mẫu kèm nhãn "Dữ liệu mẫu".
+ * - Ca tiếp theo + Lịch học hôm nay lấy thật từ lịch nhập qldt và lịch cá nhân (GET /schedule, /schedules).
+ * - Hành trình sinh viên lấy thật từ chương trình đào tạo (GET /curriculum).
  */
 
 const MAJOR_LABELS: Record<string, string> = {
@@ -149,14 +145,12 @@ export default function DashboardOverviewPage() {
     setNewsReloadTick((n) => n + 1);
   }
 
-  const mockOverview = MOCK_OVERVIEW_RESPONSE.data;
+  const { events: scheduleEvents, now } = useScheduleEvents();
 
   const tickerItems = useMemo(() => {
-    const todayCount = mockOverview.nextClass
-      ? MOCK_SCHEDULE_RESPONSE.data.filter(
-          (ev) => ev.dayOfWeek === mockOverview.nextClass?.dayOfWeek,
-        ).length
-      : 0;
+    const todayCount = scheduleEvents && now ? eventsOnDate(scheduleEvents, now).length : null;
+    // Khoảng ngày học kỳ suy từ lịch nhập qldt; chưa nhập thì bỏ.
+    const range = dateRange((scheduleEvents ?? []).filter((ev) => ev.source === "class"));
     const gpaVal =
       !summaryLoading && !summaryError && summary !== null && Number.isFinite(Number(summary.GPA))
         ? Number(summary.GPA).toFixed(2)
@@ -171,8 +165,12 @@ export default function DashboardOverviewPage() {
       latestNews[0]?.title ?? MOCK_NEWS_RESPONSE.data[0]?.title ?? "Cổng thông tin KMA";
 
     return [
-      `● Hôm nay: ${todayCount} ca học`,
-      gpaVal ? `✱ GPA tích lũy ${gpaVal} / 4.00` : `✱ ${mockOverview.currentSemester}`,
+      todayCount === null ? "● Đang tải lịch học" : `● Hôm nay: ${todayCount} ca học`,
+      gpaVal
+        ? `✱ GPA tích lũy ${gpaVal} / 4.00`
+        : range
+          ? `✱ Học kỳ ${formatDmy(range.from).slice(0, 5)} – ${formatDmy(range.to).slice(0, 5)}`
+          : "✱ Cổng sinh viên KMA",
       `● Tin mới: ${headline}`,
       remainCredits !== null
         ? `✱ Còn ${remainCredits} tín chỉ tốt nghiệp`
@@ -180,8 +178,8 @@ export default function DashboardOverviewPage() {
     ];
   }, [
     latestNews,
-    mockOverview.currentSemester,
-    mockOverview.nextClass,
+    now,
+    scheduleEvents,
     summary,
     summaryError,
     summaryLoading,
@@ -212,7 +210,6 @@ export default function DashboardOverviewPage() {
       <OverviewHero
         name={userLoading ? "..." : user?.full_name || "—"}
         subtitle={heroSubtitle}
-        nextClass={mockOverview.nextClass}
       />
       <OverviewStats
         summary={summary}
@@ -221,7 +218,7 @@ export default function DashboardOverviewPage() {
         admissionYear={user?.admission_year}
       />
       <div className="ov-lower">
-        <TodaySchedule nextClass={mockOverview.nextClass} />
+        <TodaySchedule />
         <LatestNewsCard
           posts={latestNews}
           loading={newsLoading}

@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   Check,
   ChevronDown,
+  Info,
   Pencil,
   Plus,
   Trash2,
@@ -239,10 +240,14 @@ interface GpaTableProps {
   onAddManualRow: () => void;
   onDeleteRow: (id: string) => void;
   onClearAll: () => void;
+  onSyncCredits?: () => void;
+  syncNotice: string | null;
   /** Bật nền nhấn bước đang thực hiện (Bước 2: Kiểm tra các môn) */
   isActiveStep?: boolean;
   /** Danh sách tên môn trùng để gắn dấu hiệu trực quan trên dòng tương ứng */
   duplicateCourses?: string[];
+  /** id của <datalist> gợi ý tên môn (từ chương trình đào tạo), gắn vào ô tên môn khi nhập tay */
+  courseListId?: string;
 }
 
 function subscribeToCards(onChange: () => void) {
@@ -261,8 +266,11 @@ export default function GpaTable({
   onAddManualRow,
   onDeleteRow,
   onClearAll,
+  onSyncCredits,
+  syncNotice,
   isActiveStep = false,
   duplicateCourses = [],
+  courseListId,
 }: GpaTableProps) {
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const isCardLayout = useSyncExternalStore(
@@ -342,6 +350,15 @@ export default function GpaTable({
         </div>
 
         <div className="gpa-table-actions">
+          <button
+            type="button"
+            className="dash-btn dash-btn--sm gpa-btn"
+            disabled={!onSyncCredits || rows.length === 0}
+            title={!onSyncCredits ? "Chưa có chương trình học" : undefined}
+            onClick={onSyncCredits}
+          >
+            Đồng bộ tín chỉ theo chương trình
+          </button>
           {rows.length > 0 && (
             <button
               type="button"
@@ -378,6 +395,13 @@ export default function GpaTable({
           </button>
         </div>
       </div>
+
+      {syncNotice && (
+        <div role="status" className="gpa-banner gpa-banner--info">
+          <Info size={16} strokeWidth={2.4} aria-hidden="true" />
+          <div className="gpa-banner-body">{syncNotice}</div>
+        </div>
+      )}
 
       {rows.length === 0 ? (
         <div className="gpa-table-empty">
@@ -654,6 +678,7 @@ export default function GpaTable({
                             maxLength={200}
                             className={`dash-input gpa-cell-input gpa-cell-input--name ${monErr ? "is-invalid" : ""}`}
                             placeholder="Nhập tên môn học..."
+                            list={courseListId}
                             value={row.mon}
                             onChange={(e) =>
                               onChangeRow(row.id, { mon: e.target.value })

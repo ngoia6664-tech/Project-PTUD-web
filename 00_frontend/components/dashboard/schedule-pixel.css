@@ -91,11 +91,57 @@
   box-shadow: var(--dash-shadow-press);
 }
 
+/* Cụm điều hướng tuần: desktop 1 hàng, nhãn tuần ở giữa Tuần trước / Tuần sau */
 .sp-week-nav {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  grid-template-areas: "prev label next today";
+  align-items: stretch;
+  gap: 8px;
+}
+
+.sp-nav-prev { grid-area: prev; }
+.sp-nav-next { grid-area: next; }
+.sp-nav-today { grid-area: today; }
+
+.sp-week-label {
+  grid-area: label;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 2px;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 2px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-main);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.sp-week-label strong {
+  font-size: 0.98rem;
+  font-weight: 900;
+}
+
+.sp-week-diff {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text-sub);
+}
+
+.sp-nav-btn {
+  justify-content: center;
+}
+
+@media (max-width: 639px) {
+  .sp-week-nav {
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-areas:
+      "label label label"
+      "prev today next";
+  }
 }
 
 .sp-nav-btn {
@@ -114,11 +160,6 @@
   transition:
     transform 0.12s ease,
     box-shadow 0.12s ease;
-}
-
-.sp-nav-btn--today {
-  background: var(--gold);
-  color: var(--dash-ink-on-gold);
 }
 
 .sp-nav-btn:hover:not(:disabled) {
@@ -321,7 +362,7 @@
 /* ---------------- Dải 5 ngày T2–T6 phía trên lưới ---------------- */
 .sp-day-strip {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
   gap: 10px;
 }
 
@@ -773,6 +814,10 @@ html[data-theme="dark"] .pg-schedule .dash-badge--jade {
   gap: 12px;
 }
 
+.pg-schedule .sp-event-form .dash-form-grid {
+  align-items: end;
+}
+
 .pg-schedule .dash-label {
   font-size: 0.74rem;
   font-weight: 800;
@@ -975,8 +1020,8 @@ html:not([hidden]) .pg-schedule {
   --sp-personal: var(--dash-c2);
 }
 
-html:not([hidden]) .pg-schedule :is(.kma-seg-btn--active, .dash-chip--active, .sp-day-tile.is-selected),
-html:not([hidden]) .pg-schedule :is(.kma-seg-btn--active, .dash-chip--active, .sp-day-tile.is-selected):hover {
+html:not([hidden]) .pg-schedule :is(.kma-seg-btn--active, .dash-chip--active, .sp-day-tile.is-selected, .sp-nav-btn.is-active),
+html:not([hidden]) .pg-schedule :is(.kma-seg-btn--active, .dash-chip--active, .sp-day-tile.is-selected, .sp-nav-btn.is-active):hover {
   background: var(--sel-bg);
   color: var(--sel-ink);
   outline: none;
@@ -1031,14 +1076,14 @@ html:not([hidden]) .pg-schedule .dash-timetable :is(th, td) {
 
 html:not([hidden]) .pg-schedule .sp-desktop-add {
   background: var(--bg-card);
-  color: var(--dash-ink-fixed);
+  color: var(--text-main);
 }
 
 html:not([hidden]) .pg-schedule .sp-form-actions .dash-btn--primary {
-  background: var(--dash-cta-red);
-  color: var(--dash-cream);
-  border-width: var(--bd-1);
-  box-shadow: var(--sh-1);
+  background: var(--bg-card);
+  color: var(--text-main);
+  border-width: var(--bd-3);
+  box-shadow: none;
 }
 
 html:not([hidden]) .pg-schedule .sp-form-actions .dash-btn--primary:hover {
@@ -1053,10 +1098,10 @@ html:not([hidden]) .pg-schedule .dash-btn--danger {
 }
 
 html:not([hidden]) .pg-schedule .kma-floating-action {
-  background: var(--dash-cta-red);
-  color: var(--dash-cream);
-  border-width: var(--bd-1);
-  box-shadow: var(--sh-1);
+  background: var(--bg-card);
+  color: var(--text-main);
+  border-width: var(--bd-3);
+  box-shadow: none;
 }
 
 html:not([hidden]) .pg-schedule:has(.kma-bottom-sheet[open]) .kma-floating-action {
@@ -1097,6 +1142,46 @@ html[data-theme="dark"]:not([hidden]) .pg-schedule .dash-btn--danger {
 
 .pg-schedule .sp-input-error {
   border-color: var(--brand-red);
+}
+
+.sp-event-form .kma-select .kma-select-trigger {
+  height: auto;
+  padding: 6px;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.3;
+  background: var(--bg-input-warm);
+}
+
+/* Cột lịch hẹp vẫn cần hiển thị đủ ngày và giờ của tiết học. */
+.sp-event-form .kma-select-trigger > span {
+  white-space: normal;
+}
+
+.sp-event-form .kma-select .kma-select-trigger:is(:hover, [aria-expanded="true"]) {
+  border-color: var(--border-strong);
+}
+
+.sp-event-form .kma-select .kma-select-trigger[aria-invalid="true"] {
+  border-color: var(--text-danger);
+}
+
+.sp-event-form .kma-select .kma-select-trigger:focus-visible,
+.sp-event-form .kma-select-list:focus-visible {
+  outline: var(--bd-1) solid var(--border-strong);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.sp-event-form .kma-select-option[aria-selected="true"] {
+  background: var(--dash-ink-on-gold);
+  color: var(--gold-bright);
+}
+
+.sp-event-form .kma-bottom-sheet {
+  border-width: var(--bd-2);
+  border-radius: 0;
+  box-shadow: var(--sh-2);
 }
 
 .pg-schedule .sp-field-error {
@@ -1159,4 +1244,72 @@ html[data-theme="dark"]:not([hidden]) .pg-schedule .dash-btn--danger {
 
 .pg-schedule .sp-conflict-item span {
   font-weight: 700;
+}
+
+/* Panel nhập dùng chung: mỗi trang dùng tiền tố riêng, màu theo token dashboard. */
+.sp-import-panel {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  min-width: 0;
+  border: var(--bd-2) solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-main);
+  box-shadow: var(--sh-2);
+}
+.sp-import-title { margin: 0; font: 900 1.05rem / 1.4 var(--font-head); }
+.sp-import-instructions p { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
+.sp-import-label { font-weight: 800; }
+.sp-import-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  border: var(--bd-3) solid var(--border-strong);
+  padding: 10px;
+  background: var(--bg-input);
+  color: var(--text-main);
+  font: inherit;
+}
+.sp-import-textarea:focus-visible { outline: 3px solid var(--border-strong); outline-offset: 2px; }
+.sp-import-submit {
+  min-height: 44px;
+  padding: 8px 24px;
+  border: var(--bd-1) solid var(--border-strong);
+  background: var(--dash-cta-red);
+  color: var(--dash-cream);
+  box-shadow: var(--sh-1);
+  font: 800 1rem / 1.4 var(--font-sans);
+  cursor: pointer;
+}
+.sp-import-submit:hover:not(:disabled) { box-shadow: var(--sh-1-hover); }
+.sp-import-submit:focus-visible { outline: 3px solid var(--border-strong); outline-offset: 2px; }
+.sp-import-submit:disabled { opacity: 0.6; cursor: not-allowed; box-shadow: none; }
+.sp-import-error { margin: 0; color: var(--text-danger); overflow-wrap: anywhere; }
+.sp-import-result { margin: 0; font-weight: 800; }
+
+.sp-import-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.sp-term-row { align-items: center; justify-content: space-between; }
+.pg-schedule .admin-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.pg-schedule .admin-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: var(--bd-3) solid var(--border-strong);
+  font: 800 0.9rem / 1.4 var(--font-sans);
+  cursor: pointer;
+}
+.pg-schedule .admin-btn--primary { color: var(--text-danger); border-color: var(--border-danger); }
+.pg-schedule .admin-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.pg-schedule .dash-timetable { min-width: 820px; }
+.pg-schedule :is(th, td).is-highlighted { box-shadow: inset 0 0 0 2px var(--border-strong); }
+.pg-schedule.is-confirm-open .sp-import-submit { background: var(--bg-card); color: var(--text-main); box-shadow: none; }
+.pg-schedule :is(.sp-day-tile, .sp-nav-btn, .dash-btn) { min-height: 44px; }
+@media (max-width: 1023px) {
+  .pg-schedule .dash-timetable-wrap { display: none; }
+  .pg-schedule .dash-week-mobile-list { display: block; }
+  .pg-schedule .sp-day-strip { display: flex; flex-wrap: wrap; overflow: visible; }
+  .pg-schedule .sp-day-tile { flex: 1 1 90px; padding: 8px; }
+  .pg-schedule .sp-import-textarea { resize: none; }
 }

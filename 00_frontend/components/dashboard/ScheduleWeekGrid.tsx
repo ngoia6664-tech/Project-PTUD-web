@@ -11,25 +11,25 @@ import {
 import {
   KMA_SHIFT_ROWS,
   WEEK_DAYS,
-  type WeekDay,
 } from "@/lib/mock/dashboard";
 import type { ScheduleItemEvent } from "@/lib/scheduleApi";
+import type { CalendarDay, CalendarEvent, ClassWeekDay } from "@/lib/classScheduleApi";
 
-const ACTIVE_SHIFT_ROWS = KMA_SHIFT_ROWS.filter((s) => s.endPeriod <= 12);
+const ACTIVE_SHIFT_ROWS = KMA_SHIFT_ROWS;
 
 /**
- * Lưới Thời khóa biểu tuần Thứ Hai – Thứ Sáu × 5 ca học KMA theo Ảnh 3.
+ * Lưới tuần có thể thêm cột cuối tuần và đủ 5 ca, kể cả tiết 13–15.
  * Phân biệt rõ 4 nhóm màu (Học trên lớp / Thực hành / Tự học / Sự kiện cá nhân)
  * và phân quyền: lịch lớp chỉ xem, lịch tự thêm cho phép sửa/xóa.
  * Trên điện thoại tự chuyển thành danh sách theo từng ngày.
  */
 
 interface ScheduleWeekGridProps {
-  weekDays?: typeof WEEK_DAYS;
-  today?: WeekDay;
-  highlightedDay?: WeekDay;
+  weekDays?: CalendarDay[];
+  today?: ClassWeekDay;
+  highlightedDay?: ClassWeekDay;
   currentMinutes?: number;
-  events: ScheduleItemEvent[];
+  events: CalendarEvent[];
   conflictIds: Set<string>;
   makeupEventIds?: Set<string>;
   deletingId?: string | null;
@@ -81,7 +81,7 @@ export default function ScheduleWeekGrid({
               const end = endHour * 60 + endMinute;
               const nextShift = ACTIVE_SHIFT_ROWS[index + 1];
               const [nextHour, nextMinute] = (nextShift?.start ?? shift.end).split(":").map(Number);
-              // Breaks have no separate row: hold the marker at the previous shift's edge.
+              // Giờ nghỉ không có hàng riêng: giữ vạch ở mép ca trước.
               const nextStart = nextHour * 60 + nextMinute;
               const nowPosition =
                 currentMinutes !== undefined && currentMinutes >= start && currentMinutes < nextStart
@@ -128,6 +128,7 @@ export default function ScheduleWeekGrid({
                           return (
                             <div
                               key={ev.id}
+                              style={{ background: ev.color }}
                               className={`dash-slot-card dash-slot-card--${ev.eventType} ${
                                 isConflict ? "dash-slot-card--conflict" : ""
                               }`}
@@ -147,7 +148,7 @@ export default function ScheduleWeekGrid({
                                       <button
                                         type="button"
                                         className="dash-mini-icon-btn"
-                                        onClick={() => onEdit(ev)}
+                                      onClick={() => { if ("apiId" in ev) onEdit(ev); }}
                                         aria-label={`Sửa ${ev.courseName}`}
                                         title="Sửa"
                                       >
@@ -171,6 +172,7 @@ export default function ScheduleWeekGrid({
                               <strong style={{ lineHeight: 1.25 }}>
                                 {ev.courseName}
                               </strong>
+                              {ev.lecturer && <span>{ev.lecturer}</span>}
 
                               {ev.room && (
                                 <span
@@ -246,6 +248,7 @@ export default function ScheduleWeekGrid({
                   {dayEvents.map((ev) => (
                     <div
                       key={ev.id}
+                      style={{ background: ev.color }}
                       className={`dash-slot-card dash-slot-card--${ev.eventType} ${
                         conflictIds.has(ev.id) ? "dash-slot-card--conflict" : ""
                       }`}
@@ -262,7 +265,7 @@ export default function ScheduleWeekGrid({
                             <button
                               type="button"
                               className="dash-mini-icon-btn"
-                              onClick={() => onEdit(ev)}
+                              onClick={() => { if ("apiId" in ev) onEdit(ev); }}
                               aria-label={`Sửa ${ev.courseName}`}
                             >
                               <Pencil size={11} />

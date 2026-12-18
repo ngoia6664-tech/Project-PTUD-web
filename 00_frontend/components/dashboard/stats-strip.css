@@ -155,3 +155,9 @@
     transform: none;
   }
 }
+
+/* Thẻ bấm được để lọc (trang Tin tức) */
+.dash-strip-card.is-clickable { font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; }
+.dash-strip-card.is-clickable:hover { transform: translate(-1px, -1px); }
+.dash-strip-card.is-clickable:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.dash-strip-card.is-active { outline: 3px solid var(--text-main); outline-offset: 3px; }

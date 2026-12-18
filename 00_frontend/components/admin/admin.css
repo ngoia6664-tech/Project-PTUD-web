@@ -197,7 +197,8 @@
 }
 
 .admin-route-stage {
-  animation: admin-page-in 0.42s var(--admin-ease) both;
+  /* Bỏ transform sau hiệu ứng để toast cố định theo màn hình. */
+  animation: admin-page-in 0.42s var(--admin-ease);
 }
 
 /* ---------------- Khung Layout: Sidebar trái + Cột nội dung phải ---------------- */
@@ -621,7 +622,7 @@
   width: 100%;
   max-width: var(--admin-content-max, 1340px);
   margin: 0 auto;
-  padding: 18px 24px 56px;
+  padding: 18px 24px 96px;
 }
 
 .admin-stack {
@@ -1084,6 +1085,17 @@ html[data-theme="dark"] .admin-btn--danger:hover {
 
 .admin-search-input {
   padding-left: 36px;
+}
+
+.admin-toast,
+.admin-alert-banner {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 100;
+  max-width: min(440px, calc(100vw - 32px));
+  overflow-wrap: anywhere;
+  pointer-events: none;
 }
 
 .admin-toast {
@@ -1693,6 +1705,10 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
   justify-content: flex-end;
 }
 
+.admin-user-actions {
+  min-width: 14rem;
+}
+
 /* ---------------- Thẻ nguồn tin & thông báo dạy bù ---------------- */
 .admin-subcard {
   padding: 12px;
@@ -1859,7 +1875,7 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
   }
 
   .admin-content {
-    padding: 14px 16px 40px;
+    padding: 14px 16px 96px;
   }
 }
 
@@ -1888,7 +1904,9 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
     font-size: 0.96rem;
   }
 
-  :root[data-admin-sidebar="collapsed"] .admin-brand-badge,
+  :root[data-admin-sidebar="collapsed"] .admin-brand-badge {
+    display: none;
+  }
 
   :root[data-admin-sidebar="collapsed"] :is(.admin-nav-link, .admin-home-btn) {
     position: relative;
@@ -2087,4 +2105,50 @@ html[data-theme="dark"] .admin-table tbody tr:hover {
 
 .admin-root {
   --kma-bottom-offset: 12px;
+}
+.admin-library-status[aria-pressed="true"] {
+  background: var(--sel-bg);
+  color: var(--sel-ink);
+}
+
+.admin-library-filters {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.admin-library-filters .admin-input,
+.admin-library-filters .admin-btn {
+  height: 44px;
+}
+
+@media (max-width: 767px) {
+  .admin-library-filters {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .admin-library-filters .admin-field:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.admin-library-content {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+
+/* Nút trong thanh lọc: cao >= 44px cho điện thoại, bằng ô KmaSelect bên cạnh */
+.admin-btn--tall {
+  min-height: 44px;
+}
+
+/* ---------------- Danh sách thông báo lớp (/admin/notices) ---------------- */
+.admin-notice-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
 }

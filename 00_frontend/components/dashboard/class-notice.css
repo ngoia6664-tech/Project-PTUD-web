@@ -1,0 +1,66 @@
+/* Banner thông báo lớp trên trang Lịch học (tiền tố cn-) */
+.cn-banner {
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 2px solid var(--border-strong);
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.cn-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.cn-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.cn-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 44px;
+  font-size: 0.88rem;
+}
+
+.cn-chip {
+  padding: 2px 9px;
+  border: 1px solid var(--border-strong);
+  color: var(--dash-ink-fixed);
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cn-chip--cancel {
+  background: var(--dash-c2);
+}
+
+.cn-chip--room_change {
+  background: var(--dash-c4);
+}
+
+.cn-chip--makeup {
+  background: var(--dash-c3);
+}
+
+.cn-text {
+  font-weight: 700;
+}
+
+.cn-note {
+  flex-basis: 100%;
+  color: var(--text-sub);
+  font-size: 0.82rem;
+}

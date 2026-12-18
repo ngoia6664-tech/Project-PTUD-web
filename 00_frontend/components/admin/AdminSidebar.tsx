@@ -9,7 +9,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BookOpen,
-  CalendarDays,
   FolderKanban,
   Home,
   LayoutDashboard,
@@ -22,7 +21,7 @@ import {
 
 /**
  * Thanh sidebar trái của khu vực Quản trị (/admin):
- * - 7 mục điều hướng quản trị có aria-current="page" với ô icon vuông và mục active nghiêng nhẹ.
+ * - Mục đang mở có aria-current="page" với ô icon vuông và chữ nghiêng nhẹ.
  * - Dưới 1024px thu gọn thành ngăn kéo (drawer).
  */
 
@@ -33,14 +32,13 @@ interface AdminSidebarProps {
   onToggleCollapsed?: () => void;
 }
 
-// 6 mục; /admin/grading chuyển hướng sang tab Thang điểm của Học vụ nên tính chung mục Học vụ
+// /admin/grading chuyển hướng sang tab Thang điểm của Học vụ nên tính chung mục Học vụ
 const ADMIN_NAV_ITEMS = [
   { href: "/admin", label: "Tổng quan", icon: LayoutDashboard, exact: true, also: [] },
   { href: "/admin/news", label: "Tin tức", icon: Newspaper, exact: false, also: [] },
   { href: "/admin/users", label: "Người dùng", icon: Users, exact: false, also: [] },
   { href: "/admin/courses", label: "Học vụ", icon: BookOpen, exact: false, also: ["/admin/grading"] },
   { href: "/admin/library", label: "Thư viện", icon: FolderKanban, exact: false, also: [] },
-  { href: "/admin/schedule", label: "Lịch lớp", icon: CalendarDays, exact: false, also: [] },
 ];
 
 export default function AdminSidebar({
@@ -94,7 +92,7 @@ export default function AdminSidebar({
       aria-label="Điều hướng quản trị"
     >
       <div className="admin-sidebar-top">
-        <Link href="/admin" className="admin-brand" onClick={onClose}>
+        <Link href="/admin" className="admin-brand" aria-label="KMA Admin" onClick={onClose}>
           <span className="admin-brand-name">
             KMA<i className="admin-brand-badge">Admin</i>
           </span>

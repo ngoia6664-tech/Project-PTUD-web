@@ -5,7 +5,6 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useState,
 } from "react";
 import "./dashboard.css";
@@ -15,11 +14,6 @@ import FoxyMascot from "./FoxyMascot";
 import DashboardNavbar, { type NavbarUser } from "./DashboardNavbar";
 import { applyTheme, resolveTheme } from "./ThemeToggle";
 import { apiFetch, clearAuthToken } from "@/lib/api";
-import {
-  MOCK_NEWS_RESPONSE,
-  MOCK_OVERVIEW_RESPONSE,
-  MOCK_SCHEDULE_RESPONSE,
-} from "@/lib/mock/dashboard";
 
 /**
  * Khung giao diện bọc toàn bộ các trang trong /dashboard.
@@ -157,25 +151,8 @@ export default function DashboardShell({
     }
   }
 
-  const unreadNewsCount = MOCK_NEWS_RESPONSE.data.filter(
-    (item) => !item.isRead,
-  ).length;
-
-  const fallbackTicker = useMemo(() => {
-    const nextClass = MOCK_OVERVIEW_RESPONSE.data.nextClass;
-    const todayCount = nextClass
-      ? MOCK_SCHEDULE_RESPONSE.data.filter(
-          (ev) => ev.dayOfWeek === nextClass.dayOfWeek,
-        ).length
-      : 0;
-    const latestHeadline = MOCK_NEWS_RESPONSE.data[0]?.title ?? "Cổng thông tin KMA";
-    return [
-      `● Hôm nay: ${todayCount} ca học`,
-      `✱ ${unreadNewsCount} tin chưa đọc`,
-      `● Tin mới: ${latestHeadline}`,
-      `✱ ${MOCK_OVERVIEW_RESPONSE.data.currentSemester}`,
-    ];
-  }, [unreadNewsCount]);
+  // Trang khác Tổng quan chưa có số liệu thật: chỉ hiện chữ chung, không dùng số mock
+  const fallbackTicker = ["● Cổng sinh viên KMA", "✱ Lịch học · GPA · Tin tức · Thư viện"];
 
   const tickerItems =
     customTicker && customTicker.length > 0 ? customTicker : fallbackTicker;
@@ -201,7 +178,7 @@ export default function DashboardShell({
 
             <DashboardNavbar
               user={navbarUser}
-              unreadNewsCount={unreadNewsCount}
+              unreadNewsCount={0} /* shortcut: ẩn chấm tin chưa đọc (trước là số mock), nối API tin khi cần */
               onLogout={handleLogout}
               sidebarCollapsed={sidebarCollapsed}
               onToggleSidebar={handleToggleSidebar}

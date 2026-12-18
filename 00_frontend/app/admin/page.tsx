@@ -20,7 +20,9 @@ import { useDemoState } from "@/components/ui/useDemoState";
 import { ApiError } from "@/lib/api";
 import {
   getAdminDocuments,
+  getAdminNews,
   getAdminUsers,
+  type AdminNews,
   type AdminDocument,
   type AdminDocumentCategory,
   type AdminUser,
@@ -35,7 +37,7 @@ import type {
  * - Gọi song song GET /api/admin/users và GET /api/admin/documents rồi tính toàn bộ số liệu ở client.
  * - Khối "Chờ xử lý" (nằm dưới thẻ KPI và biểu đồ): gom gọn tài khoản chờ duyệt và tối đa 3 tài liệu chờ duyệt mới nhất.
  * - 4 thẻ KPI (Tài khoản, Đang bị khóa, Tài khoản chờ duyệt, Tài liệu đã duyệt) và 2 biểu đồ: 100% dữ liệu thật.
- * - TODO: Bổ sung khối "Tin mới nhất" khi backend có API tin tức từ trường.
+ * - Khối "Tin mới nhất" tải riêng để lỗi tin tức không làm mất số liệu tổng quan.
  * - Hỗ trợ ?demo=loading|empty|error.
  */
 
@@ -140,11 +142,56 @@ function buildApprovedDocDistribution(
   }
 
   return [
-    { label: "An toàn thông tin", count: securityCount, color: "#8b1218" },
-    { label: "Công nghệ thông tin", count: itCount, color: "#b8893a" },
-    { label: "Điện tử – Viễn thông", count: electronicsCount, color: "#156843" },
-    { label: "Đại cương & Kỹ năng", count: generalOtherCount, color: "#2563eb" },
+    { label: "An toàn thông tin", count: securityCount, color: "var(--text-main)" },
+    { label: "Công nghệ thông tin", count: itCount, color: "var(--gold)" },
+    { label: "Điện tử – Viễn thông", count: electronicsCount, color: "var(--text-sub)" },
+    { label: "Đại cương & Kỹ năng", count: generalOtherCount, color: "var(--border-strong)" },
   ];
+}
+
+function LatestAdminNews() {
+  const [reloadTick, setReloadTick] = useState(0);
+  const [state, setState] = useState<{ tick: number | null; items: AdminNews[]; error: string | null }>({
+    tick: null, items: [], error: null,
+  });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getAdminNews(5, controller.signal).then((items) => {
+      if (controller.signal.aborted) return;
+      setState({ tick: reloadTick, items, error: null });
+    }).catch((error: unknown) => {
+      if (controller.signal.aborted) return;
+      setState({ tick: reloadTick, items: [], error: error instanceof Error ? error.message : "Chưa tải được tin." });
+    });
+    return () => controller.abort();
+  }, [reloadTick]);
+
+  return (
+    <section className="admin-card" aria-labelledby="admin-latest-news-title">
+      <div className="admin-card-head">
+        <h2 id="admin-latest-news-title" className="admin-card-title">Tin mới nhất</h2>
+        <Link className="admin-btn admin-btn--sm admin-btn--tall" style={{ boxShadow: "none" }} href="/admin/news">Quản lý tin <ArrowRight size={14} aria-hidden="true" /></Link>
+      </div>
+      {state.tick !== reloadTick ? <DataSkeleton variant="list" count={5} /> : state.error ? (
+        <ErrorState title="Chưa tải được tin" message={state.error} onRetry={() => setReloadTick((value) => value + 1)} />
+      ) : state.items.length === 0 ? (
+        <EmptyState title="Chưa có tin tức" description="Tin tức sẽ xuất hiện sau khi đồng bộ từ nguồn của trường." />
+      ) : (
+        <ul className="admin-queue-list">
+          {state.items.slice(0, 5).map((item) => (
+            <li className="admin-queue-item" key={item.id}>
+              <span className="admin-queue-text">
+                <strong className="admin-queue-title" title={item.title}>{item.title}</strong>
+                <span className="admin-subtext">{item.source_name || "Chưa có nguồn"} · {item.published_at ? formatVnDate(item.published_at) : "Chưa có ngày"}</span>
+              </span>
+              {item.is_edited && <span className="admin-badge admin-badge--gold" style={{ borderWidth: 2 }}>Đã sửa</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 }
 
 export default function AdminOverviewPage() {
@@ -432,7 +479,7 @@ export default function AdminOverviewPage() {
             )}
           </section>
 
-          {/* TODO: bổ sung khối Tin mới nhất khi backend có API tin tức từ trường */}
+          <LatestAdminNews />
         </>
       )}
     </div>

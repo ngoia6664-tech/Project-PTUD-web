@@ -1,155 +1,80 @@
 "use client";
 
-import { useState } from "react";
-import { Info, Plus, RefreshCw, Rss } from "lucide-react";
-import KmaSelect from "@/components/ui/KmaSelect";
-import type { NewsSourceConfig } from "@/lib/mock/admin";
+import { useRef, useState } from "react";
+import { RefreshCw, Rss } from "lucide-react";
+import { ApiError } from "@/lib/api";
+import { syncAdminNews, type NewsSyncResult } from "@/lib/adminApi";
 
-/**
- * Tab Nguồn tin (/admin/news): danh sách nguồn (URL, chu kỳ kéo), thêm nguồn và "Kéo tin ngay".
- * Backend chưa có bộ kéo tin nên mọi thao tác chỉ là mô phỏng.
- */
-
-interface AdminNewsSourceConfigProps {
-  sources: NewsSourceConfig[];
-  onToggleSource: (id: string) => void;
-  onUpdateInterval: (id: string, minutes: number) => void;
-  onAddSource: (name: string, url: string, intervalMinutes: number) => void;
-  onTriggerCrawl: () => void;
-  isCrawling: boolean;
-}
-
-const INTERVAL_OPTIONS = [
-  { value: "30", label: "30 phút" },
-  { value: "60", label: "60 phút" },
-  { value: "120", label: "2 giờ" },
-  { value: "180", label: "3 giờ" },
-  { value: "360", label: "6 giờ" },
+const SOURCES = [
+  { name: "Thông báo khảo thí", domain: "ktdbcl.actvn.edu.vn", category: "Học vụ" },
+  { name: "Lịch thi", domain: "ktdbcl", category: "Học vụ" },
+  { name: "Tin ACT", domain: "actvn.edu.vn", category: "Sự kiện" },
+  { name: "Tuyển dụng", domain: "actvn.edu.vn", category: "Thông báo" },
 ];
 
-export default function AdminNewsSourceConfig({
-  sources,
-  onToggleSource,
-  onUpdateInterval,
-  onAddSource,
-  onTriggerCrawl,
-  isCrawling,
-}: AdminNewsSourceConfigProps) {
-  const [name, setName] = useState("");
-  const [url, setUrl] = useState("");
-  const [intervalMinutes, setIntervalMinutes] = useState("60");
+interface AdminNewsSourceConfigProps {
+  onNotice: (message: string | null) => void;
+  onSynced: () => void;
+}
 
-  function handleAdd(e: React.FormEvent) {
-    e.preventDefault();
-    if (!name.trim() || !url.trim()) return;
-    onAddSource(name.trim(), url.trim(), Number(intervalMinutes));
-    setName("");
-    setUrl("");
-    setIntervalMinutes("60");
+export default function AdminNewsSourceConfig({ onNotice, onSynced }: AdminNewsSourceConfigProps) {
+  const [isSyncing, setIsSyncing] = useState(false);
+  const syncingRef = useRef(false);
+  const [failed, setFailed] = useState<NewsSyncResult["failed"]>([]);
+
+  async function handleSync() {
+    if (syncingRef.current) return;
+    syncingRef.current = true;
+    setIsSyncing(true);
+    onNotice(null);
+    setFailed([]);
+    try {
+      const result = await syncAdminNews();
+      onNotice(`Thêm mới ${result.inserted} · Cập nhật ${result.updated} · Bỏ qua ${result.skipped}`);
+      setFailed(result.failed);
+      onSynced();
+    } catch (err: unknown) {
+      onNotice(err instanceof ApiError && err.status === 409
+        ? "Đang có một lần đồng bộ khác chạy, đợi khoảng 1 phút rồi thử lại."
+        : err instanceof Error ? err.message : "Không thể đồng bộ tin tức.");
+    } finally {
+      syncingRef.current = false;
+      setIsSyncing(false);
+    }
   }
 
   return (
-    <div className="admin-stack">
-      <div className="admin-note-banner">
-        <Info size={18} style={{ flex: "none", marginTop: 2 }} aria-hidden="true" />
-        <span>
-          <strong>Chưa có bộ kéo tin.</strong> Backend chưa có chức năng tự kéo tin từ nguồn ngoài; danh sách dưới
-          đây chỉ là bản mẫu để thống nhất giao diện.
-        </span>
+    <section className="admin-card admin-stack">
+      <div className="admin-card-head">
+        <h2 className="admin-card-title">
+          <Rss size={16} className="admin-card-icon" aria-hidden="true" />
+          Nguồn tin
+        </h2>
+        <button type="button" className="admin-btn admin-btn--primary" onClick={handleSync} disabled={isSyncing}>
+          <RefreshCw size={14} aria-hidden="true" />
+          {isSyncing ? "Đang đồng bộ…" : "Đồng bộ tin ngay"}
+        </button>
       </div>
 
-      <div className="admin-two-col">
-        <section className="admin-card admin-stack" style={{ gap: 14 }}>
-          <div className="admin-card-head" style={{ marginBottom: 0 }}>
-            <h2 className="admin-card-title">
-              <Rss size={16} className="admin-card-icon" aria-hidden="true" />
-              Nguồn tin
-            </h2>
-            <button type="button" className="admin-btn admin-btn--sm" onClick={onTriggerCrawl} disabled={isCrawling}>
-              <RefreshCw size={14} aria-hidden="true" />
-              {isCrawling ? "Đang mô phỏng..." : "Kéo tin ngay"}
-            </button>
+      <p className="admin-subtext">Mỗi nguồn lấy tối đa 10 tin mới nhất; chỉ admin bấm đồng bộ, hệ thống không tự kéo.</p>
+
+      <div className="admin-feed-list">
+        {SOURCES.map((source) => (
+          <div key={source.name} className="admin-subcard">
+            <strong>{source.name}</strong>
+            <span className="admin-subtext">{source.domain} · {source.category}</span>
           </div>
-
-          <div className="admin-feed-list">
-            {sources.map((src) => (
-              <div key={src.id} className="admin-subcard">
-                <div className="admin-subcard-row">
-                  <strong style={{ fontSize: "0.86rem" }}>{src.name}</strong>
-                  <button
-                    type="button"
-                    className={`admin-btn admin-btn--sm ${src.enabled ? "admin-btn--jade" : ""}`}
-                    onClick={() => onToggleSource(src.id)}
-                  >
-                    {src.enabled ? "Đang bật" : "Đã tắt"}
-                  </button>
-                </div>
-
-                <div className="admin-url-text">URL: {src.url}</div>
-
-                <div className="admin-subcard-row">
-                  <div className="admin-inline-label">
-                    <span>Chu kỳ kéo:</span>
-                    <KmaSelect
-                      ariaLabel={`Chu kỳ kéo của ${src.name}`}
-                      value={String(src.intervalMinutes)}
-                      onChange={(v) => onUpdateInterval(src.id, Number(v))}
-                      options={INTERVAL_OPTIONS}
-                    />
-                  </div>
-                  <span className="admin-subtext admin-num">
-                    Lần cuối: {new Date(src.lastSyncedAt).toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <form onSubmit={handleAdd} className="admin-card admin-stack" style={{ gap: 12 }}>
-          <h2 className="admin-card-title">Thêm nguồn tin</h2>
-          <label className="admin-field">
-            <span className="admin-label">Tên nguồn *</span>
-            <input
-              type="text"
-              className="admin-input"
-              placeholder="VD: Khoa An toàn thông tin"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-          </label>
-
-          <label className="admin-field">
-            <span className="admin-label">URL nguồn tin *</span>
-            <input
-              type="url"
-              className="admin-input"
-              placeholder="https://actvn.edu.vn/..."
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              required
-            />
-          </label>
-
-          <div className="admin-field">
-            <span className="admin-label">Chu kỳ kéo</span>
-            <KmaSelect
-              ariaLabel="Chu kỳ kéo của nguồn mới"
-              value={intervalMinutes}
-              onChange={setIntervalMinutes}
-              options={INTERVAL_OPTIONS}
-            />
-          </div>
-
-          <div className="admin-actions admin-actions--end">
-            <button type="submit" className="admin-btn">
-              <Plus size={14} aria-hidden="true" />
-              Lưu nguồn tin
-            </button>
-          </div>
-        </form>
+        ))}
       </div>
-    </div>
+
+      {isSyncing && <p role="status">Đang đồng bộ, khoảng 40–50 giây…</p>}
+      {failed.length > 0 && (
+        <div className="admin-note-banner">
+          <ul>
+            {failed.map((failure, index) => <li key={index}>{failure.source}: {failure.reason}</li>)}
+          </ul>
+        </div>
+      )}
+    </section>
   );
 }

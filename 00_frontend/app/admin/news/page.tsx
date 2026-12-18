@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useState, type FormEvent } from "react";
-import { Newspaper, Plus, Search } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Newspaper, Search } from "lucide-react";
 import AdminNewsTable from "@/components/admin/AdminNewsTable";
 import AdminNewsSourceConfig from "@/components/admin/AdminNewsSourceConfig";
 import AdminPageHead from "@/components/admin/AdminPageHead";
@@ -9,146 +9,156 @@ import AdminConfirm, { useDialogFocus } from "@/components/admin/AdminConfirm";
 import BottomSheet from "@/components/ui/BottomSheet";
 import KmaSelect from "@/components/ui/KmaSelect";
 import KmaSegmentedTabs from "@/components/ui/KmaSegmentedTabs";
-import {
-  DataSkeleton,
-  EmptyState,
-  ErrorState,
-} from "@/components/ui/DataStates";
-import { useDemoState } from "@/components/ui/useDemoState";
+import { DataSkeleton, EmptyState, ErrorState } from "@/components/ui/DataStates";
 import QuerySync from "@/components/admin/QuerySync";
-import { NEWS_CATEGORY_LABELS, type NewsCategory } from "@/lib/mock/dashboard";
+import Pagination, { usePagination } from "@/components/ui/Pagination";
+import { NEWS_CATEGORY_LABELS } from "@/lib/mock/dashboard";
 import {
-  MOCK_ADMIN_NEWS_RESPONSE,
-  MOCK_NEWS_SOURCES_RESPONSE,
-  type AdminNewsItem,
-  type NewsSourceConfig,
-} from "@/lib/mock/admin";
-
-/**
- * Trang Tin tức (/admin/news): tab Bài viết (soạn/sửa/xóa, ẩn/ghim mô phỏng) và tab Nguồn tin.
- * Mở thẳng bộ lọc qua ?tab=sources hoặc ?status=hidden; trạng thái dữ liệu qua ?demo=.
- */
+  getAdminNews, getAdminNewsDetail, updateAdminNews, deleteAdminNews,
+  type AdminNews, type AdminNewsDetail, type AdminNewsUpdate,
+} from "@/lib/adminApi";
 
 type NewsTab = "posts" | "sources";
-type StatusFilter = "all" | "visible" | "hidden" | "pinned";
 
-const CATEGORY_OPTIONS = (Object.keys(NEWS_CATEGORY_LABELS) as NewsCategory[]).map((value) => ({
+const CATEGORY_OPTIONS = (Object.keys(NEWS_CATEGORY_LABELS) as AdminNews["category"][]).map((value) => ({
   value,
   label: NEWS_CATEGORY_LABELS[value],
 }));
 
-const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
-  { value: "all", label: "Mọi trạng thái" },
-  { value: "visible", label: "Đang hiện" },
-  { value: "hidden", label: "Đang ẩn" },
-  { value: "pinned", label: "Đã ghim" },
-];
-
 export default function AdminNewsPage() {
-  const { demoMode, retryDemo } = useDemoState();
   const [tab, setTab] = useState<NewsTab>("posts");
-  const [newsList, setNewsList] = useState<AdminNewsItem[]>(MOCK_ADMIN_NEWS_RESPONSE.data);
-  const [sources, setSources] = useState<NewsSourceConfig[]>(MOCK_NEWS_SOURCES_RESPONSE.data);
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<"all" | NewsCategory>("all");
-  const [status, setStatus] = useState<StatusFilter>("all");
-  // "new" = soạn bài mới; một bài = đang sửa bài đó
-  const [editing, setEditing] = useState<AdminNewsItem | "new" | null>(null);
-  const [deleting, setDeleting] = useState<AdminNewsItem | null>(null);
-  const [isCrawling, setIsCrawling] = useState(false);
+  const [category, setCategory] = useState<"all" | AdminNews["category"]>("all");
+  const [reloadTick, setReloadTick] = useState(0);
+  const [fetchState, setFetchState] = useState<{
+    key: number | null;
+    news: AdminNews[];
+    error: string | null;
+  }>({ key: null, news: [], error: null });
+  const [busyIds, setBusyIds] = useState<Set<number>>(() => new Set());
+  const busyIdsRef = useRef(new Set<number>());
   const [notice, setNotice] = useState<string | null>(null);
+  const [editTarget, setEditTarget] = useState<AdminNews | null>(null);
+  const [detail, setDetail] = useState<AdminNewsDetail | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminNews | null>(null);
 
-  // Liên kết có query mở đúng tab/bộ lọc; bỏ query thì về mặc định
   const applyQuery = useCallback((params: URLSearchParams) => {
     setTab(params.get("tab") === "sources" ? "sources" : "posts");
-    const s = params.get("status");
-    setStatus(s === "visible" || s === "hidden" || s === "pinned" ? s : "all");
   }, []);
 
-  function showNotice(text: string) {
-    setNotice(text);
-    window.setTimeout(() => setNotice(null), 3200);
+  const reloadNews = useCallback(() => setReloadTick((tick) => tick + 1), []);
+  const isLoading = fetchState.key !== reloadTick;
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    getAdminNews(undefined, controller.signal)
+      .then((news) => {
+        if (active) setFetchState({ key: reloadTick, news, error: null });
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setFetchState({
+          key: reloadTick,
+          news: [],
+          error: err instanceof Error ? err.message : "Không thể tải danh sách tin tức.",
+        });
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [reloadTick]);
+
+  function markBusy(id: number, busy: boolean) {
+    if (busy) busyIdsRef.current.add(id);
+    else busyIdsRef.current.delete(id);
+    setBusyIds(new Set(busyIdsRef.current));
   }
 
-  function updateItem(id: string, patch: (item: AdminNewsItem) => Partial<AdminNewsItem>) {
-    setNewsList((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch(item) } : item)));
-  }
-
-  function handleSaveNews(draft: Pick<AdminNewsItem, "title" | "summary" | "content" | "category" | "imageUrl">) {
-    if (editing && editing !== "new") {
-      updateItem(editing.id, () => draft);
-      showNotice(`Đã cập nhật bản mẫu: sửa bài "${draft.title}".`);
-    } else {
-      setNewsList((prev) => [
-        {
-          ...draft,
-          id: `anews_${Date.now()}`,
-          sourceName: "Quản trị viên",
-          sourceUrl: "",
-          fetchedAt: new Date().toISOString(),
-          isVisible: true,
-          isPinned: false,
-        },
-        ...prev,
-      ]);
-      showNotice(`Đã cập nhật bản mẫu: thêm bài "${draft.title}".`);
-      if (demoMode === "empty") retryDemo();
+  async function openEdit(item: AdminNews) {
+    if (busyIdsRef.current.has(item.id)) return;
+    setEditTarget(item);
+    setDetail(null);
+    setEditError(null);
+    setNotice(null);
+    markBusy(item.id, true);
+    try {
+      setDetail(await getAdminNewsDetail(item.id));
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Không thể tải nội dung tin.";
+      setEditError(message);
+      setNotice(message);
+    } finally {
+      markBusy(item.id, false);
     }
-    setEditing(null);
   }
 
-  function handleDeleteNews() {
-    if (!deleting) return;
-    setNewsList((prev) => prev.filter((item) => item.id !== deleting.id));
-    showNotice(`Đã cập nhật bản mẫu: xóa bài "${deleting.title}".`);
-    setDeleting(null);
+  async function saveNews(payload: AdminNewsUpdate) {
+    if (!editTarget || busyIdsRef.current.has(editTarget.id)) return;
+    const id = editTarget.id;
+    setEditError(null);
+    setNotice(null);
+    markBusy(id, true);
+    try {
+      const updated = await updateAdminNews(id, payload);
+      setFetchState((prev) => ({
+        ...prev,
+        news: prev.news.map((news) => news.id === id
+          ? { ...news, title: updated.title, category: updated.category, is_edited: true }
+          : news),
+      }));
+      setEditTarget(null);
+      setNotice("Đã sửa tin. Lần đồng bộ sau sẽ không ghi đè tin này.");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Không thể sửa tin.";
+      setEditError(message);
+      setNotice(message);
+    } finally {
+      markBusy(id, false);
+    }
   }
 
-  function handleToggleSource(id: string) {
-    setSources((prev) => prev.map((src) => (src.id === id ? { ...src, enabled: !src.enabled } : src)));
+  async function confirmDelete() {
+    if (!deleteTarget || busyIdsRef.current.has(deleteTarget.id)) return;
+    const id = deleteTarget.id;
+    setNotice(null);
+    markBusy(id, true);
+    try {
+      await deleteAdminNews(id);
+      setFetchState((prev) => ({ ...prev, news: prev.news.filter((news) => news.id !== id) }));
+      setDeleteTarget(null);
+      setNotice("Đã xóa tin. Tin sẽ không bị thêm lại khi đồng bộ.");
+    } catch (err: unknown) {
+      setDeleteTarget(null);
+      setNotice(err instanceof Error ? err.message : "Không thể xóa tin.");
+    } finally {
+      markBusy(id, false);
+    }
   }
 
-  function handleUpdateInterval(id: string, intervalMinutes: number) {
-    setSources((prev) => prev.map((src) => (src.id === id ? { ...src, intervalMinutes } : src)));
-    showNotice("Đã cập nhật bản mẫu: chu kỳ kéo tin.");
-  }
-
-  function handleAddSource(name: string, url: string, intervalMinutes: number) {
-    setSources((prev) => [
-      ...prev,
-      { id: `src_${Date.now()}`, name, url, intervalMinutes, enabled: true, lastSyncedAt: new Date().toISOString() },
-    ]);
-    showNotice(`Đã cập nhật bản mẫu: thêm nguồn "${name}".`);
-  }
-
-  function handleTriggerCrawl() {
-    setIsCrawling(true);
-    window.setTimeout(() => {
-      setIsCrawling(false);
-      showNotice("Đã mô phỏng Kéo tin ngay (chưa có bộ kéo tin ở backend).");
-    }, 800);
+  function resetFilters() {
+    setQuery("");
+    setCategory("all");
   }
 
   const keyword = query.trim().toLowerCase();
-  const filtered = newsList.filter((item) => {
+  const hasActiveFilter = category !== "all" || keyword !== "";
+  const filtered = fetchState.news.filter((item) => {
     if (category !== "all" && item.category !== category) return false;
-    if (status === "visible" && !item.isVisible) return false;
-    if (status === "hidden" && item.isVisible) return false;
-    if (status === "pinned" && !item.isPinned) return false;
-    return !keyword || `${item.title} ${item.summary}`.toLowerCase().includes(keyword);
+    return !keyword || item.title.toLowerCase().includes(keyword);
   });
+  const { pageItems, page, totalPages, setPage } = usePagination(
+    filtered,
+    15,
+    JSON.stringify([query, category]),
+  );
 
   return (
     <div className="admin-stack">
       <QuerySync apply={applyQuery} />
-      <AdminPageHead icon={Newspaper} title="Tin tức" desc="Soạn, sửa, ẩn hoặc ghim bài viết cho trang tin của sinh viên.">
-        {tab === "posts" && (
-          <button type="button" className="admin-btn admin-btn--primary" onClick={() => setEditing("new")}>
-            <Plus size={16} aria-hidden="true" />
-            Soạn tin
-          </button>
-        )}
-      </AdminPageHead>
+      <AdminPageHead icon={Newspaper} title="Tin tức" desc="Tin lấy từ web trường. Sửa hoặc xóa tin; đồng bộ không ghi đè tin đã sửa và không thêm lại tin đã xóa." />
 
       <KmaSegmentedTabs
         ariaLabel="Mục tin tức"
@@ -160,28 +170,9 @@ export default function AdminNewsPage() {
         ]}
       />
 
-      {notice && (
-        <div className="admin-toast" role="status">
-          {notice}
-        </div>
-      )}
+      {notice && <div className="admin-toast" role="alert">{notice}</div>}
 
-      {demoMode === "loading" ? (
-        <DataSkeleton variant="table" count={5} />
-      ) : demoMode === "error" ? (
-        <ErrorState
-          title="Không thể tải danh sách tin tức"
-          message="Chưa lấy được dữ liệu bài viết. Vui lòng thử lại."
-          onRetry={retryDemo}
-        />
-      ) : demoMode === "empty" ? (
-        <EmptyState
-          title="Chưa có bài viết nào"
-          description="Bấm Soạn tin để thêm bài đầu tiên, hoặc tải lại dữ liệu mẫu."
-          actionLabel="Tải lại dữ liệu mẫu"
-          onAction={retryDemo}
-        />
-      ) : tab === "posts" ? (
+      {tab === "posts" && (
         <>
           <div className="admin-filters">
             <div className="admin-search-wrap">
@@ -189,7 +180,7 @@ export default function AdminNewsPage() {
               <input
                 type="search"
                 className="admin-input admin-search-input"
-                placeholder="Tìm theo tiêu đề hoặc tóm tắt..."
+                placeholder="Tìm theo tiêu đề..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 aria-label="Tìm bài viết"
@@ -201,122 +192,121 @@ export default function AdminNewsPage() {
               onChange={setCategory}
               options={[{ value: "all", label: "Mọi loại" }, ...CATEGORY_OPTIONS]}
             />
-            <KmaSelect ariaLabel="Lọc theo trạng thái" value={status} onChange={setStatus} options={STATUS_OPTIONS} />
             <span className="admin-count" aria-live="polite">
-              {filtered.length} / {newsList.length} bài
+              {isLoading ? "Đang tải..." : `${filtered.length} / ${fetchState.news.length} bài`}
             </span>
+            {!isLoading && !fetchState.error && (
+              <span className="admin-count" role="status">
+                Tin {filtered.length === 0 ? 0 : (page - 1) * 15 + 1}–{Math.min(page * 15, filtered.length)} / {filtered.length}
+              </span>
+            )}
           </div>
 
-          <AdminNewsTable
-            items={filtered}
-            onToggleVisible={(id) => updateItem(id, (item) => ({ isVisible: !item.isVisible }))}
-            onTogglePinned={(id) => updateItem(id, (item) => ({ isPinned: !item.isPinned }))}
-            onEdit={setEditing}
-            onDelete={setDeleting}
-          />
+          {isLoading ? (
+            <DataSkeleton variant="table" count={5} />
+          ) : fetchState.error ? (
+            <ErrorState title="Không thể tải danh sách tin tức" message={fetchState.error} onRetry={reloadNews} />
+          ) : filtered.length === 0 ? (
+            <EmptyState
+              title={hasActiveFilter ? "Không tìm thấy bài viết phù hợp" : "Chưa có bài viết nào"}
+              description={hasActiveFilter ? "Thử đổi bộ lọc hoặc từ khóa tìm kiếm." : "Đồng bộ trong tab Nguồn tin để tải tin mới."}
+              actionLabel={hasActiveFilter ? "Xóa bộ lọc" : "Tải lại danh sách"}
+              onAction={hasActiveFilter ? resetFilters : reloadNews}
+            />
+          ) : (
+            <>
+              <AdminNewsTable items={pageItems} busyIds={busyIds} onEdit={openEdit} onDelete={setDeleteTarget} />
+              <Pagination page={page} totalPages={totalPages} onChange={setPage} label="Phân trang tin tức quản trị" />
+            </>
+          )}
         </>
-      ) : (
-        <AdminNewsSourceConfig
-          sources={sources}
-          onToggleSource={handleToggleSource}
-          onUpdateInterval={handleUpdateInterval}
-          onAddSource={handleAddSource}
-          onTriggerCrawl={handleTriggerCrawl}
-          isCrawling={isCrawling}
-        />
       )}
 
-      <BottomSheet
-        open={editing !== null}
-        onClose={() => setEditing(null)}
-        title={editing === "new" ? "Soạn tin mới" : "Sửa bài viết"}
-      >
-        {editing !== null && (
-          <NewsEditor
-            initial={editing === "new" ? null : editing}
-            onSave={handleSaveNews}
-            onCancel={() => setEditing(null)}
-          />
+      {/* Giữ tiến trình đồng bộ và kết quả khi chuyển tab. */}
+      <div hidden={tab !== "sources"}>
+        <AdminNewsSourceConfig onNotice={setNotice} onSynced={reloadNews} />
+      </div>
+
+      <BottomSheet open={editTarget !== null} title="Sửa tin" onClose={() => {
+        if (editTarget && !busyIdsRef.current.has(editTarget.id)) setEditTarget(null);
+      }}>
+        {editTarget && (
+          <div className="admin-stack">
+            {editError && <div className="admin-toast" role="alert">{editError}</div>}
+            {detail ? (
+              <NewsEditForm detail={detail} busy={busyIds.has(editTarget.id)} onSave={saveNews}
+                onError={setEditError} onClose={() => setEditTarget(null)} />
+            ) : busyIds.has(editTarget.id) ? (
+              <p role="status">Đang tải nội dung tin...</p>
+            ) : (
+              <button type="button" className="admin-btn" onClick={() => openEdit(editTarget)}>Thử lại</button>
+            )}
+          </div>
         )}
       </BottomSheet>
-
       <AdminConfirm
-        open={deleting !== null}
-        title="Xóa bài viết?"
-        message={<p>Bài &quot;{deleting?.title}&quot; sẽ bị xóa khỏi danh sách mẫu.</p>}
-        confirmLabel="Xóa bài"
-        onConfirm={handleDeleteNews}
-        onClose={() => setDeleting(null)}
+        open={deleteTarget !== null}
+        title="Xóa tin?"
+        message={<>
+          <p>Tin sẽ bị gỡ khỏi trang sinh viên và không bị thêm lại khi đồng bộ.</p>
+          <p className="admin-subtext">{deleteTarget?.title}</p>
+        </>}
+        confirmLabel="Xóa tin"
+        busy={deleteTarget !== null && busyIds.has(deleteTarget.id)}
+        onConfirm={confirmDelete}
+        onClose={() => setDeleteTarget(null)}
       />
     </div>
   );
 }
 
-type NewsDraft = Pick<AdminNewsItem, "title" | "summary" | "content" | "category" | "imageUrl">;
-
-/** Form soạn/sửa bài, các trường trùng bảng news (title, summary, content, category, image_url). */
-function NewsEditor({
-  initial,
-  onSave,
-  onCancel,
-}: {
-  initial: AdminNewsItem | null;
-  onSave: (draft: NewsDraft) => void;
-  onCancel: () => void;
+function NewsEditForm({ detail, busy, onSave, onError, onClose }: {
+  detail: AdminNewsDetail;
+  busy: boolean;
+  onSave: (payload: AdminNewsUpdate) => void;
+  onError: (message: string) => void;
+  onClose: () => void;
 }) {
-  const [category, setCategory] = useState<NewsCategory>(initial?.category ?? "thong-bao");
   const formRef = useDialogFocus<HTMLFormElement>();
+  const [category, setCategory] = useState(detail.category);
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    const text = (key: string) => String(data.get(key) ?? "").trim();
-    if (!text("title") || !text("content")) return;
-    onSave({
-      title: text("title"),
-      summary: text("summary"),
-      content: text("content"),
-      imageUrl: text("imageUrl"),
-      category,
-    });
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const data = new FormData(event.currentTarget);
+    const title = String(data.get("title") ?? "").trim();
+    const summary = String(data.get("summary") ?? "");
+    const content = String(data.get("content") ?? "").trim();
+    if (!title || title.length > 300) return onError("Tiêu đề phải có từ 1 đến 300 ký tự.");
+    if (summary.length > 1000) return onError("Tóm tắt không được quá 1000 ký tự.");
+    if (!content || content.length > 20000) return onError("Nội dung phải có từ 1 đến 20000 ký tự.");
+    if (!CATEGORY_OPTIONS.some((option) => option.value === category)) return onError("Loại tin không hợp lệ.");
+    onSave({ title, summary: summary.trim() ? summary : null, content, category });
   }
 
   return (
-    <form ref={formRef} className="admin-dialog-form admin-dialog-form--wide" onSubmit={handleSubmit}>
+    <form ref={formRef} className="admin-dialog-form admin-dialog-form--wide" onSubmit={handleSubmit} noValidate aria-busy={busy}>
+      <p className="admin-subtext">Tin đã sửa sẽ không bị đồng bộ ghi đè.</p>
       <label className="admin-field">
         <span className="admin-label">Tiêu đề *</span>
-        <input name="title" className="admin-input" required defaultValue={initial?.title} />
+        <input name="title" className="admin-input" defaultValue={detail.title} required maxLength={300} disabled={busy} />
       </label>
       <label className="admin-field">
         <span className="admin-label">Tóm tắt</span>
-        <textarea name="summary" rows={2} className="admin-textarea" defaultValue={initial?.summary} />
+        <textarea name="summary" className="admin-textarea" defaultValue={detail.summary ?? ""} rows={3} maxLength={1000} disabled={busy} />
       </label>
       <label className="admin-field">
         <span className="admin-label">Nội dung *</span>
-        <textarea name="content" rows={5} className="admin-textarea" required defaultValue={initial?.content} />
+        <textarea name="content" className="admin-textarea" defaultValue={detail.content} rows={12} required maxLength={20000} disabled={busy} />
       </label>
-      <div className="admin-form-grid">
-        <div className="admin-field">
-          <span className="admin-label">Loại tin</span>
-          <KmaSelect ariaLabel="Loại tin" value={category} onChange={setCategory} options={CATEGORY_OPTIONS} />
-        </div>
-        <label className="admin-field">
-          <span className="admin-label">Ảnh (image_url)</span>
-          <input
-            name="imageUrl"
-            type="url"
-            className="admin-input"
-            placeholder="https://..."
-            defaultValue={initial?.imageUrl}
-          />
-        </label>
+      <div className="admin-field">
+        <span className="admin-label">Loại tin *</span>
+        <KmaSelect ariaLabel="Loại tin" value={category} onChange={setCategory} options={CATEGORY_OPTIONS} disabled={busy} />
       </div>
       <div className="admin-dialog-actions">
-        <button type="button" className="admin-btn" onClick={onCancel}>
-          Hủy
-        </button>
-        <button type="submit" className="admin-btn admin-btn--primary">
-          {initial ? "Lưu thay đổi" : "Thêm bài"}
+        <button type="button" className="admin-btn" disabled={busy} onClick={onClose}>Hủy</button>
+        <button type="submit" className="admin-btn admin-btn--primary" disabled={busy}>
+          {busy ? "Đang lưu..." : "Lưu thay đổi"}
         </button>
       </div>
     </form>

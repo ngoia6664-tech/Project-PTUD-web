@@ -20,9 +20,9 @@ interface CurriculumSemesterListProps {
 }
 
 const STATUS_LABEL: Record<CourseStatus, string> = {
-  "da-hoc": "Đã học",
+  "da-hoc": "Hoàn thành",
   "dang-hoc": "Đang học",
-  "chua-hoc": "Chưa học",
+  "chua-hoc": "Chưa hoàn thành",
 };
 
 export default function CurriculumSemesterList({

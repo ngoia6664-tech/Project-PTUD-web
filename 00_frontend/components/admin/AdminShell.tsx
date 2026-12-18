@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import "./admin.css";
 import AdminSidebar from "./AdminSidebar";
 import FoxyMascot from "@/components/dashboard/FoxyMascot";
-import { ADMIN_FOXY_GREETING, adminFoxyReply } from "@/lib/foxyChat";
 import AdminHeader from "./AdminHeader";
 import { useAdminUser } from "./AdminAuthGuard";
 import { applyTheme, resolveTheme } from "@/components/dashboard/ThemeToggle";
@@ -52,10 +51,11 @@ function isRealApiAdminRoute(pathname: string | null): boolean {
     pathname.endsWith("/") && pathname.length > 1
       ? pathname.slice(0, -1)
       : pathname;
+  // Thang điểm (tab trong /admin/courses) vẫn là bảng tham chiếu chỉ đọc, không cần nhãn "rời trang là mất"
+  const realRoutes = ["/admin/users", "/admin/news", "/admin/library", "/admin/courses"];
   return (
     normalized === "/admin" ||
-    normalized === "/admin/users" ||
-    normalized.startsWith("/admin/users/")
+    realRoutes.some((route) => normalized === route || normalized.startsWith(route + "/"))
   );
 }
 
@@ -182,9 +182,8 @@ export default function AdminShell({
           />
           <main className="admin-content">{children}</main>
           <FoxyMascot
-            greeting={ADMIN_FOXY_GREETING}
-            reply={adminFoxyReply}
-            placeholder="Hỏi Foxy về duyệt tài liệu, tin tức…"
+            role="admin"
+            suggestions={["Lần đồng bộ tin gần nhất thế nào?", "Có tin nào đang bị ẩn?", "Bao nhiêu sinh viên đã đăng nhập qldt?"]}
           />
         </div>
       </div>

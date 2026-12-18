@@ -140,14 +140,25 @@ export async function findConflicts(
   try {
     const kq = await pool.query(
       /*sql*/ `
-        select * from schedule 
-        where user_id = $1 
-        and id <> $2 
-        and start_period <= $3 
-        and end_period >= $4 
-        and valid_from <=$5 
-        and valid_to >=$6 
+        select id, subject, room, start_period, end_period, day_of_week, valid_from, valid_to, note, 'manual' as source
+        from schedule
+        where user_id = $1
+        and id <> $2
+        and start_period <= $3
+        and end_period >= $4
+        and valid_from <=$5
+        and valid_to >=$6
         and day_of_week =$7
+        union all
+        -- Lịch trường (qldt) cũng tính là trùng; đổi tên cột cho giống bảng schedule, id âm để không trùng id lịch tay
+        select -id, subject_name, room, start_period, end_period, weekday, start_date, end_date, null, 'qldt'
+        from class_schedules
+        where user_id = $1
+        and start_period <= $3
+        and end_period >= $4
+        and start_date <= $5
+        and end_date >= $6
+        and weekday = $7
         `,
       [
         user_id,
