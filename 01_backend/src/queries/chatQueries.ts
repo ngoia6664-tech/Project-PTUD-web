@@ -78,3 +78,26 @@ export async function deleteAllConversations(userId: number) {
   const kq = await pool.query(`DELETE FROM chat_conversations WHERE user_id = $1`, [userId]);
   return kq.rowCount ?? 0;
 }
+
+// ---------- Đề xuất hành động của admin ----------
+// "Nhận" một đề xuất: một câu UPDATE duy nhất (tự là một transaction) chỉ thành công khi
+// đúng admin đã tạo, chưa dùng và chưa hết hạn. Bấm đúp thì lần hai không còn dòng nào khớp.
+export async function claimPendingAction(userId: number, actionId: string) {
+  const kq = await pool.query(
+    `UPDATE chat_pending_actions SET used_at = now()
+     WHERE id = $1 AND user_id = $2 AND used_at IS NULL AND expires_at > now()
+     RETURNING action_type, params`,
+    [actionId, userId],
+  );
+  return kq.rows[0] as { action_type: string; params: Record<string, unknown> } | undefined;
+}
+
+// Khi nhận thất bại: tìm lý do (không có / của người khác -> null; đã dùng; hết hạn)
+export async function getPendingActionState(userId: number, actionId: string) {
+  const kq = await pool.query(
+    `SELECT used_at IS NOT NULL AS used, expires_at <= now() AS expired
+     FROM chat_pending_actions WHERE id = $1 AND user_id = $2`,
+    [actionId, userId],
+  );
+  return kq.rows[0] as { used: boolean; expired: boolean } | undefined;
+}
