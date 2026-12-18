@@ -66,7 +66,7 @@ function ActionCard({ action }: { action: ChatPendingAction }) {
 }
 
 const GREETING: Record<ChatRole, string> = {
-  student: "Chào bạn, mình là Foxy. Mình tra được tin tức, lịch thi, lịch học và tiến độ chương trình của bạn. Hỏi mình nhé!",
+  student: "Chào bạn, mình là Foxy. Mình tra được tin tức, lịch thi, tài liệu thư viện, lịch học và tiến độ chương trình của bạn. Hỏi mình nhé!",
   admin: "Chào admin, mình là Foxy. Mình xem được tình trạng đồng bộ tin, tin đang ẩn và số liệu tài khoản tổng hợp.",
 };
 
