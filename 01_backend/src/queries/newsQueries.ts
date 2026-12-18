@@ -65,3 +65,47 @@ export async function getNewsState(user_id: number) {
     throw err;
   }
 }
+export interface NewsToSave {
+  title: string;
+  summary: string | null;
+  content: string;
+  category: string;
+  publishedAt: Date;
+  sourceName: string;
+  sourceUrl: string;
+  attachmentUrl: string | null;
+}
+
+// Lưu một tin: chưa có (theo source_url) thì thêm, có rồi thì cập nhật.
+// Trả về true nếu là tin MỚI, false nếu chỉ cập nhật tin cũ.
+export async function upsertNews(item: NewsToSave): Promise<boolean> {
+  try {
+    const kq = await pool.query(
+      /*sql*/ `
+      INSERT INTO news (title, summary, content, category, published_at, source_name, source_url, attachment_url)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      ON CONFLICT (source_url) DO UPDATE SET
+        title = EXCLUDED.title,
+        summary = EXCLUDED.summary,
+        content = EXCLUDED.content,
+        category = EXCLUDED.category,
+        published_at = EXCLUDED.published_at,
+        attachment_url = EXCLUDED.attachment_url, /*EXCLUDED sẽ cập nhật bản ghi mới để tránh xung đột nếu dùng insert thuần*/
+        fetched_at = now()
+      RETURNING (xmax = 0) AS inserted`,
+      [
+        item.title,
+        item.summary,
+        item.content,
+        item.category,
+        item.publishedAt,
+        item.sourceName,
+        item.sourceUrl,
+        item.attachmentUrl,
+      ],
+    );
+    return kq.rows[0].inserted;
+  } catch (err) {
+    throw err;
+  }
+}
