@@ -814,6 +814,10 @@ html[data-theme="dark"] .pg-schedule .dash-badge--jade {
   gap: 12px;
 }
 
+.pg-schedule .sp-event-form .dash-form-grid {
+  align-items: end;
+}
+
 .pg-schedule .dash-label {
   font-size: 0.74rem;
   font-weight: 800;

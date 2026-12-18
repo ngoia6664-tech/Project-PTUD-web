@@ -238,7 +238,7 @@ export default function ScheduleEventForm({
       )}
 
       <label className="dash-field">
-        <span className="dash-label">Môn học / Tên buổi học *</span>
+        <span className="dash-label">Môn học / Tên buổi học</span>
         <input
           id="schedule-event-title"
           type="text"
@@ -257,7 +257,7 @@ export default function ScheduleEventForm({
 
       <div className="dash-form-grid">
         <label className="dash-field">
-          <span className="dash-label">Thứ (T2 – T6) *</span>
+          <span className="dash-label">Thứ (T2 – T6)</span>
           <select
             className={`dash-select${fieldErrors.day_of_week ? " sp-input-error" : ""}`}
             value={dayOfWeek}
@@ -294,7 +294,7 @@ export default function ScheduleEventForm({
         </label>
 
         <label className="dash-field">
-          <span className="dash-label">Tiết bắt đầu (1–12) *</span>
+          <span className="dash-label">Tiết bắt đầu (1–12)</span>
           <select
             className={`dash-select${fieldErrors.start_period ? " sp-input-error" : ""}`}
             value={startPeriod}
@@ -315,7 +315,7 @@ export default function ScheduleEventForm({
         </label>
 
         <label className="dash-field">
-          <span className="dash-label">Tiết kết thúc (1–12) *</span>
+          <span className="dash-label">Tiết kết thúc (1–12)</span>
           <select
             className={`dash-select${fieldErrors.end_period ? " sp-input-error" : ""}`}
             value={endPeriod}
@@ -336,7 +336,7 @@ export default function ScheduleEventForm({
         </label>
 
         <label className="dash-field">
-          <span className="dash-label">Hiệu lực từ *</span>
+          <span className="dash-label">Hiệu lực từ</span>
           <input
             type="date"
             className={`dash-input${fieldErrors.valid_from ? " sp-input-error" : ""}`}
@@ -352,7 +352,7 @@ export default function ScheduleEventForm({
         </label>
 
         <label className="dash-field">
-          <span className="dash-label">Hiệu lực đến *</span>
+          <span className="dash-label">Hiệu lực đến</span>
           <input
             type="date"
             className={`dash-input${fieldErrors.valid_to ? " sp-input-error" : ""}`}

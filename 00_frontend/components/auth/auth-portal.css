@@ -372,10 +372,6 @@
   margin-bottom: 18px;
 }
 
-.kma-portal-tabs--single {
-  grid-template-columns: 1fr;
-}
-
 .kma-portal-tab {
   min-height: 44px;
   padding: 0 10px;

@@ -758,7 +758,7 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
               <div className="kma-portal-tabs-wrap">
                 <AuthFoxy glanceKey={glanceKey} snapKey={snapKey} />
                 <div
-                  className={`kma-portal-tabs ${mode === "login" ? "kma-portal-tabs--single" : ""}`}
+                  className="kma-portal-tabs"
                   data-mode={mode}
                   role="tablist"
                 >
@@ -771,18 +771,15 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                   >
                     Đăng nhập
                   </button>
-                  {/* Ẩn tab Đăng ký: sinh viên đăng nhập bằng qldt, không cần đăng ký */}
-                  {mode === "register" && (
-                    <button
-                      type="button"
-                      className="kma-portal-tab is-active"
-                      role="tab"
-                      aria-selected
-                      onClick={() => switchMode("register")}
-                    >
-                      Đăng ký
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className={`kma-portal-tab ${mode === "register" ? "is-active" : ""}`}
+                    role="tab"
+                    aria-selected={mode === "register"}
+                    onClick={() => switchMode("register")}
+                  >
+                    Đăng ký
+                  </button>
                 </div>
               </div>
 
@@ -978,7 +975,12 @@ export default function AuthPortal({ initialMode }: AuthPortalProps) {
                     <span>Tiếp tục với Google</span>
                   </button>
 
-                  {/* Ẩn link Đăng ký ngay: sinh viên đăng nhập bằng qldt, không cần đăng ký */}
+                  <p className="kma-portal-switch">
+                    Chưa có tài khoản?{" "}
+                    <button type="button" className="kma-portal-link" onClick={() => switchMode("register")}>
+                      Đăng ký ngay
+                    </button>
+                  </p>
                 </form>
               ) : (
                 /* FORM ĐĂNG KÝ 2 BƯỚC */
