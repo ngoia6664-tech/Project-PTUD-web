@@ -24,6 +24,9 @@ export interface ApiNewsItem {
   category: string;
   image_url: string | null;
   published_at: string;
+  source_name?: string | null;
+  source_url?: string | null;
+  attachment_url?: string | null;
 }
 
 export interface ApiNewsDetail {
@@ -34,6 +37,9 @@ export interface ApiNewsDetail {
   category: string;
   image_url: string | null;
   published_at: string;
+  source_name?: string | null;
+  source_url?: string | null;
+  attachment_url?: string | null;
 }
 
 export interface NewsDetail {
@@ -45,6 +51,8 @@ export interface NewsDetail {
   imageUrl: string | null;
   publishedAt: string;
   sourceName: string;
+  sourceUrl: string | null;
+  attachmentUrl: string | null;
   isNew: boolean;
   coverTheme: NewsPost["coverTheme"];
 }
@@ -93,6 +101,11 @@ function normalizeCategory(raw: string): NewsCategory {
   return "thong-bao";
 }
 
+// Chỉ nhận link https (backend đã lọc host của trường; đây là lớp chặn thứ hai, vd chặn "javascript:")
+function toHttpsUrl(raw?: string | null): string | null {
+  return typeof raw === "string" && raw.startsWith("https://") ? raw : null;
+}
+
 function isWithinLast7Days(isoDate: string): boolean {
   const publishedMs = new Date(isoDate).getTime();
   if (!Number.isFinite(publishedMs)) return false;
@@ -107,8 +120,8 @@ export function mapApiNewsToPost(item: ApiNewsItem): NewsPost {
     title: item.title,
     summary: item.summary ?? "",
     category,
-    sourceName: "KMA",
-    sourceUrl: "#",
+    sourceName: item.source_name || "KMA",
+    sourceUrl: toHttpsUrl(item.source_url) ?? "#",
     publishedAt: item.published_at,
     isPinned: false,
     isNew: isWithinLast7Days(item.published_at),
@@ -183,7 +196,9 @@ export async function fetchNewsDetail(
     category,
     imageUrl,
     publishedAt: raw.published_at,
-    sourceName: "KMA",
+    sourceName: raw.source_name || "KMA",
+    sourceUrl: toHttpsUrl(raw.source_url),
+    attachmentUrl: toHttpsUrl(raw.attachment_url),
     isNew: isWithinLast7Days(raw.published_at),
     coverTheme: COVER_THEME_BY_CATEGORY[category],
   };

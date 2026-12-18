@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bookmark, Calendar, CheckCircle2, Shield, X } from "lucide-react";
+import {
+  Bookmark,
+  Calendar,
+  CheckCircle2,
+  ExternalLink,
+  Paperclip,
+  Shield,
+  X,
+} from "lucide-react";
 import { NewsReadMark } from "./NewsCard";
 import { ErrorState } from "@/components/ui/DataStates";
 import { NEWS_CATEGORY_LABELS, type NewsPost } from "@/lib/mock/dashboard";
@@ -161,6 +169,34 @@ export function NewsDetailContent({
                     <Calendar size={14} aria-hidden="true" />
                     {dateText}
                   </time>
+                </>
+              )}
+              {detail.sourceUrl && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <a
+                    className="news-detail-meta-item news-detail-link"
+                    href={detail.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <ExternalLink size={14} aria-hidden="true" />
+                    Xem bài gốc
+                  </a>
+                </>
+              )}
+              {detail.attachmentUrl && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <a
+                    className="news-detail-meta-item news-detail-link"
+                    href={detail.attachmentUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Paperclip size={14} aria-hidden="true" />
+                    Tệp đính kèm (PDF)
+                  </a>
                 </>
               )}
             </div>
