@@ -599,11 +599,11 @@ html[data-theme="dark"] .gpa-banner--success {
 
 /* table-layout:fixed lấy độ rộng từ hàng tiêu đề đầu: nhóm cột phải có width để Môn thi nhận phần dư */
 .pg-study--gpa .gpa-table thead th.gpa-col-group {
-  width: 192px;
+  width: 264px; /* 4 cột x 66px: đủ chỗ cho ô nhập điểm */
 }
 
 .pg-study--gpa .gpa-table thead th.gpa-col-group--res {
-  width: 160px;
+  width: 180px;
 }
 
 @media (min-width: 1024px) {
@@ -691,32 +691,32 @@ html[data-theme="dark"] .gpa-banner--success {
   width: 44px;
 }
 .gpa-col-term {
-  width: 92px;
+  width: 116px;
 }
 .gpa-col-name {
   width: auto;
   min-width: 220px;
 }
 .gpa-col-lan {
-  width: 44px;
+  width: 64px;
 }
 .gpa-col-score {
-  width: 48px;
+  width: 66px;
 }
 .gpa-col-dqt {
-  width: 48px;
+  width: 66px;
 }
 .gpa-col-exam {
-  width: 48px;
+  width: 66px;
 }
 .gpa-col-hp {
-  width: 48px;
+  width: 60px;
 }
 .gpa-col-letter {
   width: 60px;
 }
 .gpa-col-score4 {
-  width: 52px;
+  width: 60px;
 }
 .gpa-col-credits {
   width: 68px;
