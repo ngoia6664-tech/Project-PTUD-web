@@ -4,9 +4,9 @@
  * để sau này thay thế bằng fetch() mà không phải sửa giao diện.
  */
 
-import { weekDateISO, type NewsCategory, type WeekDay } from "./dashboard";
+import { weekDateISO, type NewsCategory } from "./dashboard";
 
-export interface AdminApiResponse<T> {
+interface AdminApiResponse<T> {
   success: boolean;
   data: T;
   fetchedAt: string;
@@ -52,7 +52,7 @@ export interface CategoryDistributionPoint {
 }
 
 // Bản ghi tin tức trong trang quản trị /admin/news (title/summary/content/category/imageUrl khớp bảng news)
-export interface AdminNewsItem {
+interface AdminNewsItem {
   id: string;
   title: string;
   summary: string;
@@ -66,23 +66,8 @@ export interface AdminNewsItem {
   isPinned: boolean;
 }
 
-// Buổi học chung do quản trị viên quản lý (/admin/schedule)
-export interface AdminScheduleEvent {
-  id: string;
-  classCode: string; // VD: AT18C, AT19A, CT06B
-  courseCode: string;
-  courseName: string;
-  dayOfWeek: WeekDay;
-  startPeriod: number;
-  endPeriod: number;
-  startTime: string;
-  endTime: string;
-  room: string;
-  lecturer: string;
-}
-
 // Thông báo nghỉ / dạy bù / đổi phòng
-export interface AdminMakeupNotice {
+interface AdminMakeupNotice {
   id: string;
   classCode: string;
   courseName: string;
@@ -93,10 +78,10 @@ export interface AdminMakeupNotice {
 }
 
 // Tài khoản người dùng trong hệ thống (/admin/users), khớp ràng buộc bảng users
-export type UserRole = "student" | "admin";
-export type UserMajor = "CNTT" | "ATTT" | "DTVT";
+type UserRole = "student" | "admin";
+type UserMajor = "CNTT" | "ATTT" | "DTVT";
 
-export interface AdminUserAccount {
+interface AdminUserAccount {
   id: string;
   code: string;
   fullName: string;
@@ -108,19 +93,8 @@ export interface AdminUserAccount {
   createdAt: string;
 }
 
-// Môn học trong khung chương trình đào tạo (/admin/courses)
-export interface AdminCourseItem {
-  id: string;
-  code: string;
-  name: string;
-  credits: number;
-  semester: number;
-  major: "ATTT" | "CNTT" | "DTVT";
-  category: "bat-buoc" | "tu-chon";
-}
-
 // Tài liệu trong trang kiểm duyệt thư viện (/admin/library)
-export interface AdminDocumentItem {
+interface AdminDocumentItem {
   id: string;
   title: string;
   courseCode: string;
@@ -133,34 +107,11 @@ export interface AdminDocumentItem {
   rejectReason?: string;
 }
 
-// Quy tắc quy đổi thang điểm (/admin/grading)
-export interface AdminGradeScaleRule {
-  id: string;
-  letter: string;
-  minScore10: number;
-  maxScore10: number;
-  score4: number;
-  classification: string;
-}
-
 /* ============================================================================
    DỮ LIỆU GIẢ DẠNG API RESPONSE CHO KHU VỰC /ADMIN
    ============================================================================ */
 
-export const MOCK_ADMIN_PROFILE_RESPONSE: AdminApiResponse<AdminProfile> = {
-  success: true,
-  fetchedAt: "2026-11-22T07:50:00+07:00",
-  data: {
-    // Trùng id tài khoản u_07 trong danh sách người dùng để chặn tự khóa / tự hạ quyền
-    id: "u_07",
-    fullName: "ThS. Đặng Quốc Bảo",
-    email: "admin.portal@actvn.edu.vn",
-    roleLabel: "Quản trị hệ thống",
-    avatarInitials: "QB",
-  },
-};
-
-export const MOCK_ADMIN_NEWS_RESPONSE: AdminApiResponse<AdminNewsItem[]> = {
+const MOCK_ADMIN_NEWS_RESPONSE: AdminApiResponse<AdminNewsItem[]> = {
   success: true,
   fetchedAt: "2026-11-22T07:50:00+07:00",
   meta: { total: 6 },
@@ -246,96 +197,6 @@ export const MOCK_ADMIN_NEWS_RESPONSE: AdminApiResponse<AdminNewsItem[]> = {
   ],
 };
 
-export const ADMIN_CLASS_OPTIONS = ["AT18C", "AT19A", "CT06B", "DT05A"] as const;
-
-export const MOCK_ADMIN_SCHEDULE_RESPONSE: AdminApiResponse<
-  AdminScheduleEvent[]
-> = {
-  success: true,
-  fetchedAt: "2026-11-22T07:50:00+07:00",
-  meta: { total: 6 },
-  data: [
-    {
-      id: "asch_01",
-      classCode: "AT18C",
-      courseCode: "AT1804",
-      courseName: "Mật mã học ứng dụng",
-      dayOfWeek: 2,
-      startPeriod: 1,
-      endPeriod: 3,
-      startTime: "07:00",
-      endTime: "08:50",
-      room: "TA2-304",
-      lecturer: "TS. Trần Quang Hải",
-    },
-    {
-      id: "asch_02",
-      classCode: "AT18C",
-      courseCode: "CT0602",
-      courseName: "Phát triển ứng dụng Web",
-      dayOfWeek: 3,
-      startPeriod: 7,
-      endPeriod: 9,
-      startTime: "13:00",
-      endTime: "14:50",
-      room: "TA1-402",
-      lecturer: "ThS. Lê Minh Đức",
-    },
-    {
-      id: "asch_03",
-      classCode: "AT18C",
-      courseCode: "AT1811",
-      courseName: "An ninh mạng máy tính",
-      dayOfWeek: 4,
-      startPeriod: 1,
-      endPeriod: 3,
-      startTime: "07:00",
-      endTime: "08:50",
-      room: "B203",
-      lecturer: "TS. Phạm Ngọc Lan",
-    },
-    {
-      id: "asch_04",
-      classCode: "AT19A",
-      courseCode: "CT201",
-      courseName: "Cấu trúc dữ liệu & Giải thuật",
-      dayOfWeek: 2,
-      startPeriod: 4,
-      endPeriod: 6,
-      startTime: "09:00",
-      endTime: "10:50",
-      room: "TA1-205",
-      lecturer: "PGS.TS. Trần Minh Đức",
-    },
-    {
-      id: "asch_05",
-      classCode: "CT06B",
-      courseCode: "CT308",
-      courseName: "Cơ sở dữ liệu nâng cao",
-      dayOfWeek: 5,
-      startPeriod: 4,
-      endPeriod: 6,
-      startTime: "09:00",
-      endTime: "10:50",
-      room: "A201",
-      lecturer: "ThS. Lê Thu Hà",
-    },
-    {
-      id: "asch_06",
-      classCode: "DT05A",
-      courseCode: "DT402",
-      courseName: "Xử lý tín hiệu số",
-      dayOfWeek: 6,
-      startPeriod: 1,
-      endPeriod: 3,
-      startTime: "07:00",
-      endTime: "08:50",
-      room: "TA2-501",
-      lecturer: "TS. Nguyễn Đức Thắng",
-    },
-  ],
-};
-
 export const MOCK_ADMIN_NOTICES_RESPONSE: AdminApiResponse<AdminMakeupNotice[]> = {
   success: true,
   fetchedAt: "2026-11-22T07:50:00+07:00",
@@ -378,87 +239,7 @@ export const MOCK_ADMIN_USERS_RESPONSE: AdminApiResponse<AdminUserAccount[]> = {
   ],
 };
 
-export const MOCK_ADMIN_COURSES_RESPONSE: AdminApiResponse<AdminCourseItem[]> = {
-  success: true,
-  fetchedAt: "2026-11-22T07:50:00+07:00",
-  meta: { total: 8 },
-  data: [
-    {
-      id: "ac_01",
-      code: "CB104",
-      name: "Nhập môn lập trình C",
-      credits: 3,
-      semester: 1,
-      major: "ATTT",
-      category: "bat-buoc",
-    },
-    {
-      id: "ac_02",
-      code: "CT201",
-      name: "Cấu trúc dữ liệu & Giải thuật",
-      credits: 3,
-      semester: 2,
-      major: "CNTT",
-      category: "bat-buoc",
-    },
-    {
-      id: "ac_03",
-      code: "CT305",
-      name: "Mạng máy tính",
-      credits: 3,
-      semester: 3,
-      major: "CNTT",
-      category: "bat-buoc",
-    },
-    {
-      id: "ac_04",
-      code: "AT1804",
-      name: "Mật mã học ứng dụng",
-      credits: 3,
-      semester: 4,
-      major: "ATTT",
-      category: "bat-buoc",
-    },
-    {
-      id: "ac_05",
-      code: "CT0602",
-      name: "Phát triển ứng dụng Web",
-      credits: 3,
-      semester: 4,
-      major: "CNTT",
-      category: "tu-chon",
-    },
-    {
-      id: "ac_06",
-      code: "AT1811",
-      name: "An ninh mạng máy tính",
-      credits: 3,
-      semester: 4,
-      major: "ATTT",
-      category: "bat-buoc",
-    },
-    {
-      id: "ac_07",
-      code: "DT402",
-      name: "Xử lý tín hiệu số",
-      credits: 3,
-      semester: 5,
-      major: "DTVT",
-      category: "bat-buoc",
-    },
-    {
-      id: "ac_08",
-      code: "AT599",
-      name: "Đồ án tốt nghiệp chuyên ngành ATTT",
-      credits: 10,
-      semester: 6,
-      major: "ATTT",
-      category: "bat-buoc",
-    },
-  ],
-};
-
-export const MOCK_ADMIN_LIBRARY_RESPONSE: AdminApiResponse<AdminDocumentItem[]> = {
+const MOCK_ADMIN_LIBRARY_RESPONSE: AdminApiResponse<AdminDocumentItem[]> = {
   success: true,
   fetchedAt: "2026-11-22T07:50:00+07:00",
   meta: { total: 6 },
@@ -549,7 +330,7 @@ export const MOCK_ADMIN_LIBRARY_RESPONSE: AdminApiResponse<AdminDocumentItem[]> 
 
 const GROWTH_MONTHS = [6, 7, 8, 9, 10, 11];
 
-export const MOCK_MONTHLY_GROWTH_RESPONSE: AdminApiResponse<MonthlyGrowthPoint[]> = {
+const MOCK_MONTHLY_GROWTH_RESPONSE: AdminApiResponse<MonthlyGrowthPoint[]> = {
   success: true,
   fetchedAt: "2026-11-22T07:50:00+07:00",
   data: GROWTH_MONTHS.map((m) => {
@@ -571,7 +352,7 @@ const DOC_GROUPS = [
 ];
 
 // Nhóm theo tiền tố mã học phần; mã không thuộc AT/CT/DT tính vào Đại cương
-export const MOCK_CONTENT_DISTRIBUTION_RESPONSE: AdminApiResponse<CategoryDistributionPoint[]> = {
+const MOCK_CONTENT_DISTRIBUTION_RESPONSE: AdminApiResponse<CategoryDistributionPoint[]> = {
   success: true,
   fetchedAt: "2026-11-22T07:50:00+07:00",
   data: DOC_GROUPS.map(({ prefix, label, color }) => ({
@@ -599,23 +380,4 @@ export const MOCK_ADMIN_OVERVIEW_RESPONSE: AdminApiResponse<AdminOverviewStats> 
     totalDocuments: MOCK_CONTENT_DISTRIBUTION_RESPONSE.data.reduce((sum, d) => sum + d.count, 0),
     pendingDocumentsCount: MOCK_ADMIN_LIBRARY_RESPONSE.data.filter((d) => d.status === "pending").length,
   },
-};
-
-export const MOCK_ADMIN_GRADING_RESPONSE: AdminApiResponse<
-  AdminGradeScaleRule[]
-> = {
-  success: true,
-  fetchedAt: "2026-11-22T07:50:00+07:00",
-  meta: { total: 9 },
-  data: [
-    { id: "gr_01", letter: "A+", minScore10: 9.0, maxScore10: 10.0, score4: 4.0, classification: "Xuất sắc" },
-    { id: "gr_02", letter: "A", minScore10: 8.5, maxScore10: 8.9, score4: 3.8, classification: "Giỏi" },
-    { id: "gr_03", letter: "B+", minScore10: 7.8, maxScore10: 8.4, score4: 3.5, classification: "Khá giỏi" },
-    { id: "gr_04", letter: "B", minScore10: 7.0, maxScore10: 7.7, score4: 3.0, classification: "Khá" },
-    { id: "gr_05", letter: "C+", minScore10: 6.3, maxScore10: 6.9, score4: 2.4, classification: "Trung bình khá" },
-    { id: "gr_06", letter: "C", minScore10: 5.5, maxScore10: 6.2, score4: 2.0, classification: "Trung bình" },
-    { id: "gr_07", letter: "D+", minScore10: 4.8, maxScore10: 5.4, score4: 1.5, classification: "Trung bình yếu" },
-    { id: "gr_08", letter: "D", minScore10: 4.0, maxScore10: 4.7, score4: 1.0, classification: "Yếu" },
-    { id: "gr_09", letter: "F", minScore10: 0.0, maxScore10: 3.9, score4: 0.0, classification: "Kém (Học lại)" },
-  ],
 };
