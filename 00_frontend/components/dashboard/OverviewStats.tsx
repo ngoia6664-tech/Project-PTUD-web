@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Award, BookOpenCheck, GraduationCap, TrendingUp } from "lucide-react";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
-import { TOTAL_PROGRAM_CREDITS, semesterFromAdmissionYear } from "@/lib/mock/dashboard";
+import { semesterFromAdmissionYear } from "@/lib/mock/dashboard";
+import { programCredits, type CurriculumSummary } from "@/lib/curriculumApi";
 import "./overview-pixel.css";
 
-export { TOTAL_PROGRAM_CREDITS };
 
 export interface GradesSummaryData {
   GPA: number;
@@ -21,6 +21,8 @@ interface OverviewStatsProps {
   error: boolean;
   /** Năm nhập học (từ /auth/me) để suy ra học kỳ hiện tại. */
   admissionYear?: number | null;
+  /** Tóm tắt chương trình đào tạo (GET /curriculum), có thì tín chỉ khớp trang Chương trình. */
+  program?: CurriculumSummary | null;
 }
 
 export default function OverviewStats({
@@ -28,12 +30,14 @@ export default function OverviewStats({
   loading,
   error,
   admissionYear,
+  program,
 }: OverviewStatsProps) {
   const hasData = !loading && !error && summary !== null;
   const gpa = hasData ? Number(summary.GPA) : NaN;
-  const credits = hasData ? Number(summary.totalCredits) : NaN;
+  const prog = programCredits(program, hasData ? Number(summary.totalCredits) : null);
+  const credits = prog.done ?? NaN;
   const pct = Number.isFinite(credits)
-    ? Math.min(100, Math.max(0, Math.round((credits / TOTAL_PROGRAM_CREDITS) * 100)))
+    ? Math.min(100, Math.max(0, Math.round((credits / prog.total) * 100)))
     : null;
   // Tính sau khi mount: new Date() khi prerender bị Next chặn và làm lệch HTML.
   const [sem, setSem] = useState<number | null>(null);
@@ -116,7 +120,7 @@ export default function OverviewStats({
           ) : Number.isFinite(credits) ? (
             <>
               <AnimatedNumber value={credits} />
-              <small>/{TOTAL_PROGRAM_CREDITS}</small>
+              <small>/{prog.total}</small>
             </>
           ) : (
             "—"
@@ -124,7 +128,7 @@ export default function OverviewStats({
         </div>
         <div className="ov-stat-foot">
           <span className="ov-stat-sub">
-            Trên tổng {TOTAL_PROGRAM_CREDITS} tín chỉ toàn khóa
+            Trên tổng {prog.total} tín chỉ toàn khóa
           </span>
         </div>
       </Link>

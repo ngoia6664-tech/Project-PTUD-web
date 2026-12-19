@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api";
 import type { QldtImportResult } from "@/lib/classScheduleApi";
+import { TOTAL_PROGRAM_CREDITS } from "@/lib/mock/dashboard";
 
 export interface ApiCurriculumCourse {
   id: number;
@@ -30,6 +31,17 @@ export interface CurriculumSummary {
   completedCredits: number;
   completedCourses: number;
   totalCourses: number;
+}
+
+/**
+ * Tín chỉ đã học / tổng toàn khóa, dùng chung cho Tổng quan, Học tập, GPA để khớp trang Chương trình:
+ * có chương trình đào tạo đã nhập thì lấy số của nó, chưa nhập thì lấy tín chỉ trong bảng điểm / 150.
+ */
+export function programCredits(program: CurriculumSummary | null | undefined, gradedCredits: number | null) {
+  if (program && program.requiredCredits > 0) {
+    return { done: program.completedCredits, total: program.requiredCredits };
+  }
+  return { done: gradedCredits, total: TOTAL_PROGRAM_CREDITS };
 }
 
 export interface CurriculumData {

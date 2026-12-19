@@ -32,9 +32,8 @@ import GpaTable, {
   type GpaRowError,
 } from "@/components/dashboard/GpaTable";
 import { computeGpaTargetAdvice } from "@/components/dashboard/GpaTargetCard";
-import { TOTAL_PROGRAM_CREDITS } from "@/lib/mock/dashboard";
 import { ApiError, apiFetch } from "@/lib/api";
-import { fetchCurriculum, normalizeCourseName, type CurriculumCourse } from "@/lib/curriculumApi";
+import { fetchCurriculum, normalizeCourseName, programCredits, type CurriculumCourse, type CurriculumSummary } from "@/lib/curriculumApi";
 import "@/components/dashboard/study-pixel.css";
 import "@/components/dashboard/gpa-pixel.css";
 
@@ -209,13 +208,14 @@ export default function DashboardGpaPage() {
 
   // Chương trình đào tạo đã nhập (rỗng nếu chưa nhập hoặc lỗi tải: khi đó không gợi ý, không báo lỗi)
   const [curriculum, setCurriculum] = useState<CurriculumCourse[]>([]);
+  const [program, setProgram] = useState<CurriculumSummary | null>(null);
   // Bảng điểm trên màn hình đã thay đổi nhưng chưa bấm Lưu
   const [unsaved, setUnsaved] = useState(false);
 
   useEffect(() => {
     let active = true;
     fetchCurriculum()
-      .then((data) => { if (active) setCurriculum(data.courses); })
+      .then((data) => { if (active) { setCurriculum(data.courses); setProgram(data.summary); } })
       .catch(() => {});
     return () => { active = false; };
   }, []);
@@ -941,7 +941,7 @@ export default function DashboardGpaPage() {
 
   const remainingCredits = Math.max(
     0,
-    TOTAL_PROGRAM_CREDITS - (gpaResult?.totalCredits ?? 0),
+    programCredits(program, null).total - (gpaResult?.totalCredits ?? 0),
   );
   const targetAdvice = gpaResult
     ? computeGpaTargetAdvice(
