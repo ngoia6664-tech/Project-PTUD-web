@@ -66,7 +66,12 @@ function asQldtError(error: unknown): QldtError {
 }
 
 // Đếm cả số byte thực sau giải nén, kể cả khi máy chủ không gửi Content-Length.
-async function readHtml(response: Response): Promise<string> {
+// Chỉ ghi nhãn, mã HTTP và hostname; không ghi URL, đường dẫn, header, cookie, body.
+function logUnavailable(reason: string, host: string, status?: number) {
+  console.error(`[qldt] unavailable reason=${reason}${status === undefined ? "" : ` status=${status}`} host=${host}`);
+}
+
+async function readHtml(response: Response, host: string): Promise<string> {
   if (!response.body) throw new QldtError("layout_changed");
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -75,7 +80,10 @@ async function readHtml(response: Response): Promise<string> {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > MAX_BYTES) throw new QldtError("qldt_unavailable");
+    if (size > MAX_BYTES) {
+      logUnavailable("too-large", host, response.status);
+      throw new QldtError("qldt_unavailable");
+    }
     chunks.push(value);
   }
   return Buffer.concat(chunks).toString("utf8");
@@ -106,6 +114,9 @@ function createSession({
     const profile = /StudentProfileNew|HoSoSinhVien|%/i.test(decodeURIComponent(url.pathname));
     if (!secure || !allowedHosts.includes(url.hostname) || url.origin !== base.origin ||
         (!local && url.port) || url.username || url.password || profile) {
+      const reason = !secure ? "insecure-protocol" : !allowedHosts.includes(url.hostname) ? "host-not-allowed"
+        : profile ? "profile-blocked" : "url-not-allowed";
+      logUnavailable(reason, url.hostname);
       throw new QldtError("qldt_unavailable");
     }
   }
@@ -135,18 +146,29 @@ function createSession({
           if (i > 0) cookies.set(pair.slice(0, i).trim(), pair.slice(i + 1));
         }
         if (Number(response.headers.get("content-length")) > MAX_BYTES) {
+          logUnavailable("too-large", url.hostname, response.status);
           throw new QldtError("qldt_unavailable");
         }
         if ([301, 302, 303, 307, 308].includes(response.status)) {
           const location = response.headers.get("location");
-          if (!location || redirects >= MAX_REDIRECTS) throw new QldtError("qldt_unavailable");
+          if (!location) {
+            logUnavailable("redirect-no-location", url.hostname, response.status);
+            throw new QldtError("qldt_unavailable");
+          }
+          if (redirects >= MAX_REDIRECTS) {
+            logUnavailable("redirect-limit", URL.parse(location, url)?.hostname ?? url.hostname, response.status);
+            throw new QldtError("qldt_unavailable");
+          }
           url = new URL(location, url);
           // Chỉ 307 và 308 giữ nguyên POST cùng dữ liệu form.
           if (response.status !== 307 && response.status !== 308) form = undefined;
           continue;
         }
-        if (!response.ok) throw new QldtError("qldt_unavailable");
-        const html = await readHtml(response);
+        if (!response.ok) {
+          logUnavailable("not-ok", url.hostname, response.status);
+          throw new QldtError("qldt_unavailable");
+        }
+        const html = await readHtml(response, url.hostname);
         const $ = cheerio.load(html);
         checkCaptcha($);
         return { url: url.href, html, $ };
