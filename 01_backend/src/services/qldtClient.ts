@@ -118,6 +118,7 @@ function createSession({
       firstRequest = false;
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const startedAt = Date.now();
       try {
         const headers = new Headers({ "User-Agent": "KMA-Overall student project (educational)" });
         if (cookies.size) {
@@ -150,6 +151,13 @@ function createSession({
         checkCaptcha($);
         return { url: url.href, html, $ };
       } catch (error) {
+        if (!(error instanceof QldtError)) {
+          // Chỉ ghi mã lỗi + hostname + thời gian; không ghi URL, header, cookie, body.
+          // AbortError có code=20 (số cũ của DOMException), nên chỉ lấy code dạng chuỗi.
+          const e = error as { code?: unknown; name?: string; cause?: { code?: string } };
+          const code = e?.cause?.code ?? (typeof e?.code === "string" ? e.code : e?.name);
+          console.error(`[qldt] network error code=${code} host=${url.hostname} took=${Date.now() - startedAt}ms`);
+        }
         if (controller.signal.aborted) throw new QldtError("timeout");
         throw asQldtError(error);
       } finally {
