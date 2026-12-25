@@ -4,7 +4,6 @@ import { verifyToken } from "../middleware/verifyToken";
 import { getMe } from "../controllers/authControllers";
 import { register } from "../controllers/authControllers";
 import { updateProfile, changePassword } from "../controllers/authControllers";
-import { requireAdmin } from "../middleware/requireAdmin";
 import { qldtLogin } from "../controllers/qldtAuthController";
 const router = Router();
 router.post("/register", register);
