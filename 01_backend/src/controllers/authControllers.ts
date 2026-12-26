@@ -19,8 +19,18 @@ type user = {
   admission_year: number;
 };
 // Ký JWT dùng chung cho đăng nhập thường và đăng nhập qldt (cùng payload, cùng hạn)
-export function signAuthToken(user: { id: number; role: string }) {
-  return jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET!, { expiresIn: "1h" });
+export function signAuthToken(user: {
+  id: number;
+  role: string;
+  full_name: string;
+}) {
+  return jwt.sign(
+    { id: user.id, role: user.role, full_name: user.full_name },
+    process.env.JWT_SECRET!,
+    {
+      expiresIn: "1h",
+    },
+  );
 }
 export async function login(req: Request, res: Response) {
   // Lấy email và password của client gửi qua body
@@ -92,14 +102,19 @@ export async function updateProfile(req: Request, res: Response) {
   const { full_name, phone } = req.body ?? {};
   const fullName = typeof full_name === "string" ? full_name.trim() : "";
   if (fullName.length < 2 || fullName.length > 100) {
-    res.status(400).json({ message: "Họ tên phải từ 2 đến 100 ký tự", ok: false });
+    res
+      .status(400)
+      .json({ message: "Họ tên phải từ 2 đến 100 ký tự", ok: false });
     return;
   }
   // phone rỗng/không gửi -> null (xóa số); nếu có thì phải đúng dạng 0xxxxxxxxx
   let phoneValue: string | null = null;
   if (phone !== undefined && phone !== null && phone !== "") {
     if (typeof phone !== "string" || !/^0\d{9,10}$/.test(phone.trim())) {
-      res.status(400).json({ message: "Số điện thoại không hợp lệ (bắt đầu bằng 0, 10–11 số)", ok: false });
+      res.status(400).json({
+        message: "Số điện thoại không hợp lệ (bắt đầu bằng 0, 10–11 số)",
+        ok: false,
+      });
       return;
     }
     phoneValue = phone.trim();
@@ -121,17 +136,26 @@ export async function updateProfile(req: Request, res: Response) {
 export async function changePassword(req: Request, res: Response) {
   const id = res.locals.user.id;
   const { current_password, new_password } = req.body ?? {};
-  if (typeof current_password !== "string" || typeof new_password !== "string" || current_password === "") {
+  if (
+    typeof current_password !== "string" ||
+    typeof new_password !== "string" ||
+    current_password === ""
+  ) {
     res.status(400).json({ message: "Dữ liệu nhập không hợp lệ", ok: false });
     return;
   }
   // bcrypt chỉ đọc 72 BYTE đầu (chữ có dấu chiếm 2–3 byte) nên đếm byte, không đếm ký tự
   if (new_password.length < 8 || Buffer.byteLength(new_password, "utf8") > 72) {
-    res.status(400).json({ message: "Mật khẩu mới phải từ 8 ký tự và không quá dài (tối đa 72 byte)", ok: false });
+    res.status(400).json({
+      message: "Mật khẩu mới phải từ 8 ký tự và không quá dài (tối đa 72 byte)",
+      ok: false,
+    });
     return;
   }
   if (new_password === current_password) {
-    res.status(400).json({ message: "Mật khẩu mới phải khác mật khẩu hiện tại", ok: false });
+    res
+      .status(400)
+      .json({ message: "Mật khẩu mới phải khác mật khẩu hiện tại", ok: false });
     return;
   }
   try {
@@ -141,11 +165,15 @@ export async function changePassword(req: Request, res: Response) {
       return;
     }
     if (!hash) {
-      res.status(400).json({ message: "Tài khoản này chưa đặt mật khẩu", ok: false });
+      res
+        .status(400)
+        .json({ message: "Tài khoản này chưa đặt mật khẩu", ok: false });
       return;
     }
     if (!(await bcrypt.compare(current_password, hash))) {
-      res.status(400).json({ message: "Mật khẩu hiện tại không đúng", ok: false });
+      res
+        .status(400)
+        .json({ message: "Mật khẩu hiện tại không đúng", ok: false });
       return;
     }
     await updatePasswordHashById(id, await bcrypt.hash(new_password, 10));
@@ -202,13 +230,11 @@ export async function register(req: Request, res: Response) {
       class_name: class_name,
       admission_year: admission_year,
     });
-    res
-      .status(201)
-      .json({
-        message: "Tạo user thành công chờ admin duyệt tài khoản",
-        ok: true,
-        user: user,
-      });
+    res.status(201).json({
+      message: "Tạo user thành công chờ admin duyệt tài khoản",
+      ok: true,
+      user: user,
+    });
   } catch (err: any) {
     console.error("Lỗi DATABASE", err.message);
     if (err.code === "23514") {
