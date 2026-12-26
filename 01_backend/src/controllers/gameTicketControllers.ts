@@ -10,6 +10,11 @@ export async function signGameTicket(req: Request, res: Response) {
         .status(404)
         .json({ message: "Không tìm thấy người dùng", ok: false });
     }
+    if (user.status === "locked") {
+      return res
+        .status(403)
+        .json({ message: "Tài khoản đang bị khóa", ok: false });
+    }
     const ticket = jwt.sign(
       { id: userID, fullname: user.full_name },
       process.env.GAME_TICKET_SECRET!,
