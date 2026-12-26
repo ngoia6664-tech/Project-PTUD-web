@@ -24,9 +24,13 @@ app.use(
 );
 app.use(express.json());
 // địa chỉ frontend được phép gọi API; khi deploy thì đặt FRONTEND_ORIGIN trong .env
-app.use(
-  cors({ origin: process.env.FRONTEND_ORIGIN || "http://localhost:3000" }),
-);
+
+// FRONTEND_ORIGIN có thể chứa nhiều origin, ngăn cách bằng dấu phẩy
+const allowedOrigins = (process.env.FRONTEND_ORIGIN || "http://localhost:3000")
+  .split(",")
+  .map((origin) => origin.trim());
+
+app.use(cors({ origin: allowedOrigins }));
 
 app.get("/api/health", async (_req, res) => {
   try {
