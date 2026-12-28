@@ -1,0 +1,23 @@
+# Thư viện sẽ được cài lại bên trong image, không chép từ máy em
+
+node_modules
+dist
+
+# Bí mật: tuyệt đối không để vào image
+
+.env
+.env.\*
+!.env.example
+
+# Thứ không cần cho bản chạy thật
+
+.git
+.vscode
+\*.log
+
+# File thử nghiệm và dữ liệu mẫu
+
+src/db/test*.ts
+src/db/thu-*.ts
+src/db/bai-sql.ts
+src/db/fixtures

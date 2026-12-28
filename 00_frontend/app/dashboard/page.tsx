@@ -6,16 +6,14 @@ import OverviewHero from "@/components/dashboard/OverviewHero";
 import StudentJourney from "@/components/dashboard/StudentJourney";
 import BattleRoyaleCard from "@/components/dashboard/BattleRoyaleCard";
 import "@/components/dashboard/overview-pixel.css";
-import OverviewStats, {
-  TOTAL_PROGRAM_CREDITS,
-  type GradesSummaryData,
-} from "@/components/dashboard/OverviewStats";
+import OverviewStats, { type GradesSummaryData } from "@/components/dashboard/OverviewStats";
 import { TodaySchedule, useScheduleEvents } from "@/components/dashboard/NextClassCard";
 import LatestNewsCard from "@/components/dashboard/LatestNewsCard";
 import { apiFetch } from "@/lib/api";
 import { foxyReact } from "@/lib/foxyReact";
 import { MOCK_NEWS_RESPONSE, MOCK_STUDENT, type NewsPost } from "@/lib/mock/dashboard";
 import { fetchNews } from "@/lib/newsApi";
+import { fetchCurriculum, programCredits, type CurriculumSummary } from "@/lib/curriculumApi";
 import { dateRange, eventsOnDate, formatDmy } from "@/lib/studyData";
 
 /**
@@ -63,6 +61,7 @@ export default function DashboardOverviewPage() {
   const [summary, setSummary] = useState<GradesSummaryData | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [summaryError, setSummaryError] = useState(false);
+  const [program, setProgram] = useState<CurriculumSummary | null>(null);
 
   const [latestNews, setLatestNews] = useState<NewsPost[]>([]);
   const [newsLoading, setNewsLoading] = useState(true);
@@ -79,12 +78,14 @@ export default function DashboardOverviewPage() {
     let cancelled = false;
 
     async function loadDashboardData() {
-      const [meRes, summaryRes] = await Promise.allSettled([
+      const [meRes, summaryRes, curriculumRes] = await Promise.allSettled([
         apiFetch<AuthMeResponse>("/auth/me", { method: "GET" }),
         apiFetch<GradesSummaryResponse>("/grades/summary", { method: "GET" }),
+        fetchCurriculum(),
       ]);
 
       if (cancelled) return;
+      if (curriculumRes.status === "fulfilled") setProgram(curriculumRes.value.summary);
 
       if (meRes.status === "fulfilled" && meRes.value?.user) {
         setUser(meRes.value.user);
@@ -159,8 +160,8 @@ export default function DashboardOverviewPage() {
       !summaryLoading && !summaryError && summary !== null && Number.isFinite(Number(summary.totalCredits))
         ? Number(summary.totalCredits)
         : null;
-    const remainCredits =
-      creditsVal !== null ? Math.max(0, TOTAL_PROGRAM_CREDITS - creditsVal) : null;
+    const credits = programCredits(program, creditsVal);
+    const remainCredits = credits.done !== null ? Math.max(0, credits.total - credits.done) : null;
     const headline =
       latestNews[0]?.title ?? MOCK_NEWS_RESPONSE.data[0]?.title ?? "Cổng thông tin KMA";
 
@@ -174,11 +175,12 @@ export default function DashboardOverviewPage() {
       `● Tin mới: ${headline}`,
       remainCredits !== null
         ? `✱ Còn ${remainCredits} tín chỉ tốt nghiệp`
-        : `✱ Tiến độ ${TOTAL_PROGRAM_CREDITS} tín chỉ`,
+        : `✱ Tiến độ ${credits.total} tín chỉ`,
     ];
   }, [
     latestNews,
     now,
+    program,
     scheduleEvents,
     summary,
     summaryError,
@@ -216,6 +218,7 @@ export default function DashboardOverviewPage() {
         loading={summaryLoading}
         error={summaryError}
         admissionYear={user?.admission_year}
+        program={program}
       />
       <div className="ov-lower">
         <TodaySchedule />

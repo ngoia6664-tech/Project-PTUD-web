@@ -149,6 +149,9 @@ export default function DashboardNewsPage() {
   const [category, setCategory] = useState<NewsFilterValue>("all");
   const [onlySaved, setOnlySaved] = useState(false);
   const [onlyUnread, setOnlyUnread] = useState(false);
+  // Tin đã lưu luôn là tin đã đọc, nên hai lọc loại trừ nhau (bật cùng lúc luôn ra rỗng)
+  const toggleUnread = () => { setOnlySaved(false); setOnlyUnread((v) => !v); };
+  const toggleSaved = () => { setOnlyUnread(false); setOnlySaved((v) => !v); };
   const [viewMode, setViewMode] = useState<NewsViewMode>("card");
   const [nowMs, setNowMs] = useState<number | null>(null);
 
@@ -538,8 +541,8 @@ export default function DashboardNewsPage() {
               setOnlyUnread(false);
               setOnlySaved(false);
             }}
-            onToggleUnread={() => setOnlyUnread((v) => !v)}
-            onToggleSaved={() => setOnlySaved((v) => !v)}
+            onToggleUnread={toggleUnread}
+            onToggleSaved={toggleSaved}
           />
 
           {/* Hàng tab loại tin (có số chưa đọc + phím mũi tên) */}
@@ -614,7 +617,7 @@ export default function DashboardNewsPage() {
                 aria-pressed={onlyUnread}
                 aria-controls="news-panel"
                 className={`news-filter-chip ${onlyUnread ? "is-active" : ""}`}
-                onClick={() => setOnlyUnread((v) => !v)}
+                onClick={toggleUnread}
               >
                 <EyeOff size={15} strokeWidth={2.4} aria-hidden="true" />
                 <span>
@@ -627,7 +630,7 @@ export default function DashboardNewsPage() {
                 aria-pressed={onlySaved}
                 aria-controls="news-panel"
                 className={`news-filter-chip ${onlySaved ? "is-active" : ""}`}
-                onClick={() => setOnlySaved((v) => !v)}
+                onClick={toggleSaved}
               >
                 <Bookmark size={15} strokeWidth={2.4} aria-hidden="true" />
                 <span>

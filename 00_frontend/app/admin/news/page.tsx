@@ -47,6 +47,13 @@ export default function AdminNewsPage() {
     setTab(params.get("tab") === "sources" ? "sources" : "posts");
   }, []);
 
+  // Thông báo tự tắt như trang Thư viện (để lâu hơn chút vì kết quả đồng bộ dài)
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   const reloadNews = useCallback(() => setReloadTick((tick) => tick + 1), []);
   const isLoading = fetchState.key !== reloadTick;
 

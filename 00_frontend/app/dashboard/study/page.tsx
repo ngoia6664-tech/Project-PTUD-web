@@ -19,7 +19,7 @@ import { DataSkeleton, EmptyState, ErrorState } from "@/components/ui/DataStates
 import { type GradesSummaryData } from "@/components/dashboard/OverviewStats";
 import { apiFetch } from "@/lib/api";
 import { fetchClassSchedule } from "@/lib/classScheduleApi";
-import { fetchCurriculum } from "@/lib/curriculumApi";
+import { fetchCurriculum, type CurriculumSummary } from "@/lib/curriculumApi";
 import {
   buildCurrentCourses,
   dateRange,
@@ -77,6 +77,7 @@ export default function DashboardStudyPage() {
   const [summary, setSummary] = useState<GradesSummaryData | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [summaryError, setSummaryError] = useState(false);
+  const [program, setProgram] = useState<CurriculumSummary | null>(null);
   const [current, setCurrent] = useState<CurrentCourses | null>(null);
   const [coursesError, setCoursesError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
@@ -109,7 +110,9 @@ export default function DashboardStudyPage() {
   useEffect(() => {
     let cancelled = false;
 
-    Promise.all([fetchClassSchedule(), fetchCurriculum().catch(() => null)])
+    const curriculumP = fetchCurriculum().catch(() => null);
+    curriculumP.then((c) => { if (!cancelled) setProgram(c?.summary ?? null); });
+    Promise.all([fetchClassSchedule(), curriculumP])
       .then(([classes, curriculum]) => {
         if (cancelled) return;
         const creditsByCode = new Map<string, number>();
@@ -152,6 +155,7 @@ export default function DashboardStudyPage() {
 
         <StudyHero
           summary={summary}
+          program={program}
           loading={summaryLoading}
           error={summaryError}
         />

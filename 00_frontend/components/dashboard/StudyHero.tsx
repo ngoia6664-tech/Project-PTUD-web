@@ -3,13 +3,15 @@
 import { AlertTriangle, Award } from "lucide-react";
 import StudyBanner from "./StudyBanner";
 import { type GradesSummaryData } from "./OverviewStats";
-import { TOTAL_PROGRAM_CREDITS } from "@/lib/mock/dashboard";
+import { programCredits, type CurriculumSummary } from "@/lib/curriculumApi";
 
 interface StudyHeroProps {
   summary: GradesSummaryData | null;
   loading: boolean;
   error: boolean;
   targetGpa?: number | null;
+  /** Tóm tắt chương trình đào tạo, có thì tín chỉ khớp trang Chương trình. */
+  program?: CurriculumSummary | null;
 }
 
 /**
@@ -21,16 +23,18 @@ export default function StudyHero({
   loading,
   error,
   targetGpa = null,
+  program,
 }: StudyHeroProps) {
   const hasData = !loading && !error && summary !== null;
   const gpa =
     hasData && Number.isFinite(Number(summary.GPA))
       ? Number(summary.GPA)
       : null;
-  const credits =
-    hasData && Number.isFinite(Number(summary.totalCredits))
-      ? Number(summary.totalCredits)
-      : null;
+  const prog = programCredits(
+    program,
+    hasData && Number.isFinite(Number(summary.totalCredits)) ? Number(summary.totalCredits) : null,
+  );
+  const credits = prog.done;
 
   const hasTarget =
     typeof targetGpa === "number" &&
@@ -77,7 +81,7 @@ export default function StudyHero({
       badge={
         credits !== null ? (
           <span className="study-banner-badge">
-            <strong>{credits}</strong>/{TOTAL_PROGRAM_CREDITS} tín chỉ
+            <strong>{credits}</strong>/{prog.total} tín chỉ
           </span>
         ) : null
       }

@@ -5,7 +5,7 @@
  */
 
 // Wrapper chuẩn mô phỏng response trả về từ Backend API
-export interface ApiResponse<T> {
+interface ApiResponse<T> {
   success: boolean;
   data: T;
   fetchedAt: string;
@@ -16,30 +16,11 @@ export interface ApiResponse<T> {
   };
 }
 
-// Thông tin sinh viên đang đăng nhập
-export interface User {
-  id: string;
-  studentCode: string;
-  fullName: string;
-  email: string;
-  phone: string;
-  major: "ATTT" | "CNTT" | "DTVT";
-  majorName: string;
-  className: string;
-  cohort: string;
-  academicYear: string;
-  avatarInitials: string;
-  googleLinked: boolean;
-  googleEmail?: string;
-  role: "student" | "admin";
-  createdAt: string;
-}
-
 // Trạng thái học phần trong chương trình đào tạo
-export type CourseStatus = "da-hoc" | "dang-hoc" | "chua-hoc";
+type CourseStatus = "da-hoc" | "dang-hoc" | "chua-hoc";
 
 // Một môn học trong chương trình đào tạo KMA
-export interface Course {
+interface Course {
   id: string;
   code: string;
   name: string;
@@ -54,18 +35,8 @@ export interface Course {
   score4?: number;
 }
 
-// Bản ghi điểm dùng trong công cụ Tính GPA
-export interface GpaRecord {
-  id: string;
-  courseCode: string;
-  courseName: string;
-  credits: number;
-  score10: number;
-  semester: string;
-}
-
 // Quy tắc quy đổi thang điểm 10 -> điểm chữ -> thang 4 (chuẩn tín chỉ KMA)
-export interface GradeRule {
+interface GradeRule {
   minScore10: number;
   letter: string;
   score4: number;
@@ -116,40 +87,11 @@ export interface ScheduleEvent {
   note?: string;
 }
 
-// Một tài liệu trong Thư viện KMA
-export interface DocumentItem {
-  id: string;
-  title: string;
-  courseCode: string;
-  courseName: string;
-  fileType: "PDF" | "SLIDE" | "DOC" | "DE-THI";
-  fileSize: string;
-  uploadedBy: string;
-  uploadedAt: string;
-  downloads: number;
-  isFavorite: boolean;
-  description: string;
-  coverLabel: string;
-  coverAccent: "crimson" | "gold" | "ivory" | "blue";
-}
-
-// Tổng hợp chỉ số cho trang Tổng quan (/dashboard)
-export interface DashboardOverview {
-  gpaCurrent: number;
-  gpaScale: number;
-  completedCredits: number;
-  totalCredits: number;
-  activeCoursesCount: number;
-  currentSemester: string;
-  nextClass: ScheduleEvent | null;
-  latestNews: NewsPost[];
-}
-
 /* ============================================================================
    BẢNG QUY ĐỔI THANG ĐIỂM & KHUNG CA/TIẾT HỌC CHUẨN KMA
    ============================================================================ */
 
-export const KMA_GRADE_RULES: GradeRule[] = [
+const KMA_GRADE_RULES: GradeRule[] = [
   { minScore10: 9.0, letter: "A+", score4: 4.0, classification: "Xuất sắc" },
   { minScore10: 8.5, letter: "A", score4: 3.8, classification: "Giỏi" },
   { minScore10: 7.8, letter: "B+", score4: 3.5, classification: "Khá giỏi" },
@@ -161,7 +103,7 @@ export const KMA_GRADE_RULES: GradeRule[] = [
   { minScore10: 0.0, letter: "F", score4: 0.0, classification: "Kém (Học lại)" },
 ];
 
-export function convertScore10(score10: number): GradeRule {
+function convertScore10(score10: number): GradeRule {
   const safe = Math.max(0, Math.min(10, Number.isNaN(score10) ? 0 : score10));
   for (const rule of KMA_GRADE_RULES) {
     if (safe >= rule.minScore10) return rule;
@@ -170,7 +112,7 @@ export function convertScore10(score10: number): GradeRule {
 }
 
 // 5 ca học chuẩn hiển thị trên lưới Thời khóa biểu tuần (Thứ 2 – Thứ 6)
-export interface KmaShiftRow {
+interface KmaShiftRow {
   id: number;
   label: string;
   timeRange: string;
@@ -264,13 +206,6 @@ export const NEWS_CATEGORY_LABELS: Record<NewsCategory, string> = {
   "thong-bao": "Thông báo chung",
 };
 
-export const SCHEDULE_TYPE_LABELS: Record<ScheduleEventType, string> = {
-  class: "Học trên lớp",
-  lab: "Thực hành",
-  self: "Tự học / Ôn tập",
-  personal: "Sự kiện cá nhân",
-};
-
 export function getPeriodTimeRange(startPeriod: number, endPeriod: number): {
   startTime: string;
   endTime: string;
@@ -286,27 +221,6 @@ export function getPeriodTimeRange(startPeriod: number, endPeriod: number): {
 /* ============================================================================
    DỮ LIỆU GIẢ DẠNG API RESPONSE
    ============================================================================ */
-
-export const MOCK_USER_RESPONSE: ApiResponse<User> = {
-  success: true,
-  fetchedAt: rel("2026-11-21T08:00:00+07:00"),
-  data: {
-    id: "usr_kma_at180324",
-    studentCode: "AT180324",
-    fullName: "Nguyễn Minh Khôi",
-    email: "at180324@actvn.edu.vn",
-    phone: "0984 512 309",
-    major: "ATTT",
-    majorName: "An toàn thông tin",
-    className: "AT18C",
-    cohort: "Khóa AT18 (2022 - 2027)",
-    academicYear: "Năm thứ 4",
-    avatarInitials: "MK",
-    googleLinked: false,
-    role: "student",
-    createdAt: "2022-09-05T00:00:00+07:00",
-  },
-};
 
 export const MOCK_NEWS_RESPONSE: ApiResponse<NewsPost[]> = {
   success: true,
@@ -421,193 +335,6 @@ export const MOCK_NEWS_RESPONSE: ApiResponse<NewsPost[]> = {
   ],
 };
 
-export const MOCK_SCHEDULE_RESPONSE: ApiResponse<ScheduleEvent[]> = {
-  success: true,
-  fetchedAt: rel("2026-11-21T08:00:00+07:00"),
-  meta: { total: 9 },
-  data: [
-    {
-      id: "sch_001",
-      courseCode: "AT1804",
-      courseName: "Mật mã học ứng dụng",
-      room: "TA2-304",
-      lecturer: "TS. Trần Quang Hải",
-      dayOfWeek: 2,
-      startPeriod: 1,
-      endPeriod: 3,
-      startTime: "07:00",
-      endTime: "08:50",
-      color: "#8b1218",
-      eventType: "class",
-      source: "class",
-      repeatWeekly: true,
-      note: "Mang laptop thực hành AES/RSA",
-    },
-    {
-      id: "sch_002",
-      courseCode: "STU001",
-      courseName: "Tự học, ôn tập",
-      room: "Thư viện Tầng 3",
-      lecturer: "Tự học cá nhân",
-      dayOfWeek: 2,
-      startPeriod: 7,
-      endPeriod: 9,
-      startTime: "13:00",
-      endTime: "14:50",
-      color: "#7c3aed",
-      eventType: "self",
-      source: "personal",
-      repeatWeekly: true,
-      note: "Ôn tập chương 4 mật mã khóa công khai",
-    },
-    {
-      id: "sch_003",
-      courseCode: "AT1815",
-      courseName: "Phân tích mã độc (TH)",
-      room: "P201 (Phòng TH)",
-      lecturer: "ThS. Vũ Hoàng Nam",
-      dayOfWeek: 3,
-      startPeriod: 4,
-      endPeriod: 6,
-      startTime: "09:00",
-      endTime: "10:50",
-      color: "#2563eb",
-      eventType: "lab",
-      source: "class",
-      repeatWeekly: true,
-    },
-    {
-      id: "sch_004",
-      courseCode: "CT0602",
-      courseName: "Phát triển ứng dụng Web",
-      room: "TA1-402",
-      lecturer: "ThS. Lê Minh Đức",
-      dayOfWeek: 3,
-      startPeriod: 7,
-      endPeriod: 9,
-      startTime: "13:00",
-      endTime: "14:50",
-      color: "#8b1218",
-      eventType: "class",
-      source: "class",
-      repeatWeekly: true,
-    },
-    {
-      id: "sch_005",
-      courseCode: "CLB-ATT",
-      courseName: "Sinh hoạt CLB An toàn TT",
-      room: "B102",
-      lecturer: "CLB KMA SEC",
-      dayOfWeek: 3,
-      startPeriod: 10,
-      endPeriod: 12,
-      startTime: "15:00",
-      endTime: "16:50",
-      color: "#b8893a",
-      eventType: "personal",
-      source: "personal",
-      repeatWeekly: true,
-    },
-    {
-      id: "sch_006",
-      courseCode: "AT1811",
-      courseName: "An ninh mạng máy tính",
-      room: "B203",
-      lecturer: "TS. Phạm Ngọc Lan",
-      dayOfWeek: 4,
-      startPeriod: 1,
-      endPeriod: 3,
-      startTime: "07:00",
-      endTime: "08:50",
-      color: "#8b1218",
-      eventType: "class",
-      source: "class",
-      repeatWeekly: true,
-    },
-    {
-      id: "sch_007",
-      courseCode: "AT1819",
-      courseName: "Kiểm thử xâm nhập Web",
-      room: "A204",
-      lecturer: "ThS. Nguyễn Thành Trung",
-      dayOfWeek: 4,
-      startPeriod: 10,
-      endPeriod: 12,
-      startTime: "15:00",
-      endTime: "16:50",
-      color: "#8b1218",
-      eventType: "class",
-      source: "class",
-      repeatWeekly: true,
-    },
-    {
-      id: "sch_008",
-      courseCode: "CT308",
-      courseName: "Cơ sở dữ liệu nâng cao",
-      room: "A201",
-      lecturer: "ThS. Lê Thu Hà",
-      dayOfWeek: 5,
-      startPeriod: 4,
-      endPeriod: 6,
-      startTime: "09:00",
-      endTime: "10:50",
-      color: "#8b1218",
-      eventType: "class",
-      source: "class",
-      repeatWeekly: true,
-    },
-    {
-      id: "sch_009",
-      courseCode: "AT1811-TH",
-      courseName: "An ninh mạng (TH)",
-      room: "P302 (Phòng TH)",
-      lecturer: "TS. Phạm Ngọc Lan",
-      dayOfWeek: 5,
-      startPeriod: 7,
-      endPeriod: 9,
-      startTime: "13:00",
-      endTime: "14:50",
-      color: "#2563eb",
-      eventType: "lab",
-      source: "class",
-      repeatWeekly: true,
-    },
-    {
-      id: "sch_010",
-      courseCode: "CT305",
-      courseName: "Mạng máy tính",
-      room: "A102",
-      lecturer: "ThS. Nguyễn Văn Nam",
-      dayOfWeek: 6,
-      startPeriod: 1,
-      endPeriod: 3,
-      startTime: "07:00",
-      endTime: "08:50",
-      color: "#8b1218",
-      eventType: "class",
-      source: "class",
-      repeatWeekly: true,
-    },
-    {
-      id: "sch_011",
-      courseCode: "STU002",
-      courseName: "Tự học, làm bài tập nhóm",
-      room: "Thư viện",
-      lecturer: "Nhóm 04",
-      dayOfWeek: 6,
-      startPeriod: 10,
-      endPeriod: 12,
-      startTime: "15:00",
-      endTime: "16:50",
-      color: "#7c3aed",
-      eventType: "self",
-      source: "personal",
-      repeatWeekly: false,
-      note: "Hoàn thiện giao diện Dashboard KMA Overall",
-    },
-  ],
-};
-
 /** Các học phần đã học ở kỳ 4..8 (để hành trình khớp với học kỳ hiện tại của sinh viên mẫu). */
 const FILLER_DONE: Course[] = [
   [4, "CT401", "Lập trình hướng đối tượng", 8.3],
@@ -629,7 +356,7 @@ const FILLER_DONE: Course[] = [
   } satisfies Course;
 });
 
-export const MOCK_CURRICULUM_RESPONSE: ApiResponse<Course[]> = {
+const MOCK_CURRICULUM_RESPONSE: ApiResponse<Course[]> = {
   success: true,
   fetchedAt: rel("2026-11-21T08:00:00+07:00"),
   meta: { total: 28 },
@@ -873,209 +600,4 @@ export const MOCK_STUDENT = {
   /** Lv = học kỳ hiện tại của Khóa AT18 (nhập học 2022), cùng quy ước Overview/Profile. */
   level: CURRENT_SEMESTER,
   graduationPct: Math.round((MOCK_EARNED / TOTAL_PROGRAM_CREDITS) * 100),
-};
-
-export const MOCK_GPA_BASE = {
-  previousCredits: MOCK_STUDENT.earnedCredits,
-  previousGpa4: MOCK_STUDENT.gpa4,
-  totalProgramCredits: TOTAL_PROGRAM_CREDITS,
-};
-
-export const MOCK_GPA_RECORDS_RESPONSE: ApiResponse<GpaRecord[]> = {
-  success: true,
-  fetchedAt: rel("2026-11-21T08:00:00+07:00"),
-  meta: { total: 5 },
-  data: [
-    {
-      id: "gpa_01",
-      courseCode: "AT1804",
-      courseName: "Mật mã học ứng dụng",
-      credits: 3,
-      score10: 8.6,
-      semester: "HK1 2026–2027",
-    },
-    {
-      id: "gpa_02",
-      courseCode: "CT0602",
-      courseName: "Phát triển ứng dụng Web",
-      credits: 3,
-      score10: 9.0,
-      semester: "HK1 2026–2027",
-    },
-    {
-      id: "gpa_03",
-      courseCode: "AT1811",
-      courseName: "An ninh mạng máy tính",
-      credits: 3,
-      score10: 7.9,
-      semester: "HK1 2026–2027",
-    },
-    {
-      id: "gpa_04",
-      courseCode: "AT1815",
-      courseName: "Phân tích mã độc cơ bản",
-      credits: 3,
-      score10: 8.2,
-      semester: "HK1 2026–2027",
-    },
-    {
-      id: "gpa_05",
-      courseCode: "AT1819",
-      courseName: "Kiểm thử xâm nhập Web",
-      credits: 3,
-      score10: 8.8,
-      semester: "HK1 2026–2027",
-    },
-  ],
-};
-
-export const MOCK_LIBRARY_RESPONSE: ApiResponse<DocumentItem[]> = {
-  success: true,
-  fetchedAt: rel("2026-11-21T08:00:00+07:00"),
-  meta: { total: 8 },
-  data: [
-    {
-      id: "doc_001",
-      title: "Bài giảng An toàn thông tin",
-      courseCode: "AT1811",
-      courseName: "An ninh mạng máy tính",
-      fileType: "PDF",
-      fileSize: "15,4 MB",
-      uploadedBy: "Khoa ATTT",
-      uploadedAt: "2026-10-12",
-      downloads: 24891,
-      isFavorite: false,
-      description:
-        "Giáo trình chính thức, bao gồm lý thuyết nền tảng, ví dụ và bài tập minh họa.",
-      coverLabel: "AN TOÀN THÔNG TIN",
-      coverAccent: "crimson",
-    },
-    {
-      id: "doc_002",
-      title: "Slide Mạng máy tính",
-      courseCode: "CT305",
-      courseName: "Mạng máy tính",
-      fileType: "SLIDE",
-      fileSize: "8,7 MB",
-      uploadedBy: "ThS. Nguyễn Văn Nam",
-      uploadedAt: "2026-11-02",
-      downloads: 12403,
-      isFavorite: true,
-      description:
-        "Toàn bộ slide bài giảng 7 tầng OSI, TCP/IP có sơ đồ minh họa và ví dụ thực tế.",
-      coverLabel: "MẠNG MÁY TÍNH",
-      coverAccent: "gold",
-    },
-    {
-      id: "doc_003",
-      title: "Đề thi cuối kỳ - Mật mã học (2025)",
-      courseCode: "AT1804",
-      courseName: "Mật mã học ứng dụng",
-      fileType: "DE-THI",
-      fileSize: "2,1 MB",
-      uploadedBy: "Khoa Mật mã",
-      uploadedAt: "2026-10-25",
-      downloads: 8920,
-      isFavorite: false,
-      description:
-        "Đề thi chính thức kèm đáp án gợi ý và thang điểm tham khảo các hệ mã AES, RSA.",
-      coverLabel: "ĐỀ THI CUỐI KỲ",
-      coverAccent: "ivory",
-    },
-    {
-      id: "doc_004",
-      title: "Mẫu báo cáo thực hành Hệ điều hành",
-      courseCode: "CT301",
-      courseName: "Hệ điều hành",
-      fileType: "DOC",
-      fileSize: "0,9 MB",
-      uploadedBy: "Bộ môn Công nghệ PM",
-      uploadedAt: "2026-11-05",
-      downloads: 6315,
-      isFavorite: false,
-      description:
-        "Mẫu báo cáo chuẩn định dạng, hướng dẫn nội dung thí nghiệm Linux và cách trình bày.",
-      coverLabel: "BÁO CÁO THỰC HÀNH",
-      coverAccent: "blue",
-    },
-    {
-      id: "doc_005",
-      title: "Giáo trình Cấu trúc dữ liệu và Giải thuật",
-      courseCode: "CT201",
-      courseName: "Cấu trúc dữ liệu & Giải thuật",
-      fileType: "PDF",
-      fileSize: "21,6 MB",
-      uploadedBy: "PGS.TS. Trần Minh Đức",
-      uploadedAt: "2026-09-20",
-      downloads: 18274,
-      isFavorite: true,
-      description:
-        "Giáo trình đầy đủ cây, đồ thị, quy hoạch động kèm hệ thống bài tập và lời giải chọn lọc.",
-      coverLabel: "CẤU TRÚC DỮ LIỆU",
-      coverAccent: "crimson",
-    },
-    {
-      id: "doc_006",
-      title: "Slide Cơ sở dữ liệu",
-      courseCode: "CT308",
-      courseName: "Cơ sở dữ liệu",
-      fileType: "SLIDE",
-      fileSize: "12,3 MB",
-      uploadedBy: "ThS. Lê Thu Hà",
-      uploadedAt: "2026-09-14",
-      downloads: 11562,
-      isFavorite: false,
-      description:
-        "Slide bài giảng mô hình ER, chuẩn hóa lược đồ, truy vấn SQL và tối ưu chỉ mục.",
-      coverLabel: "CƠ SỞ DỮ LIỆU",
-      coverAccent: "gold",
-    },
-    {
-      id: "doc_007",
-      title: "Đề thi giữa kỳ - Kiểm thử xâm nhập Web",
-      courseCode: "AT1819",
-      courseName: "Kiểm thử xâm nhập Web",
-      fileType: "DE-THI",
-      fileSize: "1,8 MB",
-      uploadedBy: "Khoa ATTT",
-      uploadedAt: "2026-10-01",
-      downloads: 9307,
-      isFavorite: false,
-      description:
-        "Bộ câu hỏi lý thuyết OWASP Top 10 và kịch bản đánh giá lỗ hổng kèm đáp án tham khảo.",
-      coverLabel: "ĐỀ THI GIỮA KỲ",
-      coverAccent: "ivory",
-    },
-    {
-      id: "doc_008",
-      title: "Đề bài & Yêu cầu Bài tập lớn PTUD Web",
-      courseCode: "CT0602",
-      courseName: "Phát triển ứng dụng Web",
-      fileType: "DOC",
-      fileSize: "1,2 MB",
-      uploadedBy: "ThS. Lê Minh Đức",
-      uploadedAt: "2026-10-28",
-      downloads: 7845,
-      isFavorite: true,
-      description:
-        "Đặc tả yêu cầu chức năng, tiêu chí đánh giá giao diện, API và hướng dẫn bảo vệ đồ án.",
-      coverLabel: "BÀI TẬP LỚN WEB",
-      coverAccent: "blue",
-    },
-  ],
-};
-
-export const MOCK_OVERVIEW_RESPONSE: ApiResponse<DashboardOverview> = {
-  success: true,
-  fetchedAt: rel("2026-11-21T08:15:00+07:00"),
-  data: {
-    gpaCurrent: MOCK_STUDENT.gpa4,
-    gpaScale: 4.0,
-    completedCredits: MOCK_STUDENT.earnedCredits,
-    totalCredits: TOTAL_PROGRAM_CREDITS,
-    activeCoursesCount: 5,
-    currentSemester: `Học kỳ ${(MOCK_STUDENT.level - 1) % 2 + 1} (${2022 + Math.floor((MOCK_STUDENT.level - 1) / 2)} – ${2023 + Math.floor((MOCK_STUDENT.level - 1) / 2)})`,
-    nextClass: MOCK_SCHEDULE_RESPONSE.data[0],
-    latestNews: MOCK_NEWS_RESPONSE.data.slice(0, 3),
-  },
 };
