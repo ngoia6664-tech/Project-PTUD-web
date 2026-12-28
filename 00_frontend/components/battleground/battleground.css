@@ -1,0 +1,673 @@
+/* ==========================================================================
+   Trang Đấu trường KMA Battle Royale (/battleground)
+   Phong cách pixel / neo-brutalism đồng bộ bảng màu kem - đỏ rượu - vàng đồng
+   từ dashboard.css, pixel-tokens.css và overview-pixel.css.
+   ========================================================================== */
+
+.bg-page.dash-root {
+  min-height: 100vh;
+  padding: 20px 18px 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.bg-container {
+  width: 100%;
+  max-width: 880px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* Thanh công cụ trên cùng: nút quay lại Dashboard + nút chuyển sáng/tối */
+.bg-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bg-back-btn {
+  min-height: 42px;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+
+/* Khối tiêu đề đấu trường kế thừa .ov-arena */
+.bg-hero.ov-arena {
+  position: relative;
+  padding: 22px 24px;
+  gap: 18px;
+  border-width: var(--bd-1);
+  box-shadow: var(--sh-1);
+}
+
+.bg-hero-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.bg-hero-emblem {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--brand-red);
+  color: var(--gold-bright);
+  border: 3px solid var(--gold-bright);
+  box-shadow: 3px 3px 0 var(--shadow-hard);
+}
+
+.bg-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bg-hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 2px 8px;
+  background: var(--brand-red-dark);
+  color: var(--gold-bright);
+  border: 2px solid var(--gold-bright);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bg-hero-title {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: clamp(1.5rem, 3.2vw, 2.05rem);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: var(--dash-cream);
+}
+
+.bg-hero-sub {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--text-arena-muted);
+  max-width: 48ch;
+}
+
+.bg-play-cta.ov-arena-cta {
+  gap: 8px;
+  min-height: 46px;
+  padding: 11px 22px;
+  font-size: 0.92rem;
+  letter-spacing: 0.03em;
+  flex: none;
+}
+
+/* ---------------- Thẻ thống kê GameStatsCard ---------------- */
+.bg-stats-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bg-stats-shell.ov-box {
+  padding: 20px;
+  border-width: var(--bd-1);
+  box-shadow: var(--sh-1);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.bg-stats-shell--error {
+  border-color: var(--brand-red);
+}
+
+.bg-stats-head {
+  padding-bottom: 12px;
+  border-bottom: 2px dashed var(--border-soft);
+}
+
+.bg-badge--muted {
+  background: var(--bg-sub);
+  color: var(--text-main);
+}
+
+.bg-badge--error {
+  background: var(--tag-noti-bg);
+  color: var(--tag-noti-text);
+}
+
+/* Lưới 12 cột: hàng 1 gồm K/D (8 cột) + Hạng cao nhất (4 cột), hàng 2 gồm 4 chỉ số đều nhau */
+.bg-stats-bento {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* Thẻ chỉ số kế thừa .ov-stat-card nhưng dùng hệ kem - đỏ rượu - vàng đồng */
+.bg-stat-tile.ov-stat-card {
+  min-height: 128px;
+  padding: 15px 16px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  box-shadow: var(--sh-2);
+  cursor: default;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bg-stat-tile.ov-stat-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--sh-1);
+}
+
+.bg-stat-tile.ov-stat-card:active {
+  transform: none;
+  box-shadow: var(--sh-2);
+}
+
+.bg-stat-tile .ov-stat-head {
+  color: var(--text-sub);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+}
+
+.bg-stat-tile .ov-stat-val {
+  color: var(--text-main);
+  font-size: clamp(1.65rem, 2.8vw, 2.05rem);
+  letter-spacing: -0.03em;
+}
+
+.bg-stat-tile .ov-stat-sub {
+  color: var(--text-sub);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+/* Ô K/D nổi bật nhất: chiếm 8 cột, nền vàng đồng, vạch nhấn đỏ rượu */
+.bg-kd-tile.ov-stat-card {
+  grid-column: span 8;
+  min-height: 170px;
+  padding: 18px 20px 18px 24px;
+  background: var(--dash-c1);
+  color: var(--dash-ink-fixed);
+  box-shadow: var(--sh-1);
+  border-left: 7px solid var(--brand-red);
+}
+
+.bg-kd-tile .ov-stat-head {
+  color: var(--dash-ink-fixed);
+  font-size: 0.84rem;
+  font-weight: 900;
+}
+
+.bg-kd-tile .bg-kd-value {
+  font-family: var(--font-head);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-size: clamp(2.85rem, 5.4vw, 3.85rem);
+  font-weight: 900;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  color: var(--dash-ink-fixed);
+}
+
+.bg-kd-tile .ov-stat-sub {
+  color: var(--dash-ink-fixed);
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-family: var(--font-mono);
+}
+
+/* Ô Hạng cao nhất: đứng cạnh K/D ở hàng đầu (4 cột), nền kem ấm nhấn viền vàng */
+.bg-rank-tile.ov-stat-card {
+  grid-column: span 4;
+  min-height: 170px;
+  padding: 18px 18px;
+  background: var(--bg-sub);
+  border-top: 5px solid var(--gold);
+}
+
+.bg-rank-tile .ov-stat-val {
+  font-size: clamp(2.15rem, 3.6vw, 2.65rem);
+  color: var(--brand-red);
+}
+
+html[data-theme="dark"] .bg-rank-tile .ov-stat-val {
+  color: var(--gold-bright);
+}
+
+/* 4 chỉ số phụ hàng 2 */
+.bg-metric-tile {
+  grid-column: span 3;
+}
+
+/* Ô Kill nhấn tông đỏ rượu nhạt đồng bộ bảng màu */
+.bg-kill-tile.ov-stat-card {
+  background: var(--dash-c2);
+  color: var(--dash-ink-fixed);
+}
+
+.bg-kill-tile .ov-stat-head,
+.bg-kill-tile .ov-stat-val,
+.bg-kill-tile .ov-stat-sub {
+  color: var(--dash-ink-fixed);
+}
+
+/* Hộp icon pixel nhỏ cạnh nhãn chỉ số */
+.bg-ico {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border: 2px solid var(--border-strong);
+  background: var(--bg-sub);
+  color: var(--brand-red);
+}
+
+html[data-theme="dark"] .bg-ico {
+  color: var(--gold-bright);
+}
+
+.bg-ico--kd {
+  width: 28px;
+  height: 28px;
+  background: var(--brand-red);
+  color: var(--dash-cream);
+}
+
+.bg-ico--gold {
+  background: var(--gold-bright);
+  color: var(--dash-ink-on-gold);
+}
+
+.bg-ico--kill {
+  background: var(--sel-bg);
+  color: var(--sel-ink);
+}
+
+/* Giữ độ tương phản icon trên nền vàng đồng và đỏ rượu trong Dark Mode */
+html[data-theme="dark"] .bg-ico--kd {
+  color: var(--dash-cream);
+}
+
+html[data-theme="dark"] .bg-ico--gold,
+html[data-theme="dark"] .bg-ico--kill {
+  color: var(--dash-ink-on-gold);
+}
+
+/* Chú thích nhỏ công thức K/D nằm ngay dưới thẻ */
+.bg-kd-note {
+  margin: 0;
+  padding-inline: 2px;
+  min-height: 20px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text-sub);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bg-kd-note::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  background: var(--gold);
+  border: 1.5px solid var(--border-strong);
+  transform: rotate(45deg);
+}
+
+.bg-kd-note--skel::before {
+  display: none;
+}
+
+/* ---------------- Trạng thái Đang tải (Skeleton khớp kích thước thẻ) ---------------- */
+.bg-skel-tile.ov-stat-card {
+  background: var(--bg-card);
+  border-left-width: var(--bd-1);
+  border-top-width: var(--bd-1);
+  pointer-events: none;
+}
+
+.bg-skel-tile.bg-kd-tile {
+  background: var(--bg-sub);
+  border-left: 7px solid var(--border-soft);
+}
+
+.bg-skel-bar {
+  display: block;
+  border-radius: 0;
+  border: 1px solid var(--border-soft);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--bg-sub) 0 14px,
+    var(--border-soft) 14px 28px
+  ) 0 0 / 56px 100%;
+  animation: bg-skel-step 1s steps(4) infinite;
+}
+
+.bg-skel-bar--label {
+  width: 88px;
+  height: 16px;
+}
+
+.bg-skel-bar--kd {
+  width: 148px;
+  height: 54px;
+}
+
+.bg-skel-bar--rank {
+  width: 84px;
+  height: 44px;
+}
+
+.bg-skel-bar--val {
+  width: 92px;
+  height: 34px;
+}
+
+.bg-skel-bar--sub {
+  width: 72%;
+  max-width: 160px;
+  height: 13px;
+}
+
+.bg-skel-bar--note {
+  width: 210px;
+  height: 14px;
+}
+
+@keyframes bg-skel-step {
+  to {
+    background-position-x: 56px;
+  }
+}
+
+/* ---------------- Trạng thái Trống & Lỗi (giữ chiều cao tương đương thẻ dữ liệu) ---------------- */
+.bg-state-body {
+  min-height: 304px;
+  padding: 24px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  border: 2px dashed var(--border-soft);
+  background: var(--bg-sub);
+}
+
+.bg-state-body--error {
+  border-color: var(--brand-red);
+  background: color-mix(in srgb, var(--tag-noti-bg) 22%, var(--bg-card));
+}
+
+.bg-foxy-stage {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px 6px;
+  background: var(--bg-card);
+  border: 2px solid var(--border-strong);
+  box-shadow: var(--sh-2);
+}
+
+.bg-foxy-stage .kma-sx-art img {
+  width: 96px;
+  height: auto;
+  max-height: 112px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  display: block;
+}
+
+.bg-state-title {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: clamp(1.08rem, 2.2vw, 1.28rem);
+  font-weight: 900;
+  line-height: 1.3;
+  color: var(--text-main);
+}
+
+.bg-state-desc {
+  margin: 0;
+  max-width: 44ch;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--text-sub);
+}
+
+.bg-retry-btn {
+  margin-top: 4px;
+  min-height: 42px;
+  padding: 9px 18px;
+  cursor: pointer;
+}
+
+/* ---------------- Hiệu ứng nhẹ khi số xuất hiện ---------------- */
+@keyframes bg-tile-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bg-tile-enter {
+  animation: bg-tile-reveal 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bg-tile-enter:nth-child(2) {
+  animation-delay: 45ms;
+}
+.bg-tile-enter:nth-child(3) {
+  animation-delay: 85ms;
+}
+.bg-tile-enter:nth-child(4) {
+  animation-delay: 120ms;
+}
+.bg-tile-enter:nth-child(5) {
+  animation-delay: 155ms;
+}
+.bg-tile-enter:nth-child(6) {
+  animation-delay: 190ms;
+}
+
+/* ---------------- Responsive xuống 390px (điện thoại), không cuộn ngang ---------------- */
+@media (max-width: 719px) {
+  .bg-page.dash-root {
+    padding: 14px 12px 36px;
+  }
+
+  .bg-container {
+    gap: 14px;
+  }
+
+  .bg-hero.ov-arena {
+    padding: 16px;
+    gap: 14px;
+  }
+
+  .bg-hero-main {
+    gap: 12px;
+  }
+
+  .bg-hero-emblem {
+    width: 46px;
+    height: 46px;
+  }
+
+  .bg-play-cta.ov-arena-cta {
+    width: 100%;
+  }
+
+  .bg-stats-shell.ov-box {
+    padding: 14px;
+    gap: 14px;
+  }
+
+  /* Lưới 2 cột cân đối trên điện thoại: K/D toàn hàng -> 2x2 chỉ số -> Hạng cao nhất toàn hàng */
+  .bg-stats-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .bg-kd-tile.ov-stat-card {
+    grid-column: 1 / -1;
+    min-height: 144px;
+    padding: 16px 14px 14px 18px;
+  }
+
+  .bg-kd-tile .bg-kd-value {
+    font-size: 2.8rem;
+  }
+
+  /* Giữ chú thích nhỏ trong ô K/D trên mobile dù overview-pixel.css ẩn .ov-stat-sub <= 640px */
+  .bg-kd-tile .ov-stat-sub {
+    display: block;
+    font-size: 0.78rem;
+  }
+
+  .bg-metric-tile {
+    grid-column: span 1;
+  }
+
+  .bg-stat-tile.ov-stat-card {
+    min-height: 106px;
+    padding: 12px 11px;
+  }
+
+  .bg-stat-tile .ov-stat-val {
+    font-size: 1.55rem;
+  }
+
+  /* Hạng cao nhất chuyển xuống cuối thành thanh ngang đầy đủ, không để ô lẻ */
+  .bg-rank-tile.ov-stat-card {
+    grid-column: 1 / -1;
+    order: 6;
+    min-height: 92px;
+    padding: 13px 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 4px;
+  }
+
+  .bg-rank-tile .ov-stat-head,
+  .bg-rank-tile .bg-skel-bar--label {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .bg-rank-tile .ov-stat-sub,
+  .bg-rank-tile .bg-skel-bar--sub {
+    grid-column: 1;
+    grid-row: 2;
+    display: block;
+    font-size: 0.75rem;
+  }
+
+  .bg-rank-tile .ov-stat-val,
+  .bg-rank-tile .bg-skel-bar--rank {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    justify-self: end;
+    font-size: 2rem;
+  }
+
+  .bg-skel-bar--kd {
+    height: 44px;
+  }
+
+  .bg-skel-bar--rank {
+    height: 34px;
+  }
+
+  .bg-state-body {
+    min-height: 360px;
+    padding: 20px 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Khớp với overview-pixel.css ẩn .ov-stat-sub trên mobile: ẩn dòng phụ skeleton của 4 ô phụ */
+  .bg-metric-tile .bg-skel-bar--sub {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .bg-back-btn {
+    font-size: 0.8rem;
+    padding: 8px 11px;
+  }
+
+  .bg-hero-title {
+    font-size: 1.38rem;
+  }
+
+  .bg-stats-head {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .bg-stats-head .ov-panel-title {
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  .bg-stats-head .ov-badge {
+    flex: none;
+    white-space: nowrap;
+    font-size: 0.64rem;
+    padding: 1px 6px;
+  }
+
+  .bg-stat-tile .ov-stat-head {
+    font-size: 0.72rem;
+  }
+}
+
+/* ---------------- Tôn trọng prefers-reduced-motion ---------------- */
+@media (prefers-reduced-motion: reduce) {
+  .bg-tile-enter,
+  .bg-skel-bar {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .bg-stat-tile.ov-stat-card,
+  .bg-stat-tile.ov-stat-card:hover {
+    transition: none !important;
+    transform: none !important;
+  }
+}
