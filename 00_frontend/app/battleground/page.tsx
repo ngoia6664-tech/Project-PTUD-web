@@ -23,18 +23,22 @@ export const metadata: Metadata = {
     "Thống kê cá nhân và cổng tham gia đấu trường KMA Battle Royale.",
 };
 
-// Kiểm tra URL game hợp lệ (chỉ nhận http/https); thiếu biến môi trường thì trả về null để ẩn nút
-function resolveGameUrl(raw?: string): string | null {
+const DEFAULT_GAME_URL = "https://battleroyale-front-123.vercel.app";
+
+// Kiểm tra URL game hợp lệ (chỉ nhận http/https); nếu thiếu biến môi trường thì dùng URL mặc định
+function resolveGameUrl(raw?: string): string {
   const trimmed = raw?.trim();
-  if (!trimmed) return null;
-  try {
-    const parsed = new URL(trimmed);
-    return parsed.protocol === "http:" || parsed.protocol === "https:"
-      ? parsed.href
-      : null;
-  } catch {
-    return null;
+  if (trimmed) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        return parsed.href;
+      }
+    } catch {
+      // Rơi về URL mặc định nếu biến môi trường sai định dạng
+    }
   }
+  return DEFAULT_GAME_URL;
 }
 
 export default function BattlegroundPage() {
@@ -69,17 +73,15 @@ export default function BattlegroundPage() {
             </div>
           </div>
 
-          {gameUrl && (
-            <a
-              href={gameUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ov-arena-cta bg-play-cta"
-            >
-              Chơi ngay
-              <ExternalLink size={16} strokeWidth={2.6} aria-hidden="true" />
-            </a>
-          )}
+          <a
+            href={gameUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ov-arena-cta bg-play-cta"
+          >
+            Chơi KMA Battle Royale
+            <ExternalLink size={16} strokeWidth={2.6} aria-hidden="true" />
+          </a>
         </header>
 
         <GameStatsCard />
