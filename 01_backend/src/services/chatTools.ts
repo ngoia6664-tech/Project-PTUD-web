@@ -219,7 +219,12 @@ const getMySchedule: ChatTool = {
       await pool.query(
         `SELECT to_char(d, 'YYYY-MM-DD') AS date, cs.subject_name AS subject, cs.weekday,
                 cs.start_period, cs.end_period, cs.room
-         FROM class_schedules cs
+         FROM (
+           -- lịch lấy từ trường + lịch tự nhập
+           SELECT user_id, subject_name, weekday, start_period, end_period, room, start_date, end_date FROM class_schedules
+           UNION ALL
+           SELECT user_id, subject, day_of_week, start_period, end_period, room, valid_from, valid_to FROM schedule
+         ) cs
          JOIN generate_series($2::date, $3::date, interval '1 day') AS d
            ON d::date BETWEEN cs.start_date AND cs.end_date
           AND EXTRACT(ISODOW FROM d)::int + 1 = cs.weekday
